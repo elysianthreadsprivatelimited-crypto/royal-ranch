@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contact &amp; Private Appointments | Royal Ranch</title>
+  <meta name="description" content="Talk to Royal Ranch about styling, product information or a private shopping appointment by WhatsApp, phone or email.">
+  <meta name="theme-color" content="#141310">
+  <link rel="canonical" href="https://royalranchluxury.com/contact.html">
+  <meta property="og:site_name" content="Royal Ranch">
+  <meta property="og:locale" content="en_IN">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Contact &amp; Private Appointments | Royal Ranch">
+  <meta property="og:description" content="Talk to Royal Ranch about styling, product information or a private shopping appointment by WhatsApp, phone or email.">
+  <meta property="og:url" content="https://royalranchluxury.com/contact.html">
+  <meta property="og:image" content="https://royalranchluxury.com/images/palace.jpg">
+  <meta property="og:image:alt" content="Royal Ranch black and gold occasion wear at sunset">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="images/crown.svg">
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="js/products.js"></script>
+  <script defer src="js/main.js"></script>
+</head>
+<body data-page="contact">
+  <a class="skip" href="#content">Skip to content</a>
+  <!-- The shared navigation and footer are in js/main.js. -->
+  <header id="masthead"></header>
+  <main id="content">
+    <div class="wrap page">
+      <header class="page-title"><p class="eyebrow">At your service</p><h1>Contact Us</h1></header>
+      <div class="columns contact">
+        <form id="enquiry" class="stack">
+          <label>How can we help?
+            <select name="topic"><option value="general">General enquiry</option><option value="appointment">Private styling appointment</option><option value="product">Product &amp; fit advice</option><option value="delivery">Delivery or returns</option></select>
+          </label>
+          <label>Your name<input name="customer" autocomplete="name" required maxlength="90" pattern=".*\S.*"></label>
+          <label id="appointment" hidden>Preferred appointment time (IST)<input type="datetime-local" name="date"></label>
+          <label>Message<textarea name="message" placeholder="Tell us what you have in mind…" rows="5" required maxlength="900"></textarea></label>
+          <button class="btn"><span data-icon="whatsapp"></span> Continue to WhatsApp</button>
+          <small>Send the prepared message to request a reply. Appointment times are subject to confirmation.</small>
+        </form>
+        <aside class="panel">
+          <h2>Royal Ranch concierge</h2>
+          <p>Our team can help with measurements, coordinating family looks and preparing a gift.</p>
+          <div id="contacts"></div>
+          <a class="text-link" href="tracking.html">Track an order</a>
+          <a class="text-link" href="faq.html">Frequently asked questions</a>
+        </aside>
+      </div>
+    </div>
+  </main>
+  <footer id="footer"></footer>
+  <noscript>Please turn on JavaScript to shop the collection.</noscript>
+</body>
+</html>

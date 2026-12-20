@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shop the Collection | Royal Ranch</title>
+  <meta name="description" content="Browse Indian luxury clothing, shoes and accessories at Royal Ranch. Search by style, collection, colour, size and price.">
+  <meta name="theme-color" content="#141310">
+  <link rel="canonical" href="https://royalranchluxury.com/shop.html">
+  <meta property="og:site_name" content="Royal Ranch">
+  <meta property="og:locale" content="en_IN">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Shop the Collection | Royal Ranch">
+  <meta property="og:description" content="Browse Indian luxury clothing, shoes and accessories at Royal Ranch. Search by style, collection, colour, size and price.">
+  <meta property="og:url" content="https://royalranchluxury.com/shop.html">
+  <meta property="og:image" content="https://royalranchluxury.com/images/palace.jpg">
+  <meta property="og:image:alt" content="Royal Ranch black and gold occasion wear at sunset">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="images/crown.svg">
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="js/products.js"></script>
+  <script defer src="js/main.js"></script>
+</head>
+<body data-page="shop">
+  <a class="skip" href="#content">Skip to content</a>
+  <!-- The shared navigation and footer are in js/main.js. -->
+  <header id="masthead"></header>
+  <main id="content">
+    <div class="wrap page">
+      <header class="page-title"><p class="eyebrow">Royal Ranch</p><h1>Shop the Collection</h1></header>
+      <div class="shop-tools">
+        <label class="search-field"><span data-icon="search"></span><input type="search" id="query" placeholder="Search the collection" aria-label="Search the collection"></label>
+        <button type="button" class="plain" id="filter-toggle" aria-expanded="false" aria-controls="filters"><span data-icon="filter"></span> Filters</button>
+        <label class="sort">Sort by
+          <select id="sort" aria-label="Sort products"><option value="">Featured</option><option value="new">New arrivals</option><option value="low">Price low to high</option><option value="high">Price high to low</option></select>
+        </label>
+      </div>
+      <section id="filters" aria-label="Filter products" hidden>
+        <label>Category<select id="category"></select></label>
+        <label>Collection<select id="collection"></select></label>
+        <label>Colour<select id="colour"></select></label>
+        <label>Size<select id="size"></select></label>
+        <label>Price<select id="price">
+          <option value="">All prices</option><option value="1">Under ₹50,000</option>
+          <option value="2">₹50,000 to ₹99,999</option><option value="3">₹1 lakh to ₹2,99,999</option>
+          <option value="4">₹3 lakh and up</option>
+        </select></label>
+      </section>
+      <div class="row"><span id="results" role="status"></span><button class="text-link" id="reset-filters">Clear filters</button></div>
+      <div class="product-grid" id="catalogue"></div>
+      <div class="centre"><button id="more" class="btn outline">Show more</button></div>
+    </div>
+  </main>
+  <footer id="footer"></footer>
+  <noscript>Please turn on JavaScript to shop the collection.</noscript>
+</body>
+</html>

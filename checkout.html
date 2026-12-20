@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout | Royal Ranch</title>
+  <meta name="description" content="Confirm your Royal Ranch selections and delivery information. Prepare your order request on WhatsApp and view UPI details.">
+  <meta name="robots" content="noindex,follow">
+  <meta name="theme-color" content="#141310">
+  <link rel="canonical" href="https://royalranchluxury.com/checkout.html">
+  <meta property="og:site_name" content="Royal Ranch">
+  <meta property="og:locale" content="en_IN">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Checkout | Royal Ranch">
+  <meta property="og:description" content="Confirm your Royal Ranch selections and delivery information. Prepare your order request on WhatsApp and view UPI details.">
+  <meta property="og:url" content="https://royalranchluxury.com/checkout.html">
+  <meta property="og:image" content="https://royalranchluxury.com/images/palace.jpg">
+  <meta property="og:image:alt" content="Royal Ranch black and gold occasion wear at sunset">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="images/crown.svg">
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="js/products.js"></script>
+  <script defer src="js/main.js"></script>
+</head>
+<body data-page="checkout">
+  <a class="skip" href="#content">Skip to content</a>
+  <!-- The shared navigation and footer are in js/main.js. -->
+  <header id="masthead"></header>
+  <main id="content">
+    <div class="wrap page">
+      <header class="page-title"><h1>Checkout</h1></header>
+      <div id="checkout-view" class="columns">
+        <form id="order" class="stack">
+          <h2>Delivery details</h2>
+          <label>Full name<input name="customer" autocomplete="name" required pattern=".*\S.*" maxlength="90"></label>
+          <label>Phone number<input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+91 98765 43210" required maxlength="20"></label>
+          <label>Delivery address<textarea name="address" rows="4" autocomplete="street-address" required maxlength="480" placeholder="House, street, city, state and PIN code"></textarea></label>
+          <section class="upi">
+            <h3>Pay by UPI</h3>
+            <div id="upi-details"></div>
+            <p>Wait for the boutique to confirm stock, delivery and the final total before making any payment.</p>
+          </section>
+          <button class="btn" type="submit"><span data-icon="whatsapp"></span> Order on WhatsApp</button>
+          <small>Review the message and tap Send in WhatsApp. Your order is confirmed only when the boutique replies. <a href="privacy.html">Privacy policy</a></small>
+        </form>
+        <aside id="summary"></aside>
+      </div>
+    </div>
+  </main>
+  <footer id="footer"></footer>
+  <noscript>Please turn on JavaScript to shop the collection.</noscript>
+</body>
+</html>

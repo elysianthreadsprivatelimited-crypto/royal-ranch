@@ -1,0 +1,665 @@
+/* ROYAL RANCH · editable boutique settings
+   Use a business number with country code, digits only (e.g. 91 followed by 10 digits).
+   Until you add a number, WhatsApp lets the visitor choose a contact.
+   Set qrImage to the path of your own verified QR image, e.g. "images/upi.png".
+   Never put passwords, payment secrets or private API keys in a static site. */
+const STORE = {
+  whatsapp: "",
+  phone: "",
+  email: "",
+  upi: "",
+  qrImage: "",
+  offer: "Private styling appointments available",
+  // Example codes for testing. Use a whole percentage from 1 to 100.
+  coupons: { ROYAL10: 10 }
+};
+
+// Helpers shared by every page. No server, importing or setup is needed.
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const page = document.body.dataset.page;
+const params = new URLSearchParams(location.search);
+const money = value => "₹" + value.toLocaleString("en-IN");
+const productById = id => products.find(item => item.id === Number(id));
+const productLink = item => "product.html?id=" + item.id;
+const categories = ["Men", "Women", "Kids", "Footwear", "Accessories"];
+const unique = values => [...new Set(values)];
+const escapeHTML = value => String(value).replace(/[&<>"']/g, ch => ({
+  "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+})[ch]);
+
+// The browser saves item IDs and options. Look prices up from the current catalogue.
+// Some browsers give each local HTML file its own storage. When previewing from
+// disk, mirror product selections in this tab so they follow same-tab navigation.
+// The hosted store uses localStorage alone. Never copy the delivery form here.
+const previewPrefix = "royal-ranch-preview:";
+const directFile = location.protocol === "file:";
+function previewState() {
+  if (directFile && window.name.startsWith(previewPrefix)) {
+    try { return JSON.parse(window.name.slice(previewPrefix.length)) || {}; }
+    catch { return {}; }
+  }
+  return {};
+}
+function read(key, fallback) {
+  if (directFile) {
+    const state = previewState();
+    if (Object.hasOwn(state, key)) return state[key];
+  }
+  try {
+    return JSON.parse(localStorage.getItem("royal." + key)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+function save(key, value) {
+  if (directFile && key !== "note") {
+    window.name = previewPrefix + JSON.stringify({...previewState(), [key]:value});
+  }
+  try {
+    localStorage.setItem("royal." + key, JSON.stringify(value));
+  } catch {
+    toast("Storage is blocked. Enable browser storage to keep your selections.");
+  }
+}
+function readList(key) {
+  const list = read(key, []);
+  return Array.isArray(list) ? list : [];
+}
+function loadCart() {
+  return readList("cart").filter(line => {
+    const p = productById(line?.id);
+    return p && p.colours.includes(line.colour) && p.sizes.includes(line.size)
+      && Number.isInteger(line.qty) && line.qty > 0 && line.qty <= 99;
+  });
+}
+let cart = loadCart();
+let saved = readList("wishlist").filter(id => productById(id));
+let recent = readList("recent").filter(id => productById(id));
+let promo = read("promo", "");
+let gift = read("gift", false) === true;
+let giftNote = "";
+
+// Inline line icons scale cleanly on phones and work off-line.
+const symbols = {
+  menu:'<path d="M2 5h20M2 12h20M2 19h20"/>',
+  close:'<path d="m5 5 14 14M19 5 5 19"/>',
+  search:'<circle cx="10.5" cy="10.5" r="7.7"/><path d="m16.2 16.2 5.4 5.4"/>',
+  person:'<circle cx="12" cy="7.5" r="4"/><path d="M4 21a8 7.5 0 0 1 16 0"/>',
+  heart:'<path d="M12 21 3.6 12.6C-2.4 5.6 6.6.1 12 6.4c5.4-6.3 14.4-.8 8.4 6.2Z"/>',
+  bag:'<path d="M4.5 7.5h15l1 14h-17l1-14Z"/><path d="M8.4 9V6a3.6 3.6 0 0 1 7.2 0v3"/>',
+  chat:'<path d="M20.7 15.8a9.5 9.5 0 1 0-17 0L2 22l6.4-1.9a9.5 9.5 0 0 0 12.3-4.3Z"/><path d="M7.8 10h8M7.8 14H13"/>',
+  whatsapp:'<path d="M21.7 11.8a9.7 9.7 0 0 1-14.4 8.5L2 21.8l1.5-5.1a9.7 9.7 0 1 1 18.2-4.9Z"/><path fill="currentColor" stroke="none" d="M8.3 6.6q.9-.3 1.2.3l1 2.5q.2.5-.6 1.3l-.5.6q1 2.1 3.9 3.3l1.1-1.3q.3-.4.8-.2l2.4 1.1q.5.2.3 1.1c-.2 1.3-1.6 2.2-3.2 2-3.6-.5-7.4-4.5-8.1-7.2-.5-1.9.7-3.2 1.7-3.5Z"/>',
+  filter:'<path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/>',
+  gift:'<path d="M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9C2 9 5 0 9 4q2 2 3 5c10 0 7-9 3-5q-2 2-3 5"/>',
+  gem:'<path d="m2 9 5-6h10l5 6-10 12ZM2 9h20M12 21 8 9l4-6 4 6-4 12"/>',
+  zoom:'<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/>',
+  qr:'<path d="M2 2h7v7H2zM15 2h7v7h-7zM2 15h7v7H2zm12 0h3v3h5m-8 3h2m5 0h1m-1-8h1"/>'
+};
+function icon(key) {
+  return `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${symbols[key]}</svg>`;
+}
+let toastTimer;
+function toast(text) {
+  const notice = $("#notice");
+  notice.textContent = text;
+  notice.classList.add("visible");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => notice.classList.remove("visible"), 3100);
+}
+
+// A WhatsApp link prepares a draft. Customers still decide whether to send it.
+function waLink(message) {
+  const number = STORE.whatsapp.replace(/\D/g, "");
+  return "https://wa.me/" + number + "?text=" + encodeURIComponent(message);
+}
+function openWhatsApp(message, form) {
+  const url = waLink(message);
+  // Also leave the message available for copying or reopening if a pop-up is blocked.
+  let draft = $(".draft", form);
+  if (!draft) {
+    draft = document.createElement("div");
+    draft.className = "panel draft";
+    form.append(draft);
+  }
+  draft.innerHTML = `<p>Your draft is ready. Send it in WhatsApp to continue.</p>
+    <a class="text-link" href="${url}" target="_blank" rel="noopener noreferrer">Open WhatsApp again</a>
+    <details><summary>View or copy message</summary><pre></pre></details>`;
+  $("pre", draft).textContent = message;
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+function modal(title, content, style = "") {
+  const dialog = $("#dialog");
+  dialog.className = style;
+  dialog.setAttribute("aria-label", title);
+  dialog.innerHTML = `<div class="row"><h2>${title}</h2>
+    <button class="icon-btn" aria-label="Close" data-close>${icon("close")}</button></div>${content}`;
+  dialog.showModal();
+  $("[data-close]", dialog).onclick = () => dialog.close();
+  dialog.onclick = e => {
+    if (e.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) dialog.close();
+  };
+}
+function logo() {
+  return `<a class="logo" href="index.html" aria-label="Royal Ranch home"><span><img src="images/crown.svg" alt="Golden Royal Ranch crown"></span>Royal Ranch</a>`;
+}
+function navigation() {
+  const links = [["Home","index.html"],["Shop","shop.html"],...categories.map(c => [c,"shop.html?category=" + c])];
+  const current = page === "index" ? "Home" : page === "shop" ? params.get("category") || "Shop" : "";
+  const menu = links.map(([text, url]) => `<a href="${url}" ${current === text ? 'aria-current="page"' : ""}>${text}</a>`).join("");
+  $("#masthead").innerHTML = `
+    <div class="announcement"><a href="contact.html?topic=appointment">${escapeHTML(STORE.offer)}</a></div>
+    <div class="bar">
+      <div class="mobile-tools">
+        <button class="icon-btn" id="menu" aria-label="Open menu">${icon("menu")}</button>
+        <button class="icon-btn search-trigger" aria-label="Search">${icon("search")}</button>
+      </div>
+      ${logo()}
+      <nav class="desktop-menu" aria-label="Main navigation">${menu}</nav>
+      <div class="actions">
+        <button class="icon-btn search-trigger desktop" aria-label="Search">${icon("search")}</button>
+        <a class="icon-btn desktop" href="account.html" aria-label="My account">${icon("person")}</a>
+        <a class="icon-btn" href="wishlist.html" aria-label="Wishlist">${icon("heart")}<span id="saved-count" hidden></span></a>
+        <a class="icon-btn" href="cart.html" id="bag-link" aria-label="Shopping bag">${icon("bag")}<span id="bag-count">0</span></a>
+      </div>
+    </div>`;
+  $("#menu").onclick = () => modal("Royal Ranch", `<nav class="drawer-links">${menu}
+    <a href="shop.html?collection=New+Arrivals">New Arrivals</a><a href="lookbook.html">Collections</a>
+    <a href="account.html">My Account</a><a href="about.html">About Us</a><a href="contact.html">Contact Us</a></nav>`, "drawer");
+  $$(".search-trigger").forEach(button => button.onclick = showSearch);
+}
+function showSearch() {
+  modal("Search", `<form class="inline" action="shop.html">
+    <input name="q" type="search" aria-label="Find a product" placeholder="Try saree, gold or loafers" required maxlength="100">
+    <button class="btn" aria-label="Submit search">${icon("search")}</button></form><div id="suggestions"></div>`);
+  const input = $("#dialog input");
+  // Set the URL explicitly so the query is preserved even when opened from disk.
+  input.form.onsubmit = event => {
+    event.preventDefault();
+    location.href = "shop.html?q=" + encodeURIComponent(input.value.trim());
+  };
+  input.focus();
+  input.oninput = () => {
+    const hits = products.filter(p => matchesSearch(p, input.value)).slice(0,4);
+    $("#suggestions").innerHTML = hits.map(p => `<a class="suggestion" href="${productLink(p)}">
+        ${itemImage(p)}<span>${p.name}<small>${money(p.price)}</small></span></a>`).join("") || "<p>No matching pieces. Try another name or colour.</p>";
+  };
+  input.oninput();
+}
+function footer() {
+  $("#footer").innerHTML = `<div class="wrap footer-grid">
+    <div>${logo()}<p>Luxury fashion for the whole family.</p></div>
+    <div><h3>Explore</h3>
+      <a href="shop.html">Shop All</a><a href="shop.html?collection=New+Arrivals">New Arrivals</a>
+      <a href="lookbook.html">Collections &amp; Lookbook</a><a href="about.html">About Us</a><a href="account.html">My Account</a>
+    </div>
+    <div><h3>Client care</h3><a href="contact.html">Contact Us</a>
+      <a href="contact.html?topic=appointment">Private Appointments</a><a href="size-guide.html">Size Guide</a>
+      <a href="tracking.html">Track an Order</a><a href="faq.html">FAQ</a>
+    </div>
+    <div><h3>Stay in touch</h3><p>Request email updates on new collections and private previews via WhatsApp.</p>
+      <form id="newsletter" class="inline"><input type="email" name="email" autocomplete="email" aria-label="Email for collection updates" placeholder="Email address" required maxlength="150"><button>Join</button></form>
+    </div>
+    </div><div class="wrap legal"><span>© ${new Date().getFullYear()} Royal Ranch</span>
+      <a href="shipping.html">Shipping</a><a href="returns.html">Returns &amp; Refunds</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms &amp; Conditions</a></div>
+    <a class="floating" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp" href="${waLink("Hello Royal Ranch, I’d like help with the collection.")}">${icon("whatsapp")}</a>
+    <dialog id="dialog"></dialog><div id="notice" role="status"></div>`;
+  $("#newsletter").onsubmit = e => {
+    e.preventDefault();
+    openWhatsApp("Please subscribe " + e.target.elements.email.value.trim() + " to Royal Ranch collection emails.", e.target);
+  };
+}
+function updateBadges() {
+  const count = cart.reduce((sum, item) => sum + item.qty, 0);
+  $("#bag-count").textContent = count;
+  $("#bag-link").setAttribute("aria-label", "Shopping bag, " + count + " items");
+  $("#saved-count").hidden = !saved.length;
+  $("#saved-count").textContent = saved.length;
+}
+
+
+// Product tiles and wishlist
+function itemImage(p) {
+  return `<img src="${p.image}" loading="lazy" alt="${escapeHTML(p.name)} in ${p.colours[0]} from Royal Ranch">`;
+}
+function heart(p) {
+  const active = saved.includes(p.id);
+  return `<button type="button" class="icon-btn favourite" data-save="${p.id}" aria-pressed="${active}" aria-label="Wishlist, ${escapeHTML(p.name)}">${icon("heart")}</button>`;
+}
+function cards(list) {
+  return list.map(p => `<article class="card">
+    <a href="${productLink(p)}">
+      <div class="card-photo">${itemImage(p)}</div>
+      <h3>${escapeHTML(p.name)}</h3>
+      <span>${money(p.price)}</span>
+    </a>${heart(p)}</article>`).join("");
+}
+function empty(title, message) {
+  return `<section class="empty"><h2>${title}</h2><p>${message}</p><a class="btn" href="shop.html">Explore the shop</a></section>`;
+}
+function showSaved() {
+  $("#saved").innerHTML = saved.length ? `<div class="product-grid">${cards(saved.map(productById))}</div>` :
+    empty("Your wishlist is empty", "Tap a heart to save a piece for later.");
+}
+function showHistory() {
+  $("#recent").innerHTML = recent.length ? `<div class="product-grid">${cards(recent.map(productById))}</div>` :
+    empty("No pieces viewed yet", "Products you explore will appear here.");
+  $("#clear-history").hidden = !recent.length;
+  $("#clear-history").onclick = () => {
+    recent = [];
+    save("recent", recent);
+    showHistory();
+  };
+}
+document.addEventListener("click", e => {
+  const button = e.target.closest("[data-save]");
+  if (!button) return;
+  const id = Number(button.dataset.save);
+  const add = !saved.includes(id);
+  saved = add ? [id, ...saved] : saved.filter(n => n !== id);
+  save("wishlist", saved);
+  $$("[data-save]").filter(b => Number(b.dataset.save) === id).forEach(b => b.setAttribute("aria-pressed", add));
+  updateBadges();
+  toast(add ? "Saved to your wishlist" : "Removed from your wishlist");
+  if (page === "wishlist") showSaved();
+});
+
+// Manual carousel. There is no timer moving text while someone is reading.
+function home() {
+  $("#featured").innerHTML = cards(products.filter(p => p.featured));
+  const slides = [
+    ["New Collection","The Royal <em>Edit</em>","Luxury fashion for men, women &amp; kids.","Shop the Collection","shop.html"],
+    ["Bridal collection","The Wedding <em>Edit</em>","Rich silks and intricate embroidery for your day.","Shop wedding wear","shop.html?collection=The+Wedding+Edit"],
+    ["Accessories","Finishing <em>Touches</em>","Evening bags, jewellery and statement shoes.","Explore accessories","shop.html?category=Accessories"]
+  ];
+  let index = 0;
+  function displaySlide(n) {
+    index = (n + slides.length) % slides.length;
+    $$(".slides img").forEach((img, i) => img.classList.toggle("active", i === index));
+    $$(".slide-nav button").forEach((b, i) => b.setAttribute("aria-pressed", i === index));
+    const [label, title, description, action, url] = slides[index];
+    $(".hero-copy").innerHTML = `<p class="eyebrow">${label}</p><h1>${title}</h1><p class="intro">${description}</p><a class="btn gold" href="${url}">${action}</a>`;
+  }
+  $$(".slide-nav button").forEach((b, i) => b.onclick = () => displaySlide(i));
+  let start;
+  $(".hero").addEventListener("touchstart", e => start = e.touches[0], {passive:true});
+  $(".hero").addEventListener("touchend", e => {
+    if (!start) return;
+    const dx = start.clientX - e.changedTouches[0].clientX;
+    const dy = start.clientY - e.changedTouches[0].clientY;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) displaySlide(index + Math.sign(dx));
+  });
+}
+
+// Shop filters can be combined and shared in a URL.
+function matchesSearch(item, search) {
+  const text = [item.name, item.category, item.collection, ...item.colours, item.description].join(" ").toLowerCase();
+  return search.trim().toLowerCase().split(/\s+/).every(word => text.includes(word));
+}
+function shop() {
+  const fields = {q:$("#query"), category:$("#category"), collection:$("#collection"), size:$("#size"), colour:$("#colour"), price:$("#price"), sort:$("#sort")};
+  function options(field, title, items) {
+    fields[field].add(new Option(title, ""));
+    items.forEach(item => fields[field].add(new Option(item, item)));
+  }
+  options("category","All categories",categories);
+  options("collection","All collections",["New Arrivals",...unique(products.map(p => p.collection))]);
+  options("colour","All colours",unique(products.flatMap(p => p.colours)).sort());
+  options("size","All sizes",unique(products.flatMap(p => p.sizes)));
+  const limit = 24;
+  let shown = limit;
+  function render() {
+    const state = new URLSearchParams();
+    for (const [key, field] of Object.entries(fields)) if (field.value) state.set(key,field.value);
+    const {q = "", category, collection, colour, size, price, sort} = Object.fromEntries(state);
+    const matches = products.filter(p => {
+      const tier = p.price < 50000 ? 1 : p.price < 100000 ? 2 : p.price < 300000 ? 3 : 4;
+      return matchesSearch(p, q) && (!category || p.category === category)
+        && (!collection || (collection === "New Arrivals" ? p.newArrival : p.collection === collection))
+        && (!colour || p.colours.includes(colour)) && (!size || p.sizes.includes(size))
+        && (!price || tier === Number(price));
+    });
+    if (sort === "low") matches.sort((a,b) => a.price - b.price);
+    if (sort === "high") matches.sort((a,b) => b.price - a.price);
+    if (sort === "new") matches.sort((a,b) => Number(b.newArrival) - Number(a.newArrival));
+    const title = [category, collection].filter(Boolean).join(" · ") || "Shop the Collection";
+    $(".page-title h1").textContent = title;
+    document.title = title + " | Royal Ranch";
+    $("#catalogue").innerHTML = cards(matches.slice(0, shown)) || '<p class="no-results">No matching pieces. Try a different filter or clear your search.</p>';
+    $("#results").textContent = matches.length + (matches.length === 1 ? " piece" : " pieces");
+    $("#more").hidden = matches.length <= shown;
+    $("#reset-filters").hidden = !state.toString();
+    const active = [category,collection,colour,size,price].filter(Boolean).length;
+    $("#filter-toggle").innerHTML = icon("filter") + " Filters" + (active ? " (" + active + ")" : "");
+    // Some browsers restrict history changes for local files.
+    try { history.replaceState(null, "", "shop.html" + (state.size ? "?" + state : "")); } catch {}
+  }
+  for (const [key, field] of Object.entries(fields)) {
+    field.value = params.get(key) || "";
+    if (field.selectedIndex === -1) field.selectedIndex = 0;
+    field.oninput = () => { shown = limit; render(); };
+  }
+  $("#filter-toggle").onclick = () => {
+    $("#filters").hidden = !$("#filters").hidden;
+    $("#filter-toggle").setAttribute("aria-expanded", !$("#filters").hidden);
+  };
+  $("#reset-filters").onclick = () => {
+    Object.values(fields).forEach(field => field.value = "");
+    shown = limit;
+    render();
+  };
+  $("#more").onclick = () => { shown += limit; render(); };
+  render();
+}
+
+function sizeGuide() {
+  return `<h3>Clothing</h3><p>Approximate chest or bust in inches. Wrap the tape around the fullest part without pulling it tight.</p>
+    <table><thead><tr><th>Size</th><th>Men</th><th>Women</th></tr></thead><tbody>
+    ${["XS","S","M","L","XL","XXL"].map((size, i) => `<tr><th>${size}</th><td>${34+i*2}–${35+i*2}</td><td>${30+i*2}–${31+i*2}</td></tr>`).join("")}</tbody></table>
+    <h3>Kids</h3><p>Each size is an age range in years. Please share the child’s height for a more precise fit.</p>
+    <h3>Footwear &amp; accessories</h3><p>Shoes use Indian / UK sizes. Belts use waist size in inches. For one-size items, ask us for dimensions.</p>`;
+}
+function productPage() {
+  const p = productById(params.get("id") ?? 1);
+  const area = $("#product-view");
+  if (!p) {
+    area.innerHTML = empty("Piece unavailable","This product may have moved or been removed.");
+    return;
+  }
+  // Social crawlers that skip JavaScript use the general product image in the HTML.
+  const url = "https://royalranchluxury.com/" + productLink(p);
+  document.title = p.name + " | Royal Ranch";
+  $('meta[name="description"]').content = p.description;
+  $('link[rel="canonical"]').href = url;
+  const tags = {title:document.title,description:p.description,url,image:"https://royalranchluxury.com/"+p.image,"image:alt":p.name};
+  for (const [key,value] of Object.entries(tags)) $('meta[property="og:'+key+'"]').content = value;
+  const previous = recent.filter(id => id !== p.id);
+  recent = [p.id, ...previous].slice(0,8);
+  save("recent", recent);
+  const related = products.filter(q => q.category === p.category && q.id !== p.id).slice(0,4);
+  const variants = (field, list) => list.map((option,i) =>
+    `<label><input type="radio" name="${field}" value="${option}" ${i === 0 ? "checked" : ""}><span>${option}</span></label>`).join("");
+  area.innerHTML = `
+    <nav class="crumb"><a href="shop.html">Shop</a> / <a href="shop.html?category=${p.category}">${p.category}</a> / ${escapeHTML(p.name)}</nav>
+    <section class="product-main">
+      <button class="zoom" aria-label="Zoom product photo">${itemImage(p)}<span>${icon("zoom")}</span></button>
+      <div class="product-info">
+        <a class="eyebrow" href="shop.html?collection=${encodeURIComponent(p.collection)}">${p.collection}</a>
+        <h1>${escapeHTML(p.name)}</h1><p class="price">${money(p.price)}</p><p>${escapeHTML(p.description)}</p>
+        <form id="select-product">
+          <fieldset><legend>Colour</legend><div class="choices">${variants("colour", p.colours)}</div></fieldset>
+          <small>Shown in ${p.colours[0]}. Ask for current photos before ordering.</small>
+          <div class="row"><span>Size</span><button type="button" class="text-link" id="size-chart">Size guide</button></div>
+          <div class="choices" role="group" aria-label="Select size">${variants("size",p.sizes)}</div>
+          <div class="buy"><button class="btn" type="submit">${icon("bag")} Add to bag</button>${heart(p)}</div>
+          <a target="_blank" rel="noopener noreferrer" class="btn outline" id="ask">${icon("whatsapp")} Ask a stylist</a>
+        </form>
+        <details><summary>Shipping &amp; returns</summary><p>Share your PIN code for a delivery estimate and confirm return eligibility before payment. <a href="shipping.html">Shipping</a> · <a href="returns.html">Return information</a></p></details>
+        <details><summary>Product &amp; authenticity</summary><p>Reference RR-${p.id}. This is an illustrative image. Ask our team for the label, materials, origin and any applicable certificates for the piece.</p></details>
+        <details><summary>Verified reviews (${p.reviews?.length || 0})</summary>${p.reviews?.length ?
+        p.reviews.map(r => `<p>${escapeHTML(r.text)} · ${escapeHTML(r.name)}</p>`).join("") : "<p>No verified reviews for this piece yet.</p>"}</details>
+      </div>
+    </section>
+    <section class="section"><h2 class="ornament">You May Also Like</h2><div class="product-grid">${cards(related)}</div></section>
+    ${previous.length ? `<section class="section"><h2 class="ornament">Recently Viewed</h2><div class="product-grid">${cards(previous.slice(0,4).map(productById))}</div></section>` : ""}`;
+  $(".zoom").onclick = () => modal(p.name, itemImage(p), "photo-view");
+  $("#size-chart").onclick = () => modal("Size Guide", sizeGuide());
+  const form = $("#select-product");
+  form.onchange = () => {
+    $("#ask").href = waLink("I’m interested in " + p.name + " (RR-" + p.id + "), " + form.elements.colour.value + ", size " + form.elements.size.value + ". Can you confirm the fit and availability?");
+    $(".floating").href = $("#ask").href;
+  };
+  form.onchange();
+  form.onsubmit = e => {
+    e.preventDefault();
+    const {colour, size} = Object.fromEntries(new FormData(form));
+    const match = cart.find(row => row.id === p.id && row.size === size && row.colour === colour);
+    if (match?.qty === 99) return toast("Maximum of 99 per selection.");
+    if (match) match.qty++;
+    else cart.push({id:p.id,colour,size,qty:1});
+    saveCart();
+    modal("Added to your bag", `<div class="suggestion">${itemImage(p)}<div>${p.name}<small>${colour} · ${size} · ${money(p.price)}</small></div></div>
+      <div class="stack"><a class="btn" href="cart.html">View bag</a><a class="btn outline" href="shop.html">Continue shopping</a></div>`);
+  };
+}
+
+
+// Cart and checkout share one total calculation. Discounts round to whole rupees.
+function saveCart() {
+  if (!cart.length) {
+    gift = false;
+    giftNote = "";
+    promo = "";
+    save("promo", promo);
+    save("gift", gift);
+    save("note", "");
+  }
+  save("cart", cart);
+  updateBadges();
+}
+function totals() {
+  const subtotal = cart.reduce((sum, line) => sum + productById(line.id).price * line.qty, 0);
+  const percent = Object.hasOwn(STORE.coupons, promo) ? STORE.coupons[promo] : 0;
+  const discount = Math.round(subtotal * percent / 100);
+  return {subtotal,discount,total:subtotal-discount};
+}
+function lineInfo(line) {
+  return `${line.colour} · ${line.size === "One size" ? line.size : "Size " + line.size}`;
+}
+function summary(isBag) {
+  const {subtotal, discount, total} = totals();
+  const lines = cart.map(line => {
+    const p = productById(line.id);
+    return `<div class="summary-line">${itemImage(p)}<div>${p.name} × ${line.qty}<small>${lineInfo(line)}</small></div><span>${money(p.price * line.qty)}</span></div>`;
+  }).join("");
+  return `<div class="panel">
+    <h2>Order summary</h2>
+    ${isBag ? "" : lines + (gift ? "<p>Gift wrapping requested</p>" : "")}
+    <div class="row"><span>Subtotal</span><span>${money(subtotal)}</span></div>
+    ${discount ? `<div class="row"><span>${escapeHTML(promo)} ${isBag ? '<button id="remove-code" class="text-link">Remove</button>' : ""}</span><span>−${money(discount)}</span></div>` : ""}
+    ${isBag && !discount ? `<form class="inline" id="promo"><input name="code" placeholder="Discount code" aria-label="Discount code" required maxlength="32"><button>Apply</button></form><small role="alert" id="promo-error"></small>` : ""}
+    <div class="row total"><span>Total</span><strong>${money(total)}</strong></div>
+    <small>Delivery and any additional fees will be confirmed by the boutique.</small>
+    ${isBag ? '<a class="btn" href="checkout.html">Proceed to checkout</a>' : '<a class="text-link" href="cart.html">Edit shopping bag</a>'}
+  </div>`;
+}
+function renderBag() {
+  const view = $("#bag-view");
+  if (!cart.length) {
+    view.innerHTML = empty("Your bag is empty", "Choose a piece from the collection to get started.");
+    return;
+  }
+  const rows = cart.map((line, i) => {
+    const p = productById(line.id);
+    return `<article class="bag-item">
+      <a href="${productLink(p)}">${itemImage(p)}</a>
+      <div>
+        <h3><a href="${productLink(p)}">${p.name}</a></h3>
+        <small>${lineInfo(line)}</small>
+        <div class="line-price">${money(p.price * line.qty)}</div>
+        <div class="line-actions">
+          <div class="quantity">
+            <button data-row="${i}" data-action="minus" aria-label="Decrease quantity of ${p.name}" ${line.qty===1?"disabled":""}>−</button>
+            <output>${line.qty}</output>
+            <button data-row="${i}" data-action="plus" aria-label="Increase quantity of ${p.name}" ${line.qty===99?"disabled":""}>+</button>
+          </div>
+          <button class="text-link" data-row="${i}" data-action="remove" aria-label="Remove ${p.name}">Remove</button>
+        </div>
+      </div></article>`;
+  }).join("");
+  view.innerHTML = `<div class="columns">
+    <div>${rows}
+      <label class="check"><input type="checkbox" id="gift" ${gift ? "checked" : ""}>Request premium gift wrapping</label>
+      <label id="note-label" ${gift ? "" : "hidden"}>Gift message (optional)<textarea id="gift-note" rows="2" maxlength="180"></textarea></label>
+      <a href="shop.html" class="text-link">Continue shopping</a>
+    </div>
+    <aside>${summary(true)}</aside></div>`;
+  $("#gift-note").value = giftNote;
+  $("#gift-note").oninput = e => {
+    giftNote = e.target.value;
+    save("note", giftNote);
+  };
+  $("#gift").onchange = e => {
+    gift = e.target.checked;
+    save("gift", gift);
+    $("#note-label").hidden = !gift;
+  };
+  $$("[data-row]").forEach(button => button.onclick = () => {
+    const {row, action} = button.dataset;
+    if (action === "remove") cart.splice(Number(row), 1);
+    else cart[row].qty += action === "plus" ? 1 : -1;
+    saveCart();
+    renderBag();
+    $(`[data-row="${row}"][data-action="${action}"]`)?.focus({preventScroll:true});
+  });
+  if ($("#promo")) $("#promo").onsubmit = e => {
+    e.preventDefault();
+    const code = e.target.elements.code.value.trim().toUpperCase();
+    if (!Object.hasOwn(STORE.coupons, code)) {
+      $("#promo-error").textContent = "This code is not recognised.";
+      return;
+    }
+    promo = code;
+    save("promo", promo);
+    renderBag();
+  };
+  if ($("#remove-code")) $("#remove-code").onclick = () => {
+    promo = "";
+    save("promo", promo);
+    renderBag();
+  };
+}
+function checkout() {
+  if (!cart.length) {
+    $("#checkout-view").className = "";
+    $("#checkout-view").innerHTML = empty("Nothing to check out","Add a product to your bag to continue.");
+    return;
+  }
+  $("#summary").innerHTML = summary(false);
+  const qr = STORE.qrImage && STORE.upi ?
+    `<img alt="Royal Ranch UPI payment QR code" src="${escapeHTML(STORE.qrImage)}">` :
+    `<div class="qr-placeholder">${icon("qr")}<small>QR placeholder</small></div>`;
+  $("#upi-details").innerHTML = `${qr}<div>UPI ID<br><strong>${escapeHTML(STORE.upi) || "yourstore@upi"}</strong>
+    ${STORE.upi ? "" : "<small>Placeholder only. Payments are disabled.</small>"}</div>`;
+  if (!STORE.whatsapp) $("#order button").insertAdjacentHTML("beforebegin",
+    '<small class="warning">Preview mode · No boutique number is connected. WhatsApp will ask you to select a contact. Use sample details when testing.</small>');
+  const form = $("#order");
+  const {phone,address} = form.elements;
+  // Let the customer check the exact gift note that will go to WhatsApp.
+  // Some browsers keep cart.html and checkout.html in separate local storage.
+  if (gift) {
+    $(".upi", form).insertAdjacentHTML("beforebegin",
+      '<label>Gift message (optional)<textarea name="giftMessage" rows="2" maxlength="180" placeholder="Write the message for the gift card"></textarea></label>');
+    form.elements.giftMessage.value = giftNote;
+    form.elements.giftMessage.oninput = event => {
+      giftNote = event.target.value;
+      save("note", giftNote);
+    };
+  }
+  phone.oninput = () => phone.setCustomValidity("");
+  address.oninput = () => address.setCustomValidity("");
+  form.onsubmit = e => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(form));
+    const digits = data.phone.replace(/[\s()+-]/g,"");
+    if (!/^(?:91|0)?[6-9]\d{9}$/.test(digits)) {
+      phone.setCustomValidity("Enter a 10-digit Indian mobile number, optionally with +91.");
+      return phone.reportValidity();
+    }
+    if (data.address.trim().length < 8) {
+      address.setCustomValidity("Please include your full delivery address.");
+      return address.reportValidity();
+    }
+    const {subtotal,discount,total} = totals();
+    const lines = cart.map((line,i) => {
+      const p = productById(line.id);
+      return `${i+1}. ${p.name} (RR-${p.id}) · ${lineInfo(line)} · ${line.qty} × ${money(p.price)} = ${money(line.qty*p.price)}`;
+    });
+    const message = [
+      "Hello Royal Ranch, please confirm my order request.", "", ...lines, "",
+      "Subtotal " + money(subtotal),
+      discount ? "Discount " + promo + " −" + money(discount) : null,
+      "Total " + money(total),
+      gift ? "Gift wrapping requested. " + data.giftMessage.trim() : null, "",
+      "Name: " + data.customer.trim(), "Phone: " + data.phone.trim(),
+      "Address: " + data.address.trim(), "",
+      "Please confirm availability, shipping, the final amount and payment instructions."
+    ].filter(line => line !== null).join("\n");
+    openWhatsApp(message, form);
+  };
+}
+
+// Concierge forms create drafts instead of claiming that a booking is confirmed.
+function contact() {
+  const form = $("#enquiry");
+  const {topic, date, message} = form.elements;
+  if ([...topic.options].some(o => o.value === params.get("topic"))) topic.value = params.get("topic");
+  topic.onchange = () => {
+    const appointment = topic.value === "appointment";
+    $("#appointment").hidden = !appointment;
+    date.required = appointment;
+    date.disabled = !appointment;
+    date.min = new Date(Date.now()+330*60000).toISOString().slice(0,16);
+  };
+  topic.onchange();
+  message.oninput = () => message.setCustomValidity("");
+  form.onsubmit = e => {
+    e.preventDefault();
+    if (!message.value.trim()) {
+      message.setCustomValidity("Please add a short message.");
+      return message.reportValidity();
+    }
+    const time = date.disabled ? "" : "\nPreferred time: " + date.value.replace("T"," ") + " IST";
+    openWhatsApp("Hello Royal Ranch, this is " + form.elements.customer.value.trim() +
+      ".\n" + topic.selectedOptions[0].textContent + time + "\n" + message.value.trim(), form);
+  };
+  $("#contacts").innerHTML = `
+    <a class="text-link" href="${waLink("Hello Royal Ranch, I have a question.")}" target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a>
+    <p>Phone · ${STORE.phone ? `<a href="tel:${STORE.phone}">${STORE.phone}</a>` : "Coming soon"}</p>
+    <p>Email · ${STORE.email ? `<a href="mailto:${STORE.email}">${STORE.email}</a>` : "Coming soon"}</p>
+    ${STORE.whatsapp ? "" : "<small>Preview mode · WhatsApp opens the contact picker until the boutique number is connected.</small>"}`;
+}
+function tracking() {
+  $("#track").onsubmit = e => {
+    e.preventDefault();
+    openWhatsApp("Hello Royal Ranch, please send an order update and tracking link for " + e.target.elements.reference.value.trim() + ".", e.target);
+  };
+}
+
+// Page entry point. All scripts load after the HTML is ready.
+function syncState() {
+  cart = loadCart();
+  saved = readList("wishlist").filter(id => productById(id));
+  recent = readList("recent").filter(id => productById(id));
+  promo = read("promo", "");
+  gift = read("gift", false) === true;
+  giftNote = String(read("note", ""));
+  updateBadges();
+  $$("[data-save]").forEach(b => b.setAttribute("aria-pressed", saved.includes(Number(b.dataset.save))));
+  if (page === "cart") renderBag();
+  if (page === "wishlist") showSaved();
+  if (page === "account") showHistory();
+}
+navigation();
+footer();
+syncState();
+$$("[data-icon]").forEach(el => el.innerHTML = icon(el.dataset.icon));
+if (page === "index") home();
+if (page === "shop") shop();
+if (page === "product") productPage();
+if (page === "checkout") checkout();
+if (page === "contact") contact();
+if (page === "tracking") tracking();
+if (page === "size-guide") $("#sizes").innerHTML = sizeGuide();
+
+// Back navigation and other tabs may bring back a cached page.
+function refresh() {
+  if (page === "checkout") {
+    if (JSON.stringify(cart) !== JSON.stringify(loadCart()) || promo !== read("promo","") ||
+      gift !== read("gift",false) || giftNote !== read("note","")) location.reload();
+  } else syncState();
+}
+window.addEventListener("pageshow", event => { if (event.persisted) refresh(); });
+window.addEventListener("storage", e => { if (e.key?.startsWith("royal.")) refresh(); });
