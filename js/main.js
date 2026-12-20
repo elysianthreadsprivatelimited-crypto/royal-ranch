@@ -21,7 +21,9 @@ const page = document.body.dataset.page;
 const params = new URLSearchParams(location.search);
 const money = value => "₹" + value.toLocaleString("en-IN");
 const productById = id => products.find(item => item.id === Number(id));
-const productLink = item => "product.html?id=" + item.id;
+// Use a shareable HTML page on the web. Keep the original local-file links.
+const productLink = item => directFile ? "product.html?id=" + item.id : productInfo(item).path;
+const categoryLink = name => name.toLowerCase() + ".html";
 const categories = ["Men", "Women", "Kids", "Footwear", "Accessories"];
 const unique = values => [...new Set(values)];
 const escapeHTML = value => String(value).replace(/[&<>"']/g, ch => ({
@@ -143,11 +145,11 @@ function modal(title, content, style = "") {
   };
 }
 function logo() {
-  return `<a class="logo" href="index.html" aria-label="Royal Ranch home"><span><img src="images/crown.svg" alt="Golden Royal Ranch crown"></span>Royal Ranch</a>`;
+  return `<a class="logo" href="index.html" aria-label="Royal Ranch home"><span><img src="images/crown.svg" width="70" height="44" alt="Golden Royal Ranch crown"></span>Royal Ranch</a>`;
 }
 function navigation() {
-  const links = [["Home","index.html"],["Shop","shop.html"],...categories.map(c => [c,"shop.html?category=" + c])];
-  const current = page === "index" ? "Home" : page === "shop" ? params.get("category") || "Shop" : "";
+  const links = [["Home","index.html"],["Shop","shop.html"],...categories.map(c => [c,categoryLink(c)])];
+  const current = page === "index" ? "Home" : page === "shop" ? params.get("category") || document.body.dataset.category || "Shop" : "";
   const menu = links.map(([text, url]) => `<a href="${url}" ${current === text ? 'aria-current="page"' : ""}>${text}</a>`).join("");
   $("#masthead").innerHTML = `
     <div class="announcement"><a href="contact.html?topic=appointment">${escapeHTML(STORE.offer)}</a></div>
@@ -221,8 +223,9 @@ function updateBadges() {
 
 
 // Product tiles and wishlist
-function itemImage(p) {
-  return `<img src="${p.image}" loading="lazy" alt="${escapeHTML(p.name)} in ${p.colours[0]} from Royal Ranch">`;
+function itemImage(p, priority = false) {
+  const loading = priority ? 'fetchpriority="high"' : 'loading="lazy"';
+  return `<img src="${escapeHTML(p.image)}" ${loading} decoding="async" alt="${escapeHTML(productInfo(p).alt)}">`;
 }
 function heart(p) {
   const active = saved.includes(p.id);
@@ -233,7 +236,9 @@ function cards(list) {
     <a href="${productLink(p)}">
       <div class="card-photo">${itemImage(p)}</div>
       <h3>${escapeHTML(p.name)}</h3>
-      <span>${money(p.price)}</span>
+      ${productInfo(p).verified
+        ? `<span>${money(p.price)}</span>`
+        : `<span data-nosnippet>${money(p.price)} · Sample</span>`}
     </a>${heart(p)}</article>`).join("");
 }
 function empty(title, message) {
@@ -272,12 +277,15 @@ function home() {
   const slides = [
     ["New Collection","The Royal <em>Edit</em>","Luxury fashion for men, women &amp; kids.","Shop the Collection","shop.html"],
     ["Bridal collection","The Wedding <em>Edit</em>","Rich silks and intricate embroidery for your day.","Shop wedding wear","shop.html?collection=The+Wedding+Edit"],
-    ["Accessories","Finishing <em>Touches</em>","Evening bags, jewellery and statement shoes.","Explore accessories","shop.html?category=Accessories"]
+    ["Accessories","Finishing <em>Touches</em>","Evening bags, jewellery and statement shoes.","Explore accessories","accessories.html"]
   ];
   let index = 0;
   function displaySlide(n) {
     index = (n + slides.length) % slides.length;
-    $$(".slides img").forEach((img, i) => img.classList.toggle("active", i === index));
+    $$(".slides img").forEach((img, i) => {
+      if (i === index) img.hidden = false;
+      img.classList.toggle("active", i === index);
+    });
     $$(".slide-nav button").forEach((b, i) => b.setAttribute("aria-pressed", i === index));
     const [label, title, description, action, url] = slides[index];
     $(".hero-copy").innerHTML = `<p class="eyebrow">${label}</p><h1>${title}</h1><p class="intro">${description}</p><a class="btn gold" href="${url}">${action}</a>`;
@@ -299,6 +307,9 @@ function matchesSearch(item, search) {
   return search.trim().toLowerCase().split(/\s+/).every(word => text.includes(word));
 }
 function shop() {
+  const originalTitle = document.title;
+  const initialCategory = document.body.dataset.category || "";
+  const defaultCanonical = $('link[rel="canonical"]').href;
   const fields = {q:$("#query"), category:$("#category"), collection:$("#collection"), size:$("#size"), colour:$("#colour"), price:$("#price"), sort:$("#sort")};
   function options(field, title, items) {
     fields[field].add(new Option(title, ""));
@@ -309,7 +320,8 @@ function shop() {
   options("colour","All colours",unique(products.flatMap(p => p.colours)).sort());
   options("size","All sizes",unique(products.flatMap(p => p.sizes)));
   const limit = 24;
-  let shown = limit;
+  // Category pages link to every design, including those below the first 24.
+  let shown = initialCategory ? Math.max(limit, products.filter(p => p.category === initialCategory).length) : limit;
   function render() {
     const state = new URLSearchParams();
     for (const [key, field] of Object.entries(fields)) if (field.value) state.set(key,field.value);
@@ -326,7 +338,15 @@ function shop() {
     if (sort === "new") matches.sort((a,b) => Number(b.newArrival) - Number(a.newArrival));
     const title = [category, collection].filter(Boolean).join(" · ") || "Shop the Collection";
     $(".page-title h1").textContent = title;
-    document.title = title + " | Royal Ranch";
+    const sameCategory = (category || "") === initialCategory;
+    document.title = sameCategory && !collection ? originalTitle : title + " | Royal Ranch India";
+    const destination = category ? categoryLink(category) : "shop.html";
+    $('link[rel="canonical"]').href = sameCategory ? defaultCanonical : storeURL + destination;
+    if ($(".category-intro")) $(".category-intro").hidden = !sameCategory;
+    $$(".browse a, .desktop-menu a").forEach(a => {
+      if (a.getAttribute("href") === destination) a.setAttribute("aria-current","page");
+      else a.removeAttribute("aria-current");
+    });
     $("#catalogue").innerHTML = cards(matches.slice(0, shown)) || '<p class="no-results">No matching pieces. Try a different filter or clear your search.</p>';
     $("#results").textContent = matches.length + (matches.length === 1 ? " piece" : " pieces");
     $("#more").hidden = matches.length <= shown;
@@ -334,10 +354,14 @@ function shop() {
     const active = [category,collection,colour,size,price].filter(Boolean).length;
     $("#filter-toggle").innerHTML = icon("filter") + " Filters" + (active ? " (" + active + ")" : "");
     // Some browsers restrict history changes for local files.
-    try { history.replaceState(null, "", "shop.html" + (state.size ? "?" + state : "")); } catch {}
+    // Named categories have their own URLs, titles and sharing images.
+    if (!directFile) {
+      state.delete("category");
+      history.replaceState(null, "", destination + (state.size ? "?" + state : ""));
+    }
   }
   for (const [key, field] of Object.entries(fields)) {
-    field.value = params.get(key) || "";
+    field.value = params.get(key) || (key === "category" ? initialCategory : "");
     if (field.selectedIndex === -1) field.selectedIndex = 0;
     field.oninput = () => { shown = limit; render(); };
   }
@@ -362,19 +386,37 @@ function sizeGuide() {
     <h3>Footwear &amp; accessories</h3><p>Shoes use Indian / UK sizes. Belts use waist size in inches. For one-size items, ask us for dimensions.</p>`;
 }
 function productPage() {
-  const p = productById(params.get("id") ?? 1);
+  const p = productById(document.body.dataset.productId ?? params.get("id") ?? 1);
   const area = $("#product-view");
   if (!p) {
+    document.title = "Design unavailable | Royal Ranch India";
+    $('meta[name="robots"]').content = "noindex,follow";
+    $("#product-schema")?.remove();
     area.innerHTML = empty("Piece unavailable","This product may have moved or been removed.");
     return;
   }
-  // Social crawlers that skip JavaScript use the general product image in the HTML.
-  const url = "https://royalranchluxury.com/" + productLink(p);
-  document.title = p.name + " | Royal Ranch";
-  $('meta[name="description"]').content = p.description;
-  $('link[rel="canonical"]').href = url;
-  const tags = {title:document.title,description:p.description,url,image:"https://royalranchluxury.com/"+p.image,"image:alt":p.name};
-  for (const [key,value] of Object.entries(tags)) $('meta[property="og:'+key+'"]').content = value;
+  // Keep older product.html?id= links and static product pages in sync.
+  const info = productInfo(p);
+  document.title = info.title;
+  $('meta[name="description"]').content = info.description;
+  $('link[rel="canonical"]').href = info.url;
+  $('meta[property="og:url"]').content = info.url;
+  $('meta[property="og:type"]').content = "product";
+  $('meta[name="twitter:card"]').content = "summary";
+  const tags = {title:info.title, description:info.description, image:info.shareImage, "image:alt":info.alt};
+  for (const [key, value] of Object.entries(tags)) {
+    $('meta[property="og:' + key + '"]').content = value;
+    $('meta[name="twitter:' + key + '"]').content = value;
+  }
+  if (!document.body.dataset.productId) {
+    $$('meta[property="og:image:width"],meta[property="og:image:height"],meta[property="og:image:type"]').forEach(m => m.remove());
+  }
+  if (!info.verified) $('meta[name="robots"]').content = "noindex,follow";
+  const schema = $("#product-schema") || document.createElement("script");
+  schema.id = "product-schema";
+  schema.type = "application/ld+json";
+  schema.textContent = JSON.stringify(info.schema);
+  if (!schema.isConnected) document.head.append(schema);
   const previous = recent.filter(id => id !== p.id);
   recent = [p.id, ...previous].slice(0,8);
   save("recent", recent);
@@ -382,12 +424,13 @@ function productPage() {
   const variants = (field, list) => list.map((option,i) =>
     `<label><input type="radio" name="${field}" value="${option}" ${i === 0 ? "checked" : ""}><span>${option}</span></label>`).join("");
   area.innerHTML = `
-    <nav class="crumb"><a href="shop.html">Shop</a> / <a href="shop.html?category=${p.category}">${p.category}</a> / ${escapeHTML(p.name)}</nav>
+    <nav class="crumb"><a href="shop.html">Shop</a> / <a href="${categoryLink(p.category)}">${p.category}</a> / ${escapeHTML(p.name)}</nav>
     <section class="product-main">
-      <button class="zoom" aria-label="Zoom product photo">${itemImage(p)}<span>${icon("zoom")}</span></button>
+      <button class="zoom" aria-label="Zoom product photo">${itemImage(p, true)}<span>${icon("zoom")}</span></button>
       <div class="product-info">
         <a class="eyebrow" href="shop.html?collection=${encodeURIComponent(p.collection)}">${p.collection}</a>
         <h1>${escapeHTML(p.name)}</h1><p class="price">${money(p.price)}</p><p>${escapeHTML(p.description)}</p>
+        <small class="sample-note">${info.verified ? {InStock:"In stock", OutOfStock:"Out of stock", PreOrder:"Available for pre-order"}[p.availability] : "Sample design and price · For preview only"}</small>
         <form id="select-product">
           <fieldset><legend>Colour</legend><div class="choices">${variants("colour", p.colours)}</div></fieldset>
           <small>Shown in ${p.colours[0]}. Ask for current photos before ordering.</small>
@@ -407,6 +450,11 @@ function productPage() {
   $(".zoom").onclick = () => modal(p.name, itemImage(p), "photo-view");
   $("#size-chart").onclick = () => modal("Size Guide", sizeGuide());
   const form = $("#select-product");
+  if (info.verified && p.availability === "OutOfStock") {
+    const buy = $(".buy .btn", form);
+    buy.textContent = "Out of stock";
+    buy.disabled = true;
+  }
   form.onchange = () => {
     $("#ask").href = waLink("I’m interested in " + p.name + " (RR-" + p.id + "), " + form.elements.colour.value + ", size " + form.elements.size.value + ". Can you confirm the fit and availability?");
     $(".floating").href = $("#ask").href;
@@ -414,6 +462,7 @@ function productPage() {
   form.onchange();
   form.onsubmit = e => {
     e.preventDefault();
+    if (info.verified && p.availability === "OutOfStock") return toast("This piece is out of stock.");
     const {colour, size} = Object.fromEntries(new FormData(form));
     const match = cart.find(row => row.id === p.id && row.size === size && row.colour === colour);
     if (match?.qty === 99) return toast("Maximum of 99 per selection.");

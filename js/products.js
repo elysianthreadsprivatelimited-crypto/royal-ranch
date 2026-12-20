@@ -1,618 +1,665 @@
-// Sample stock. Edit each block here to change the store. Use a unique, permanent id.
+// Sample stock. After editing products, see the SEO refresh instructions in README.md.
+// Edit each block here to change the store. Use a unique, permanent id.
 // Prices are whole rupees. The first colour is the one shown in the photo.
 // Change "newArrival" and "featured" to choose the homepage and New Arrivals items.
 // Add verified feedback only, for example reviews: [{ name: "Initials", text: "Customer's words" }].
 const products = [
   {
-    id: 1, name: "Rana Goldwork Bandhgala", price: 189999,
-    category: "Men", collection: "The Royal Edit", image: "images/men-1.webp",
+    id: 1, verified: false, name: "Rana Goldwork Bandhgala", price: 189999,
+    category: "Men", collection: "The Royal Edit", image: "images/men-1.webp", shareImage: "images/share/rr-1.jpg",
     colours: ["Black","Ivory"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "Gold vines frame a fitted jacket with a stand collar and a single row of decorative buttons.", newArrival: true, featured: true
   },
   {
-    id: 2, name: "Noor Silk Saree", price: 249999,
-    category: "Women", collection: "The Wedding Edit", image: "images/women-1.webp",
+    id: 2, verified: false, name: "Noor Silk Saree", price: 249999,
+    category: "Women", collection: "The Wedding Edit", image: "images/women-1.webp", shareImage: "images/share/rr-2.jpg",
     colours: ["Champagne","Black"], sizes: ["One size"],
     description: "An intricately embroidered border follows the drape of luminous champagne silk.", newArrival: true, featured: true
   },
   {
-    id: 3, name: "Noor Top Handle Bag", price: 129999,
-    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-1.webp",
+    id: 3, verified: false, name: "Noor Top Handle Bag", price: 129999,
+    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-1.webp", shareImage: "images/share/rr-3.jpg",
     colours: ["Black"], sizes: ["One size"],
     description: "A structured silhouette with a curved top handle and a gold floral clasp.", newArrival: true, featured: true
   },
   {
-    id: 4, name: "Crest Velvet Loafers", price: 64999,
-    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-1.webp",
+    id: 4, verified: false, name: "Crest Velvet Loafers", price: 64999,
+    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-1.webp", shareImage: "images/share/rr-4.jpg",
     colours: ["Black"], sizes: ["6","7","8","9","10","11"],
     description: "Gold floral embroidery highlights a low black loafer with a rounded toe.", newArrival: true, featured: true
   },
   {
-    id: 5, name: "Yuvraj Sherwani", price: 56999,
-    category: "Kids", collection: "Little Royals", image: "images/kids-1.webp",
+    id: 5, verified: false, name: "Yuvraj Sherwani", price: 56999,
+    category: "Kids", collection: "Little Royals", image: "images/kids-1.webp", shareImage: "images/share/rr-5.jpg",
     colours: ["Ivory","Blush"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "A long buttoned coat with soft gold motifs, styled with ivory trousers.", newArrival: true, featured: false
   },
   {
-    id: 6, name: "Zeenat Velvet Blazer", price: 165999,
-    category: "Women", collection: "After Dark", image: "images/evening-1.webp",
+    id: 6, verified: false, name: "Zeenat Velvet Blazer", price: 165999,
+    category: "Women", collection: "After Dark", image: "images/evening-1.webp", shareImage: "images/share/rr-6.jpg",
     colours: ["Black","Ivory"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "Gold embroidery across the shoulders and lapels of a tailored evening blazer.", newArrival: true, featured: false
   },
   {
-    id: 7, name: "Arav Nehru Waistcoat", price: 54999,
-    category: "Men", collection: "The Royal Edit", image: "images/men-2.webp",
+    id: 7, verified: false, name: "Arav Nehru Waistcoat", price: 54999,
+    category: "Men", collection: "The Royal Edit", image: "images/men-2.webp", shareImage: "images/share/rr-7.jpg",
     colours: ["Olive","Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A textured olive waistcoat over a pale kurta gives the set its quiet contrast.", newArrival: true, featured: false
   },
   {
-    id: 8, name: "Zoya Velvet Lehenga", price: 499999,
-    category: "Women", collection: "The Wedding Edit", image: "images/women-2.webp",
+    id: 8, verified: false, name: "Zoya Velvet Lehenga", price: 499999,
+    category: "Women", collection: "The Wedding Edit", image: "images/women-2.webp", shareImage: "images/share/rr-8.jpg",
     colours: ["Black","Ivory"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A sweeping velvet skirt with gold floral medallions and a matching dupatta.", newArrival: true, featured: false
   },
   {
-    id: 9, name: "Jahan Pearl Jhumkas", price: 189999,
-    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-2.webp",
+    id: 9, verified: false, name: "Jahan Pearl Jhumkas", price: 189999,
+    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-2.webp", shareImage: "images/share/rr-9.jpg",
     colours: ["Gold"], sizes: ["One size"],
     description: "Rows of pearl drops frame bell-shaped earrings with floral studs.", newArrival: true, featured: false
   },
   {
-    id: 10, name: "Chand Embroidered Juttis", price: 38999,
-    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-2.webp",
+    id: 10, verified: false, name: "Chand Embroidered Juttis", price: 38999,
+    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-2.webp", shareImage: "images/share/rr-10.jpg",
     colours: ["Ivory"], sizes: ["3","4","5","6","7","8"],
     description: "Tiny gold blossoms decorate a pair of ivory flats.", newArrival: true, featured: false
   },
   {
-    id: 11, name: "Gulmini Anarkali", price: 47999,
-    category: "Kids", collection: "Little Royals", image: "images/kids-2.webp",
+    id: 11, verified: false, name: "Gulmini Anarkali", price: 47999,
+    category: "Kids", collection: "Little Royals", image: "images/kids-2.webp", shareImage: "images/share/rr-11.jpg",
     colours: ["Pink","Ivory"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "A full skirt with embroidered edging and a sheer pink dupatta.", newArrival: true, featured: true
   },
   {
-    id: 12, name: "Arjun Dinner Jacket", price: 139999,
-    category: "Men", collection: "After Dark", image: "images/evening-2.webp",
+    id: 12, verified: false, name: "Arjun Dinner Jacket", price: 139999,
+    category: "Men", collection: "After Dark", image: "images/evening-2.webp", shareImage: "images/share/rr-12.jpg",
     colours: ["Ivory","Blush"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A pale double-breasted jacket with contrasting buttons and a dark bow tie.", newArrival: true, featured: false
   },
   {
-    id: 13, name: "Neel Silk Sherwani", price: 165999,
-    category: "Men", collection: "The Wedding Edit", image: "images/men-3.webp",
+    id: 13, verified: false, name: "Neel Silk Sherwani", price: 165999,
+    category: "Men", collection: "The Wedding Edit", image: "images/men-3.webp", shareImage: "images/share/rr-13.jpg",
     colours: ["Blue","Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A tonal woven pattern catches the light along the high neckline.", newArrival: true, featured: false
   },
   {
-    id: 14, name: "Zehra Embroidered Gown", price: 329999,
-    category: "Women", collection: "The Royal Edit", image: "images/women-3.webp",
+    id: 14, verified: false, name: "Zehra Embroidered Gown", price: 329999,
+    category: "Women", collection: "The Royal Edit", image: "images/women-3.webp", shareImage: "images/share/rr-14.jpg",
     colours: ["Emerald","Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A full green skirt and a fitted bodice are scattered with tiny gold details.", newArrival: true, featured: false
   },
   {
-    id: 15, name: "Buta Pocket Square", price: 29999,
-    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-3.webp",
+    id: 15, verified: false, name: "Buta Pocket Square", price: 29999,
+    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-3.webp", shareImage: "images/share/rr-15.jpg",
     colours: ["Burgundy"], sizes: ["One size"],
     description: "A fine gold vine winds across a wine-coloured pocket square.", newArrival: true, featured: false
   },
   {
-    id: 16, name: "Rathore Buckle Loafers", price: 57999,
-    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-3.webp",
+    id: 16, verified: false, name: "Rathore Buckle Loafers", price: 57999,
+    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-3.webp", shareImage: "images/share/rr-16.jpg",
     colours: ["Brown"], sizes: ["6","7","8","9","10","11"],
     description: "A burnished finish with a single strap and a square buckle.", newArrival: true, featured: false
   },
   {
-    id: 17, name: "Aadi Bandhgala", price: 49999,
-    category: "Kids", collection: "Little Royals", image: "images/kids-3.webp",
+    id: 17, verified: false, name: "Aadi Bandhgala", price: 49999,
+    category: "Kids", collection: "Little Royals", image: "images/kids-3.webp", shareImage: "images/share/rr-17.jpg",
     colours: ["Navy","Ivory"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "A smart stand collar with gold buttons and a neat pocket square.", newArrival: true, featured: false
   },
   {
-    id: 18, name: "Mahal Bridal Set", price: 1199999,
-    category: "Women", collection: "After Dark", image: "images/evening-3.webp",
+    id: 18, verified: false, name: "Mahal Bridal Set", price: 1199999,
+    category: "Women", collection: "After Dark", image: "images/evening-3.webp", shareImage: "images/share/rr-18.jpg",
     colours: ["Gold","Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "Jewelled detailing covers a luminous skirt, blouse and matching veil.", newArrival: true, featured: false
   },
   {
-    id: 19, name: "Rumi Velvet Tuxedo", price: 139999,
-    category: "Men", collection: "The Royal Edit", image: "images/men-4.webp",
+    id: 19, verified: false, name: "Rumi Velvet Tuxedo", price: 139999,
+    category: "Men", collection: "The Royal Edit", image: "images/men-4.webp", shareImage: "images/share/rr-19.jpg",
     colours: ["Burgundy","Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A dark shawl lapel sets off the richness of wine velvet.", newArrival: false, featured: false
   },
   {
-    id: 20, name: "Gul Floral Anarkali", price: 145999,
-    category: "Women", collection: "The Royal Edit", image: "images/women-4.webp",
+    id: 20, verified: false, name: "Gul Floral Anarkali", price: 145999,
+    category: "Women", collection: "The Royal Edit", image: "images/women-4.webp", shareImage: "images/share/rr-20.jpg",
     colours: ["Pink","Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "Trailing flowers run from the embroidered bodice to a generous flared hem.", newArrival: false, featured: true
   },
   {
-    id: 21, name: "Aaina Evening Bag", price: 149999,
-    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-4.webp",
+    id: 21, verified: false, name: "Aaina Evening Bag", price: 149999,
+    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-4.webp", shareImage: "images/share/rr-21.jpg",
     colours: ["Gold"], sizes: ["One size"],
     description: "An ornate round evening case with a crystal top closure and chain strap.", newArrival: false, featured: true
   },
   {
-    id: 22, name: "Naira Evening Sandals", price: 69999,
-    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-4.webp",
+    id: 22, verified: false, name: "Naira Evening Sandals", price: 69999,
+    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-4.webp", shareImage: "images/share/rr-22.jpg",
     colours: ["Gold"], sizes: ["3","4","5","6","7","8"],
     description: "Fine ankle straps and slender high heels with a metallic finish.", newArrival: false, featured: false
   },
   {
-    id: 23, name: "Pari Festive Gown", price: 53999,
-    category: "Kids", collection: "Little Royals", image: "images/kids-4.webp",
+    id: 23, verified: false, name: "Pari Festive Gown", price: 53999,
+    category: "Kids", collection: "Little Royals", image: "images/kids-4.webp", shareImage: "images/share/rr-23.jpg",
     colours: ["Green","Ivory"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "Floral details decorate a long green gown with a flared skirt.", newArrival: false, featured: false
   },
   {
-    id: 24, name: "Sahil Evening Sherwani", price: 279999,
-    category: "Men", collection: "After Dark", image: "images/evening-4.webp",
+    id: 24, verified: false, name: "Sahil Evening Sherwani", price: 279999,
+    category: "Men", collection: "After Dark", image: "images/evening-4.webp", shareImage: "images/share/rr-24.jpg",
     colours: ["Emerald","Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A long embroidered coat with a matching drape in deep green.", newArrival: false, featured: false
   },
   {
-    id: 25, name: "Kesar Embroidered Kurta", price: 49999,
-    category: "Men", collection: "The Royal Edit", image: "images/men-5.webp",
+    id: 25, verified: false, name: "Kesar Embroidered Kurta", price: 49999,
+    category: "Men", collection: "The Royal Edit", image: "images/men-5.webp", shareImage: "images/share/rr-25.jpg",
     colours: ["Ivory","Blush"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "Delicate embroidery follows the placket and sleeves of this relaxed kurta.", newArrival: false, featured: false
   },
   {
-    id: 26, name: "Ira Velvet Saree", price: 219999,
-    category: "Women", collection: "The Wedding Edit", image: "images/women-5.webp",
+    id: 26, verified: false, name: "Ira Velvet Saree", price: 219999,
+    category: "Women", collection: "The Wedding Edit", image: "images/women-5.webp", shareImage: "images/share/rr-26.jpg",
     colours: ["Plum","Black"], sizes: ["One size"],
     description: "Deep plum velvet meets a delicate gold border and a matching blouse.", newArrival: false, featured: false
   },
   {
-    id: 27, name: "Zari Potli", price: 52999,
-    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-5.webp",
+    id: 27, verified: false, name: "Zari Potli", price: 52999,
+    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-5.webp", shareImage: "images/share/rr-27.jpg",
     colours: ["Emerald"], sizes: ["One size"],
     description: "A gathered evening bag with a beaded handle and tasseled drawstrings.", newArrival: false, featured: false
   },
   {
-    id: 28, name: "Regent Leather Oxfords", price: 66999,
-    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-5.webp",
+    id: 28, verified: false, name: "Regent Leather Oxfords", price: 66999,
+    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-5.webp", shareImage: "images/share/rr-28.jpg",
     colours: ["Black"], sizes: ["6","7","8","9","10","11"],
     description: "A classic lace-up profile with a polished toe cap.", newArrival: false, featured: false
   },
   {
-    id: 29, name: "Ravi Kurta Set", price: 34999,
-    category: "Kids", collection: "Little Royals", image: "images/kids-5.webp",
+    id: 29, verified: false, name: "Ravi Kurta Set", price: 34999,
+    category: "Kids", collection: "Little Royals", image: "images/kids-5.webp", shareImage: "images/share/rr-29.jpg",
     colours: ["Gold","Ivory"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "A golden kurta with a short placket, paired with pale trousers.", newArrival: false, featured: false
   },
   {
-    id: 30, name: "Roshni Sequin Saree", price: 249999,
-    category: "Women", collection: "After Dark", image: "images/evening-5.webp",
+    id: 30, verified: false, name: "Roshni Sequin Saree", price: 249999,
+    category: "Women", collection: "After Dark", image: "images/evening-5.webp", shareImage: "images/share/rr-30.jpg",
     colours: ["Red","Black"], sizes: ["One size"],
     description: "A ruby drape that catches the light with every step.", newArrival: false, featured: false
   },
   {
-    id: 31, name: "Gulab Floral Sherwani", price: 249999,
-    category: "Men", collection: "The Wedding Edit", image: "images/men-6.webp",
+    id: 31, verified: false, name: "Gulab Floral Sherwani", price: 249999,
+    category: "Men", collection: "The Wedding Edit", image: "images/men-6.webp", shareImage: "images/share/rr-31.jpg",
     colours: ["Pink","Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "Fine floral detailing covers a rose ground, finished with a high collar.", newArrival: false, featured: false
   },
   {
-    id: 32, name: "Saba Kurta Set", price: 89999,
-    category: "Women", collection: "The Royal Edit", image: "images/women-6.webp",
+    id: 32, verified: false, name: "Saba Kurta Set", price: 89999,
+    category: "Women", collection: "The Royal Edit", image: "images/women-6.webp", shareImage: "images/share/rr-32.jpg",
     colours: ["Blue","Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "Powder blue trousers and a flowing dupatta complement a long embroidered kurta.", newArrival: false, featured: false
   },
   {
-    id: 33, name: "Sultan Leather Briefcase", price: 119999,
-    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-6.webp",
+    id: 33, verified: false, name: "Sultan Leather Briefcase", price: 119999,
+    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-6.webp", shareImage: "images/share/rr-33.jpg",
     colours: ["Brown"], sizes: ["One size"],
     description: "A structured work bag with twin straps, a top handle and brass-toned hardware.", newArrival: false, featured: false
   },
   {
-    id: 34, name: "Genda Bridal Juttis", price: 49999,
-    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-6.webp",
+    id: 34, verified: false, name: "Genda Bridal Juttis", price: 49999,
+    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-6.webp", shareImage: "images/share/rr-34.jpg",
     colours: ["Red"], sizes: ["3","4","5","6","7","8"],
     description: "Fine gold embroidery covers a deep red base with a softly pointed toe.", newArrival: false, featured: false
   },
   {
-    id: 35, name: "Leela Lehenga", price: 59999,
-    category: "Kids", collection: "Little Royals", image: "images/kids-6.webp",
+    id: 35, verified: false, name: "Leela Lehenga", price: 59999,
+    category: "Kids", collection: "Little Royals", image: "images/kids-6.webp", shareImage: "images/share/rr-35.jpg",
     colours: ["Lilac","Ivory"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "A lilac skirt with small flowers, a matching top and a light dupatta.", newArrival: false, featured: false
   },
   {
-    id: 36, name: "Rohan Evening Kurta", price: 84999,
-    category: "Men", collection: "After Dark", image: "images/evening-6.webp",
+    id: 36, verified: false, name: "Rohan Evening Kurta", price: 84999,
+    category: "Men", collection: "After Dark", image: "images/evening-6.webp", shareImage: "images/share/rr-36.jpg",
     colours: ["Black","Ivory"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "All-over tonal embroidery and a band collar on a dark evening kurta.", newArrival: false, featured: true
   },
   {
-    id: 37, name: "Arman Dinner Suit", price: 169999,
-    category: "Men", collection: "The Royal Edit", image: "images/men-7.webp",
+    id: 37, verified: false, name: "Arman Dinner Suit", price: 169999,
+    category: "Men", collection: "The Royal Edit", image: "images/men-7.webp", shareImage: "images/share/rr-37.jpg",
     colours: ["Black","Ivory"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A satin lapel and single button draw a clean line across a crisp white shirt.", newArrival: false, featured: false
   },
   {
-    id: 38, name: "Maharani Bridal Lehenga", price: 1499999,
-    category: "Women", collection: "The Wedding Edit", image: "images/women-7.webp",
+    id: 38, verified: false, name: "Maharani Bridal Lehenga", price: 1499999,
+    category: "Women", collection: "The Wedding Edit", image: "images/women-7.webp", shareImage: "images/share/rr-38.jpg",
     colours: ["Red","Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "An elaborate bridal set with layered botanical borders, a full skirt and a red veil.", newArrival: false, featured: false
   },
   {
-    id: 39, name: "Panna Pendant", price: 389999,
-    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-7.webp",
+    id: 39, verified: false, name: "Panna Pendant", price: 389999,
+    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-7.webp", shareImage: "images/share/rr-39.jpg",
     colours: ["Emerald"], sizes: ["One size"],
     description: "A vivid green centrepiece framed by a halo of pale stones.", newArrival: false, featured: false
   },
   {
-    id: 40, name: "Marina Suede Moccasins", price: 48999,
-    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-7.webp",
+    id: 40, verified: false, name: "Marina Suede Moccasins", price: 48999,
+    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-7.webp", shareImage: "images/share/rr-40.jpg",
     colours: ["Navy"], sizes: ["6","7","8","9","10","11"],
     description: "Deep blue slip-ons finished with visible pale stitching.", newArrival: false, featured: false
   },
   {
-    id: 41, name: "Raj Junior Tuxedo", price: 51999,
-    category: "Kids", collection: "Little Royals", image: "images/kids-7.webp",
+    id: 41, verified: false, name: "Raj Junior Tuxedo", price: 51999,
+    category: "Kids", collection: "Little Royals", image: "images/kids-7.webp", shareImage: "images/share/rr-41.jpg",
     colours: ["Black","Ivory"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "A miniature dinner suit with satin lapels and a bow tie.", newArrival: false, featured: false
   },
   {
-    id: 42, name: "Taara Beaded Gown", price: 469999,
-    category: "Women", collection: "After Dark", image: "images/evening-7.webp",
+    id: 42, verified: false, name: "Taara Beaded Gown", price: 469999,
+    category: "Women", collection: "After Dark", image: "images/evening-7.webp", shareImage: "images/share/rr-42.jpg",
     colours: ["Silver","Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "Silver beading fans out from the waist of this fitted gown.", newArrival: false, featured: false
   },
   {
-    id: 43, name: "Rahat Embroidered Kurta", price: 79999,
-    category: "Men", collection: "The Royal Edit", image: "images/men-8.webp",
+    id: 43, verified: false, name: "Rahat Embroidered Kurta", price: 79999,
+    category: "Men", collection: "The Royal Edit", image: "images/men-8.webp", shareImage: "images/share/rr-43.jpg",
     colours: ["Brown","Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A scattered gold motif along the collar and shoulders complements deep cocoa tones.", newArrival: false, featured: false
   },
   {
-    id: 44, name: "Raat Draped Gown", price: 219999,
-    category: "Women", collection: "The Royal Edit", image: "images/women-8.webp",
+    id: 44, verified: false, name: "Raat Draped Gown", price: 219999,
+    category: "Women", collection: "The Royal Edit", image: "images/women-8.webp", shareImage: "images/share/rr-44.jpg",
     colours: ["Black","Ivory"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "Soft folds cascade from a sculpted bodice into a floor-length evening skirt.", newArrival: false, featured: false
   },
   {
-    id: 45, name: "Baagh Silk Scarf", price: 45999,
-    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-8.webp",
+    id: 45, verified: false, name: "Baagh Silk Scarf", price: 45999,
+    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-8.webp", shareImage: "images/share/rr-45.jpg",
     colours: ["Black"], sizes: ["One size"],
     description: "Gold botanical motifs and a detailed border on a dark silk ground.", newArrival: false, featured: false
   },
   {
-    id: 46, name: "Ana Embellished Pumps", price: 79999,
-    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-8.webp",
+    id: 46, verified: false, name: "Ana Embellished Pumps", price: 79999,
+    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-8.webp", shareImage: "images/share/rr-46.jpg",
     colours: ["Ivory"], sizes: ["3","4","5","6","7","8"],
     description: "A pointed evening heel with pale embroidered embellishments.", newArrival: false, featured: false
   },
   {
-    id: 47, name: "Asha Festive Dress", price: 68999,
-    category: "Kids", collection: "Little Royals", image: "images/kids-8.webp",
+    id: 47, verified: false, name: "Asha Festive Dress", price: 68999,
+    category: "Kids", collection: "Little Royals", image: "images/kids-8.webp", shareImage: "images/share/rr-47.jpg",
     colours: ["Ivory","Blush"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "A layered festive dress with a soft gold border and delicate sleeves.", newArrival: false, featured: false
   },
   {
-    id: 48, name: "Neil Tuxedo", price: 169999,
-    category: "Men", collection: "After Dark", image: "images/evening-8.webp",
+    id: 48, verified: false, name: "Neil Tuxedo", price: 169999,
+    category: "Men", collection: "After Dark", image: "images/evening-8.webp", shareImage: "images/share/rr-48.jpg",
     colours: ["Navy","Ivory"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A midnight blue dinner jacket with a lustrous shawl collar.", newArrival: false, featured: false
   },
   {
-    id: 49, name: "Sheesh Brocade Sherwani", price: 349999,
-    category: "Men", collection: "The Wedding Edit", image: "images/men-9.webp",
+    id: 49, verified: false, name: "Sheesh Brocade Sherwani", price: 349999,
+    category: "Men", collection: "The Wedding Edit", image: "images/men-9.webp", shareImage: "images/share/rr-49.jpg",
     colours: ["Gold","Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "An all-over brocade motif gives this wedding coat a sculpted profile.", newArrival: false, featured: false
   },
   {
-    id: 50, name: "Meera Banarasi Saree", price: 169999,
-    category: "Women", collection: "The Wedding Edit", image: "images/women-9.webp",
+    id: 50, verified: false, name: "Meera Banarasi Saree", price: 169999,
+    category: "Women", collection: "The Wedding Edit", image: "images/women-9.webp", shareImage: "images/share/rr-50.jpg",
     colours: ["Green","Black"], sizes: ["One size"],
     description: "Gold motifs run through a deep green drape with a broad woven border.", newArrival: false, featured: false
   },
   {
-    id: 51, name: "Ruby Garden Bangles", price: 299999,
-    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-9.webp",
+    id: 51, verified: false, name: "Ruby Garden Bangles", price: 299999,
+    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-9.webp", shareImage: "images/share/rr-51.jpg",
     colours: ["Red"], sizes: ["One size"],
     description: "A matched pair with floral edges and rows of deep red stones.", newArrival: false, featured: false
   },
   {
-    id: 52, name: "Dune Leather Sandals", price: 31999,
-    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-9.webp",
+    id: 52, verified: false, name: "Dune Leather Sandals", price: 31999,
+    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-9.webp", shareImage: "images/share/rr-52.jpg",
     colours: ["Tan"], sizes: ["6","7","8","9","10","11"],
     description: "Decorative cutwork runs along broad tan straps.", newArrival: false, featured: false
   },
   {
-    id: 53, name: "Dev Waistcoat Set", price: 39999,
-    category: "Kids", collection: "Little Royals", image: "images/kids-9.webp",
+    id: 53, verified: false, name: "Dev Waistcoat Set", price: 39999,
+    category: "Kids", collection: "Little Royals", image: "images/kids-9.webp", shareImage: "images/share/rr-53.jpg",
     colours: ["Blue","Ivory"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "A powder blue waistcoat over a white kurta and matching trousers.", newArrival: false, featured: false
   },
   {
-    id: 54, name: "Mehr Lace Kaftan", price: 114999,
-    category: "Women", collection: "After Dark", image: "images/evening-9.webp",
+    id: 54, verified: false, name: "Mehr Lace Kaftan", price: 114999,
+    category: "Women", collection: "After Dark", image: "images/evening-9.webp", shareImage: "images/share/rr-54.jpg",
     colours: ["Ivory","Blush"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "Fluid sleeves and delicate floral lace on a soft ivory ground.", newArrival: false, featured: false
   },
   {
-    id: 55, name: "Veer Evening Shirt", price: 39999,
-    category: "Men", collection: "The Royal Edit", image: "images/men-10.webp",
+    id: 55, verified: false, name: "Veer Evening Shirt", price: 39999,
+    category: "Men", collection: "The Royal Edit", image: "images/men-10.webp", shareImage: "images/share/rr-55.jpg",
     colours: ["Black","Ivory"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "Tonal embroidery sweeps across an open collar and relaxed sleeves.", newArrival: false, featured: false
   },
   {
-    id: 56, name: "Tara Pearl Lehenga", price: 549999,
-    category: "Women", collection: "The Wedding Edit", image: "images/women-10.webp",
+    id: 56, verified: false, name: "Tara Pearl Lehenga", price: 549999,
+    category: "Women", collection: "The Wedding Edit", image: "images/women-10.webp", shareImage: "images/share/rr-56.jpg",
     colours: ["Ivory","Blush"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "Pearl-toned embroidery forms a lattice of flowers across a full skirt.", newArrival: false, featured: false
   },
   {
-    id: 57, name: "Moti Frame Clutch", price: 76999,
-    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-10.webp",
+    id: 57, verified: false, name: "Moti Frame Clutch", price: 76999,
+    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-10.webp", shareImage: "images/share/rr-57.jpg",
     colours: ["Ivory"], sizes: ["One size"],
     description: "A small ivory evening clutch with gold sprigs and a top clasp.", newArrival: false, featured: false
   },
   {
-    id: 58, name: "Bagh Garden Juttis", price: 41999,
-    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-10.webp",
+    id: 58, verified: false, name: "Bagh Garden Juttis", price: 41999,
+    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-10.webp", shareImage: "images/share/rr-58.jpg",
     colours: ["Emerald"], sizes: ["3","4","5","6","7","8"],
     description: "Gold floral vines cover a deep green flat.", newArrival: false, featured: false
   },
   {
-    id: 59, name: "Kiran Lehenga", price: 55999,
-    category: "Kids", collection: "Little Royals", image: "images/kids-10.webp",
+    id: 59, verified: false, name: "Kiran Lehenga", price: 55999,
+    category: "Kids", collection: "Little Royals", image: "images/kids-10.webp", shareImage: "images/share/rr-59.jpg",
     colours: ["Yellow","Ivory"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "Silver-toned flowers pick up the light on a bright yellow skirt.", newArrival: false, featured: false
   },
   {
-    id: 60, name: "Aakash Silk Kurta", price: 62999,
-    category: "Men", collection: "After Dark", image: "images/evening-10.webp",
+    id: 60, verified: false, name: "Aakash Silk Kurta", price: 62999,
+    category: "Men", collection: "After Dark", image: "images/evening-10.webp", shareImage: "images/share/rr-60.jpg",
     colours: ["Blue","Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A pale blue kurta with a broad embroidered placket and collar.", newArrival: false, featured: false
   },
   {
-    id: 61, name: "Ayaan Kurta", price: 46999,
-    category: "Men", collection: "The Royal Edit", image: "images/men-11.webp",
+    id: 61, verified: false, name: "Ayaan Kurta", price: 46999,
+    category: "Men", collection: "The Royal Edit", image: "images/men-11.webp", shareImage: "images/share/rr-61.jpg",
     colours: ["Sage","Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "Fine threadwork and a soft green weave for a daytime celebration.", newArrival: false, featured: false
   },
   {
-    id: 62, name: "Sona Cocktail Dress", price: 149999,
-    category: "Women", collection: "The Royal Edit", image: "images/women-11.webp",
+    id: 62, verified: false, name: "Sona Cocktail Dress", price: 149999,
+    category: "Women", collection: "The Royal Edit", image: "images/women-11.webp", shareImage: "images/share/rr-62.jpg",
     colours: ["Gold","Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A shimmering fitted dress with trailing detail and a softly curved hem.", newArrival: false, featured: false
   },
   {
-    id: 63, name: "Imperial Buckle Belt", price: 51999,
-    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-11.webp",
+    id: 63, verified: false, name: "Imperial Buckle Belt", price: 51999,
+    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-11.webp", shareImage: "images/share/rr-63.jpg",
     colours: ["Black"], sizes: ["30","32","34","36","38"],
     description: "A textured black strap with a carved gold-tone buckle.", newArrival: false, featured: false
   },
   {
-    id: 64, name: "Windsor Leather Brogues", price: 72999,
-    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-11.webp",
+    id: 64, verified: false, name: "Windsor Leather Brogues", price: 72999,
+    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-11.webp", shareImage: "images/share/rr-64.jpg",
     colours: ["Burgundy"], sizes: ["6","7","8","9","10","11"],
     description: "Perforated wingtip details trace the toe of a polished lace-up.", newArrival: false, featured: false
   },
   {
-    id: 65, name: "Shaan Sherwani", price: 62999,
-    category: "Kids", collection: "Little Royals", image: "images/kids-11.webp",
+    id: 65, verified: false, name: "Shaan Sherwani", price: 62999,
+    category: "Kids", collection: "Little Royals", image: "images/kids-11.webp", shareImage: "images/share/rr-65.jpg",
     colours: ["Burgundy","Ivory"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "A festive coat with a neat button front and pale trousers.", newArrival: false, featured: false
   },
   {
-    id: 66, name: "Nargis Anarkali", price: 229999,
-    category: "Women", collection: "After Dark", image: "images/evening-11.webp",
+    id: 66, verified: false, name: "Nargis Anarkali", price: 229999,
+    category: "Women", collection: "After Dark", image: "images/evening-11.webp", shareImage: "images/share/rr-66.jpg",
     colours: ["Black","Ivory"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "Bold gold botanical embroidery frames the waist and sleeve of a long dress.", newArrival: false, featured: false
   },
   {
-    id: 67, name: "Samar Double-Breasted Jacket", price: 149999,
-    category: "Men", collection: "The Royal Edit", image: "images/men-12.webp",
+    id: 67, verified: false, name: "Samar Double-Breasted Jacket", price: 149999,
+    category: "Men", collection: "The Royal Edit", image: "images/men-12.webp", shareImage: "images/share/rr-67.jpg",
     colours: ["Ivory","Blush"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A wide lapel and warm metallic buttons frame a soft, double-breasted jacket.", newArrival: false, featured: false
   },
   {
-    id: 68, name: "Rooh Silk Saree", price: 179999,
-    category: "Women", collection: "The Wedding Edit", image: "images/women-12.webp",
+    id: 68, verified: false, name: "Rooh Silk Saree", price: 179999,
+    category: "Women", collection: "The Wedding Edit", image: "images/women-12.webp", shareImage: "images/share/rr-68.jpg",
     colours: ["Pink","Black"], sizes: ["One size"],
     description: "A rose silk drape with a wide border that reflects a warm golden sheen.", newArrival: false, featured: false
   },
   {
-    id: 69, name: "Amber Sunglasses", price: 43999,
-    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-12.webp",
+    id: 69, verified: false, name: "Amber Sunglasses", price: 43999,
+    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-12.webp", shareImage: "images/share/rr-69.jpg",
     colours: ["Brown"], sizes: ["One size"],
     description: "A warm tortoiseshell frame paired with dark rounded lenses.", newArrival: false, featured: false
   },
   {
-    id: 70, name: "Noir Slingbacks", price: 76999,
-    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-12.webp",
+    id: 70, verified: false, name: "Noir Slingbacks", price: 76999,
+    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-12.webp", shareImage: "images/share/rr-70.jpg",
     colours: ["Black"], sizes: ["3","4","5","6","7","8"],
     description: "A gold embellishment at the toe and a slim strap at the heel.", newArrival: false, featured: false
   },
   {
-    id: 71, name: "Nisha Party Dress", price: 44999,
-    category: "Kids", collection: "Little Royals", image: "images/kids-12.webp",
+    id: 71, verified: false, name: "Nisha Party Dress", price: 44999,
+    category: "Kids", collection: "Little Royals", image: "images/kids-12.webp", shareImage: "images/share/rr-71.jpg",
     colours: ["Navy","Ivory"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "A sheer overlay with gold sprigs and a broad embroidered border.", newArrival: false, featured: false
   },
   {
-    id: 72, name: "Rang Waistcoat Set", price: 95999,
-    category: "Men", collection: "After Dark", image: "images/evening-12.webp",
+    id: 72, verified: false, name: "Rang Waistcoat Set", price: 95999,
+    category: "Men", collection: "After Dark", image: "images/evening-12.webp", shareImage: "images/share/rr-72.jpg",
     colours: ["Red","Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A vivid brocade waistcoat with a pale long-sleeved kurta.", newArrival: false, featured: false
   },
   {
-    id: 73, name: "Agni Kurta", price: 44999,
-    category: "Men", collection: "The Royal Edit", image: "images/men-13.webp",
+    id: 73, verified: false, name: "Agni Kurta", price: 44999,
+    category: "Men", collection: "The Royal Edit", image: "images/men-13.webp", shareImage: "images/share/rr-73.jpg",
     colours: ["Rust","Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A narrow embroidered placket brings a little shine to a warm terracotta weave.", newArrival: false, featured: false
   },
   {
-    id: 74, name: "Saira Gold Border Saree", price: 259999,
-    category: "Women", collection: "The Wedding Edit", image: "images/women-13.webp",
+    id: 74, verified: false, name: "Saira Gold Border Saree", price: 259999,
+    category: "Women", collection: "The Wedding Edit", image: "images/women-13.webp", shareImage: "images/share/rr-74.jpg",
     colours: ["Black","Ivory"], sizes: ["One size"],
     description: "A black drape with gold sprigs and an ornate, scalloped border.", newArrival: false, featured: false
   },
   {
-    id: 75, name: "Sandstone Leather Tote", price: 98999,
-    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-13.webp",
+    id: 75, verified: false, name: "Sandstone Leather Tote", price: 98999,
+    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-13.webp", shareImage: "images/share/rr-75.jpg",
     colours: ["Tan"], sizes: ["One size"],
     description: "Tall handles and clean seams give this everyday tote its shape.", newArrival: false, featured: false
   },
   {
-    id: 76, name: "Darbar Wedding Mojaris", price: 51999,
-    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-13.webp",
+    id: 76, verified: false, name: "Darbar Wedding Mojaris", price: 51999,
+    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-13.webp", shareImage: "images/share/rr-76.jpg",
     colours: ["Ivory"], sizes: ["6","7","8","9","10","11"],
     description: "Warm ivory brocade and curled toes for a wedding sherwani.", newArrival: false, featured: false
   },
   {
-    id: 77, name: "Basant Kurta", price: 29999,
-    category: "Kids", collection: "Little Royals", image: "images/kids-13.webp",
+    id: 77, verified: false, name: "Basant Kurta", price: 29999,
+    category: "Kids", collection: "Little Royals", image: "images/kids-13.webp", shareImage: "images/share/rr-77.jpg",
     colours: ["Sage","Ivory"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "A pale green kurta with a stitched placket and ivory trousers.", newArrival: false, featured: false
   },
   {
-    id: 78, name: "Indigo Sequin Saree", price: 239999,
-    category: "Women", collection: "After Dark", image: "images/evening-13.webp",
+    id: 78, verified: false, name: "Indigo Sequin Saree", price: 239999,
+    category: "Women", collection: "After Dark", image: "images/evening-13.webp", shareImage: "images/share/rr-78.jpg",
     colours: ["Navy","Ivory"], sizes: ["One size"],
     description: "Midnight blue sequins and a narrow silver border follow a sweeping drape.", newArrival: false, featured: false
   },
   {
-    id: 79, name: "Kabir Nehru Set", price: 72999,
-    category: "Men", collection: "The Royal Edit", image: "images/men-14.webp",
+    id: 79, verified: false, name: "Kabir Nehru Set", price: 72999,
+    category: "Men", collection: "The Royal Edit", image: "images/men-14.webp", shareImage: "images/share/rr-79.jpg",
     colours: ["Navy","Ivory"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "An ink blue waistcoat with a folded pocket square sits over an ivory kurta.", newArrival: false, featured: false
   },
   {
-    id: 80, name: "Sitara Kurta Set", price: 84999,
-    category: "Women", collection: "The Royal Edit", image: "images/women-14.webp",
+    id: 80, verified: false, name: "Sitara Kurta Set", price: 84999,
+    category: "Women", collection: "The Royal Edit", image: "images/women-14.webp", shareImage: "images/share/rr-80.jpg",
     colours: ["Rust","Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A straight kurta and softly tapered trousers edged with metallic thread.", newArrival: false, featured: false
   },
   {
-    id: 81, name: "Darbar Cufflinks", price: 54999,
-    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-14.webp",
+    id: 81, verified: false, name: "Darbar Cufflinks", price: 54999,
+    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-14.webp", shareImage: "images/share/rr-81.jpg",
     colours: ["Gold"], sizes: ["One size"],
     description: "A pair of round cufflinks with an ornate floral face.", newArrival: false, featured: false
   },
   {
-    id: 82, name: "Pankh Beaded Sandals", price: 35999,
-    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-14.webp",
+    id: 82, verified: false, name: "Pankh Beaded Sandals", price: 35999,
+    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-14.webp", shareImage: "images/share/rr-82.jpg",
     colours: ["Peach"], sizes: ["3","4","5","6","7","8"],
     description: "Decorated straps fan across a flat open sandal.", newArrival: false, featured: false
   },
   {
-    id: 83, name: "Rani Festive Dress", price: 58999,
-    category: "Kids", collection: "Little Royals", image: "images/kids-14.webp",
+    id: 83, verified: false, name: "Rani Festive Dress", price: 58999,
+    category: "Kids", collection: "Little Royals", image: "images/kids-14.webp", shareImage: "images/share/rr-83.jpg",
     colours: ["Red","Ivory"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "A bright red dress with gold flowers and a flared hem.", newArrival: false, featured: false
   },
   {
-    id: 84, name: "Shahi Goldwork Sherwani", price: 389999,
-    category: "Men", collection: "After Dark", image: "images/evening-14.webp",
+    id: 84, verified: false, name: "Shahi Goldwork Sherwani", price: 389999,
+    category: "Men", collection: "After Dark", image: "images/evening-14.webp", shareImage: "images/share/rr-84.jpg",
     colours: ["Black","Ivory"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "An all-over pattern of gold vines and blossoms on a black wedding coat.", newArrival: false, featured: false
   },
   {
-    id: 85, name: "Mehr Woven Bandhgala", price: 159999,
-    category: "Men", collection: "The Royal Edit", image: "images/men-15.webp",
+    id: 85, verified: false, name: "Mehr Woven Bandhgala", price: 159999,
+    category: "Men", collection: "The Royal Edit", image: "images/men-15.webp", shareImage: "images/share/rr-85.jpg",
     colours: ["Charcoal","Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A tone-on-tone floral pattern runs across a close-fitting jacket.", newArrival: false, featured: false
   },
   {
-    id: 86, name: "Falak Floral Lehenga", price: 385999,
-    category: "Women", collection: "The Wedding Edit", image: "images/women-15.webp",
+    id: 86, verified: false, name: "Falak Floral Lehenga", price: 385999,
+    category: "Women", collection: "The Wedding Edit", image: "images/women-15.webp", shareImage: "images/share/rr-86.jpg",
     colours: ["Lilac","Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A sheer dupatta and pale metallic florals soften a lilac skirt.", newArrival: false, featured: false
   },
   {
-    id: 87, name: "Amara Saddle Bag", price: 115999,
-    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-15.webp",
+    id: 87, verified: false, name: "Amara Saddle Bag", price: 115999,
+    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-15.webp", shareImage: "images/share/rr-87.jpg",
     colours: ["Red"], sizes: ["One size"],
     description: "Rounded red leather with a slim top handle and gold closure.", newArrival: false, featured: false
   },
   {
-    id: 88, name: "Aravali Chelsea Boots", price: 88999,
-    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-15.webp",
+    id: 88, verified: false, name: "Aravali Chelsea Boots", price: 88999,
+    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-15.webp", shareImage: "images/share/rr-88.jpg",
     colours: ["Brown"], sizes: ["6","7","8","9","10","11"],
     description: "Soft brown suede and elastic side panels rise just above the ankle.", newArrival: false, featured: false
   },
   {
-    id: 89, name: "Aman Waistcoat Set", price: 42999,
-    category: "Kids", collection: "Little Royals", image: "images/kids-15.webp",
+    id: 89, verified: false, name: "Aman Waistcoat Set", price: 42999,
+    category: "Kids", collection: "Little Royals", image: "images/kids-15.webp", shareImage: "images/share/rr-89.jpg",
     colours: ["Peach","Ivory"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "A floral waistcoat and a soft cream kurta for daytime occasions.", newArrival: false, featured: false
   },
   {
-    id: 90, name: "Aarohi Palazzo Set", price: 149999,
-    category: "Women", collection: "After Dark", image: "images/evening-15.webp",
+    id: 90, verified: false, name: "Aarohi Palazzo Set", price: 149999,
+    category: "Women", collection: "After Dark", image: "images/evening-15.webp", shareImage: "images/share/rr-90.jpg",
     colours: ["Peach","Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "Peach embroidery and a sheer wrap paired with wide trousers.", newArrival: false, featured: false
   },
   {
-    id: 91, name: "Suraj Brocade Kurta", price: 65999,
-    category: "Men", collection: "The Royal Edit", image: "images/men-16.webp",
+    id: 91, verified: false, name: "Suraj Brocade Kurta", price: 65999,
+    category: "Men", collection: "The Royal Edit", image: "images/men-16.webp", shareImage: "images/share/rr-91.jpg",
     colours: ["Ochre","Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "Golden thread draws a pattern of small flowers against a turmeric ground.", newArrival: false, featured: false
   },
   {
-    id: 92, name: "Anaya Satin Gown", price: 189999,
-    category: "Women", collection: "The Royal Edit", image: "images/women-16.webp",
+    id: 92, verified: false, name: "Anaya Satin Gown", price: 189999,
+    category: "Women", collection: "The Royal Edit", image: "images/women-16.webp", shareImage: "images/share/rr-92.jpg",
     colours: ["Red","Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A gathered waist and softly curved neckline shape a fluid satin gown.", newArrival: false, featured: false
   },
   {
-    id: 93, name: "Maharani Choker", price: 1299999,
-    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-16.webp",
+    id: 93, verified: false, name: "Maharani Choker", price: 1299999,
+    category: "Accessories", collection: "Finishing Touches", image: "images/accessories-16.webp", shareImage: "images/share/rr-93.jpg",
     colours: ["Emerald"], sizes: ["One size"],
     description: "A wide bridal collar set with green centre stones and hanging drops.", newArrival: false, featured: false
   },
   {
-    id: 94, name: "Sitara Crystal Heels", price: 95999,
-    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-16.webp",
+    id: 94, verified: false, name: "Sitara Crystal Heels", price: 95999,
+    category: "Footwear", collection: "Finishing Touches", image: "images/shoes-16.webp", shareImage: "images/share/rr-94.jpg",
     colours: ["Silver"], sizes: ["3","4","5","6","7","8"],
     description: "A crystal finish and slim heel frame a pointed toe.", newArrival: false, featured: false
   },
   {
-    id: 95, name: "Dia Celebration Gown", price: 63999,
-    category: "Kids", collection: "Little Royals", image: "images/kids-16.webp",
+    id: 95, verified: false, name: "Dia Celebration Gown", price: 63999,
+    category: "Kids", collection: "Little Royals", image: "images/kids-16.webp", shareImage: "images/share/rr-95.jpg",
     colours: ["Blue","Ivory"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "A long pale blue dress with a full skirt and fine gold detail.", newArrival: false, featured: false
   },
   {
-    id: 96, name: "Zain Wool Blazer", price: 135999,
-    category: "Men", collection: "After Dark", image: "images/evening-16.webp",
+    id: 96, verified: false, name: "Zain Wool Blazer", price: 135999,
+    category: "Men", collection: "After Dark", image: "images/evening-16.webp", shareImage: "images/share/rr-96.jpg",
     colours: ["Brown","Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "Dark buttons and broad lapels bring structure to a warm brown jacket.", newArrival: false, featured: false
   },
   {
-    id: 97, name: "Aarav Palace Sherwani", price: 289999,
-    category: "Men", collection: "The Wedding Edit", image: "images/category-1.webp",
+    id: 97, verified: false, name: "Aarav Palace Sherwani", price: 289999,
+    category: "Men", collection: "The Wedding Edit", image: "images/category-1.webp", shareImage: "images/share/rr-97.jpg",
     colours: ["Ivory"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "Light catches the textured thread of a high-collared ivory wedding coat.", newArrival: false, featured: false
   },
   {
-    id: 98, name: "Jodhpur Bridal Lehenga", price: 899999,
-    category: "Women", collection: "The Wedding Edit", image: "images/category-2.webp",
+    id: 98, verified: false, name: "Jodhpur Bridal Lehenga", price: 899999,
+    category: "Women", collection: "The Wedding Edit", image: "images/category-2.webp", shareImage: "images/share/rr-98.jpg",
     colours: ["Burgundy"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "Deep wine velvet with an ornate border, paired with a matching veil.", newArrival: false, featured: false
   },
   {
-    id: 99, name: "Utsav Sibling Set", price: 117999,
-    category: "Kids", collection: "Little Royals", image: "images/category-3.webp",
+    id: 99, verified: false, name: "Utsav Sibling Set", price: 117999,
+    category: "Kids", collection: "Little Royals", image: "images/category-3.webp", shareImage: "images/share/rr-99.jpg",
     colours: ["Ivory"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "A coordinated pair of festive looks in blush and ivory. Confirm both sizes with our stylist.", newArrival: false, featured: false
   },
   {
-    id: 100, name: "Raja Tassel Loafers", price: 74999,
-    category: "Footwear", collection: "Finishing Touches", image: "images/category-4.webp",
+    id: 100, verified: false, name: "Raja Tassel Loafers", price: 74999,
+    category: "Footwear", collection: "Finishing Touches", image: "images/category-4.webp", shareImage: "images/share/rr-100.jpg",
     colours: ["Brown"], sizes: ["3","4","5","6","7","8"],
     description: "A hand-finished look with double leather tassels and a low stacked heel.", newArrival: false, featured: false
   },
   {
-    id: 101, name: "Rani Quilted Bag", price: 159999,
-    category: "Accessories", collection: "Finishing Touches", image: "images/category-5.webp",
+    id: 101, verified: false, name: "Rani Quilted Bag", price: 159999,
+    category: "Accessories", collection: "Finishing Touches", image: "images/category-5.webp", shareImage: "images/share/rr-101.jpg",
     colours: ["Black"], sizes: ["One size"],
     description: "A quilted top-handle bag with a broad gold clasp and curved flap.", newArrival: false, featured: false
   },
   {
-    id: 102, name: "Bel Embroidered Stole", price: 98999,
-    category: "Accessories", collection: "Finishing Touches", image: "images/category-6.webp",
+    id: 102, verified: false, name: "Bel Embroidered Stole", price: 98999,
+    category: "Accessories", collection: "Finishing Touches", image: "images/category-6.webp", shareImage: "images/share/rr-102.jpg",
     colours: ["Black"], sizes: ["One size"],
     description: "Gold vines and embroidered blossoms wind along a black silk border.", newArrival: false, featured: false
   },
 ];
+
+// Each item starts as a sample. Set verified: true and availability: "InStock"
+// only after confirming the actual product, price, image and availability.
+// Use "OutOfStock" when a verified item sells out. See README.md before publishing.
+const storeURL = "https://royalranchluxury.shop/";
+function productInfo(p) {
+  const path = "products/rr-" + p.id + "/";
+  const url = storeURL + path;
+  const available = ["InStock", "OutOfStock", "PreOrder"].includes(p.availability);
+  const verified = p.verified === true && available && Number.isFinite(p.price) && p.price > 0;
+  const colour = p.colours[0];
+  const alt = p.alt || p.name + " in " + colour.toLowerCase() + ". " + p.description;
+  const title = p.name + " in " + colour + " | Royal Ranch India";
+  const description = p.name + " in " + colour.toLowerCase() + ". " + p.description;
+  const image = storeURL + p.image;
+  const shareImage = storeURL + (p.shareImage || p.image);
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    "@id": url + "#product",
+    url,
+    name: p.name,
+    description: p.description,
+    image: [image],
+    sku: "RR-" + p.id,
+    brand: {"@type": "Brand", name: "Royal Ranch"},
+    category: p.category,
+    color: p.colours,
+    size: p.sizes
+  };
+  // Never publish sample prices or invented reviews as real offers.
+  if (verified) {
+    schema.offers = {
+      "@type": "Offer",
+      url,
+      price: p.price,
+      priceCurrency: "INR",
+      availability: "https://schema.org/" + p.availability,
+      seller: {"@type": "Organization", name: "Royal Ranch"}
+    };
+  }
+  return {path, url, title, description, alt, image, shareImage, schema, verified};
+}
+
+// The optional catalogue refresh utility reads the same data as the store.
+if (typeof module !== "undefined") module.exports = {products, productInfo, storeURL};

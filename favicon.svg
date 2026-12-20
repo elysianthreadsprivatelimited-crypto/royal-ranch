@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <title>Royal Ranch gold crown</title>
+  <rect width="96" height="96" rx="18" fill="#141310"/>
+  <path fill="#edc980" d="M12 29 33 46 48 19 63 46 84 29 74 64H22zM23 69H73V77H23z"/>
+  <circle cx="12" cy="27" r="4" fill="#edc980"/>
+  <circle cx="48" cy="18" r="4" fill="#edc980"/>
+  <circle cx="84" cy="27" r="4" fill="#edc980"/>
+  <path fill="#141310" d="m48 36 6 10-6 10-6-10z"/>
+</svg>

@@ -1,0 +1,121 @@
+// Optional publishing helper. The store works without running this script.
+// After editing the catalogue, run 'node tools/refresh-seo.cjs' from the project.
+// Uses only Node's built-in file functions. No packages or build step for hosting.
+const fs = require("node:fs");
+const path = require("node:path");
+const { products, productInfo, storeURL } = require("../js/products.js");
+const root = path.resolve(__dirname, "..");
+const read = name => fs.readFileSync(path.join(root, name), "utf8");
+const write = (name, contents) => fs.writeFileSync(path.join(root, name), contents);
+const escape = value => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+  .replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+const money = n => "₹" + n.toLocaleString("en-IN");
+const productTemplate = read("product.html");
+const labels = {InStock: "In stock", OutOfStock: "Out of stock", PreOrder: "Available for pre-order"};
+const productURLs = [];
+const ids = new Set();
+for (const p of products) {
+  if (!Number.isSafeInteger(p.id) || p.id < 1 || ids.has(p.id)) throw Error("Check product ID " + p.id);
+  ids.add(p.id);
+  if (p.verified && !productInfo(p).verified) throw Error("Check price and availability on " + p.name);
+  for (const image of [p.image, p.shareImage].filter(Boolean)) {
+    if (!fs.existsSync(path.join(root, image))) throw Error("Missing image " + image);
+  }
+}
+
+// Give social crawlers finished HTML without requiring them to run scripts.
+// Product pages use a base URL to resolve shop, image and stylesheet links.
+for (const p of products) {
+  const info = productInfo(p);
+  const visibility = info.verified ? "index,follow,max-image-preview:large" : "noindex,follow";
+  if (info.verified) productURLs.push(info.url);
+  const tags = {
+    description: info.description, robots: visibility,
+    "og:title":info.title, "og:description":info.description, "og:url":info.url,
+    "og:type":"product", "og:image":info.shareImage, "og:image:alt":info.alt,
+    "twitter:card":"summary", "twitter:title":info.title, "twitter:description":info.description,
+    "twitter:image":info.shareImage, "twitter:image:alt":info.alt
+  };
+  const schema = JSON.stringify(info.schema,null,2).replaceAll("<","\\u003c");
+  const status = info.verified ? labels[p.availability] : "Sample design and price · For preview only";
+  const firstView = `<div class="wrap page" id="product-view">
+      <nav class="crumb"><a href="shop.html">Shop</a> / <a href="${p.category.toLowerCase()}.html">${escape(p.category)}</a> / ${escape(p.name)}</nav>
+      <section class="product-main">
+        <img src="${escape(p.image)}" fetchpriority="high" alt="${escape(info.alt)}">
+        <div class="product-info">
+          <p class="eyebrow">${escape(p.collection)}</p>
+          <h1>${escape(p.name)}</h1>
+          <p class="price">${money(p.price)}</p>
+          <p>${escape(p.description)}</p>
+          <small class="sample-note">${status}</small>
+          <p>Colours · ${escape(p.colours.join(", "))}</p>
+          <p>Sizes · ${escape(p.sizes.join(", "))}</p>
+          <p>Reference RR-${p.id}</p>
+          <a class="text-link" href="contact.html?topic=product">Ask a stylist</a>
+        </div>
+      </section>
+    </div>`;
+  const page = productTemplate
+    .replace("<head>", '<head>\n  <!-- Catalogue page. Edit js/products.js, then refresh the SEO files. -->')
+    .replace('<meta charset="utf-8">', '<meta charset="utf-8">\n  <base href="../../">')
+    .replace(/<title>.*?<\/title>/, () => "<title>" + escape(info.title) + "</title>")
+    .replace(/  <meta property="og:image:(type|width|height)"[^>]*>\n/g, "")
+    .replace(/<meta (name|property)="([^"]+)" content="[^"]*">/g,
+      (tag, attr, key) => Object.hasOwn(tags,key) ? `<meta ${attr}="${key}" content="${escape(tags[key])}">` : tag)
+    .replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${info.url}">`)
+    .replace("</head>", () => `  <script id="product-schema" type="application/ld+json">\n${schema}\n  </script>\n</head>`)
+    .replace('data-page="product"', `data-page="product" data-product-id="${p.id}"`)
+    .replace('href="#content"', `href="${info.path}#content"`)
+    .replace(/    <!-- The id in product\.html.*\n/, "")
+    .replace(/<div class="wrap page" id="product-view">.*?<\/div>/, () => firstView);
+  fs.mkdirSync(path.join(root,info.path),{recursive:true});
+  write(info.path + "index.html",page);
+}
+
+// Include real links in the initial markup for visitors and search engines.
+function fillGrid(file, id, list) {
+  const entries = list.map((p,i) => {
+    const info = productInfo(p);
+    const load = id === "featured" || i > 3 ? ' loading="lazy"' : "";
+    const price = info.verified
+      ? `<span>${money(p.price)}</span>`
+      : `<span data-nosnippet>${money(p.price)} · Sample</span>`;
+    return `        <article class="card"><a href="${info.path}">
+          <div class="card-photo"><img src="${escape(p.image)}" alt="${escape(info.alt)}"${load} decoding="async"></div>
+          <h3>${escape(p.name)}</h3>${price}
+        </a></article>`;
+  }).join("\n");
+  const start = '<div class="product-grid" id="' + id + '">';
+  const end = '<!-- end ' + id + ' -->';
+  let html = read(file);
+  const a = html.indexOf(start);
+  const b = html.indexOf(end, a);
+  if (a < 0) throw Error("Missing grid in " + file);
+  const after = b < 0 ? a + start.length + "</div>".length : b + end.length;
+  html = html.slice(0,a) + start + "\n" + entries + "\n      </div>" + end + html.slice(after);
+  write(file,html);
+}
+fillGrid("index.html","featured",products.filter(p=>p.featured));
+fillGrid("shop.html","catalogue",products.slice(0,24));
+for (const category of ["Men","Women","Kids","Footwear","Accessories"]) {
+  fillGrid(category.toLowerCase()+".html","catalogue",products.filter(p=>p.category===category));
+}
+
+// Build the sitemap from the canonical URLs of public pages only.
+const publicPages = [];
+for (const name of fs.readdirSync(root).filter(name=>name.endsWith(".html")).sort()) {
+  const html = read(name);
+  if (html.includes('name="robots" content="noindex')) continue;
+  const url = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+  if (!url || !url.startsWith(storeURL)) throw Error("Check the canonical URL in " + name);
+  publicPages.push(url);
+}
+const urls = [...publicPages.sort(), ...productURLs];
+const entries = urls.map(url => "  <url><loc>" + escape(url) + "</loc></url>").join("\n");
+write("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${entries}
+</urlset>
+`);
+write("robots.txt", "User-agent: *\nAllow: /\n\nSitemap: " + storeURL + "sitemap.xml\n");
+console.log(products.length + " product pages, " + productURLs.length + " verified offers, " + urls.length + " sitemap URLs.");
