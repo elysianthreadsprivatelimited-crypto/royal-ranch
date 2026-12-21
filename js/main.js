@@ -2,7 +2,7 @@
    For WhatsApp, use a number with country code, digits only (e.g. 91 followed by 10 digits).
    Until you add a WhatsApp number, visitors choose a contact themselves.
    The customer care phone number is separate. Enter 10 digits for India.
-   Set qrImage to the path of your own verified QR image, e.g. "images/upi.png".
+   Payment rules are in js/payments.js. The server holds the Razorpay secrets.
    Never put passwords, payment secrets or private API keys in a static site. */
 const STORE = {
   whatsapp: "",
@@ -17,11 +17,7 @@ const STORE = {
     LinkedIn: "https://www.linkedin.com/in/ayush-kumar-sharma-456253329/",
     X: "https://x.com/ElysianLimited"
   },
-  upi: "",
-  qrImage: "",
-  offer: "Private styling appointments available",
-  // Example codes for testing. Use a whole percentage from 1 to 100.
-  coupons: { ROYAL10: 10 }
+  offer: "Private styling appointments available"
 };
 
 // Helpers shared by every page. No server, importing or setup is needed.
@@ -529,16 +525,14 @@ function saveCart() {
   updateBadges();
 }
 function totals() {
-  const subtotal = cart.reduce((sum, line) => sum + productById(line.id).price * line.qty, 0);
-  const percent = Object.hasOwn(STORE.coupons, promo) ? STORE.coupons[promo] : 0;
-  const discount = Math.round(subtotal * percent / 100);
-  return {subtotal,discount,total:subtotal-discount};
+  return bagTotals(cart, promo, products);
 }
 function lineInfo(line) {
   return `${line.colour} · ${line.size === "One size" ? line.size : "Size " + line.size}`;
 }
 function summary(isBag) {
   const {subtotal, discount, total} = totals();
+  const codPlan = paymentPlan(total,"cod");
   const lines = cart.map(line => {
     const p = productById(line.id);
     return `<div class="summary-line">${itemImage(p)}<div>${p.name} × ${line.qty}<small>${lineInfo(line)}</small></div><span>${money(p.price * line.qty)}</span></div>`;
@@ -550,7 +544,10 @@ function summary(isBag) {
     ${discount ? `<div class="row"><span>${escapeHTML(promo)} ${isBag ? '<button id="remove-code" class="text-link">Remove</button>' : ""}</span><span>−${money(discount)}</span></div>` : ""}
     ${isBag && !discount ? `<form class="inline" id="promo"><input name="code" placeholder="Discount code" aria-label="Discount code" required maxlength="32"><button>Apply</button></form><small role="alert" id="promo-error"></small>` : ""}
     <div class="row total"><span>Total</span><strong>${money(total)}</strong></div>
-    <small>Delivery and any additional fees will be confirmed by the boutique.</small>
+    ${isBag ? `<p class="pay-hint">${codPlan ?
+      "Cash on delivery · " + paiseText(codPlan.now) + " non-refundable advance (20%) and " + paiseText(codPlan.delivery) + " in cash on delivery." :
+      "Full online payment. Cash on delivery is available up to ₹50,000 after discounts."}</p>` : ""}
+    ${!canOrder(cart,products) ? "<small>Preview only · Payments are disabled for this bag.</small>" : ""}
     ${isBag ? '<a class="btn" href="checkout.html">Proceed to checkout</a>' : '<a class="text-link" href="cart.html">Edit shopping bag</a>'}
   </div>`;
 }
@@ -606,7 +603,7 @@ function renderBag() {
   if ($("#promo")) $("#promo").onsubmit = e => {
     e.preventDefault();
     const code = e.target.elements.code.value.trim().toUpperCase();
-    if (!Object.hasOwn(STORE.coupons, code)) {
+    if (!Object.hasOwn(COUPONS, code)) {
       $("#promo-error").textContent = "This code is not recognised.";
       return;
     }
@@ -620,24 +617,51 @@ function renderBag() {
     renderBag();
   };
 }
+// Only request the Razorpay script for an enabled, real checkout.
+function paiseText(amount) {
+  const digits = amount % 100 ? 2 : 0;
+  return "₹" + (amount / 100).toLocaleString("en-IN", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+async function paymentAPI(path, data) {
+  const result = await fetch("/api/payments/" + path, {
+    method: data ? "POST" : "GET", cache: "no-store",
+    headers: data ? {"Content-Type":"application/json"} : {},
+    body: data ? JSON.stringify(data) : undefined,
+    signal: AbortSignal.timeout(20000)
+  });
+  if (!result.ok || !result.headers.get("content-type")?.includes("application/json")) throw Error("Checkout unavailable");
+  return result.json();
+}
+function loadRazorpay() {
+  if (window.Razorpay) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    const timeout = setTimeout(() => reject(Error("Checkout unavailable")), 15000);
+    script.onload = () => { clearTimeout(timeout); window.Razorpay ? resolve() : reject(Error("Checkout unavailable")); };
+    script.onerror = () => { clearTimeout(timeout); reject(Error("Checkout unavailable")); };
+    document.head.append(script);
+  });
+}
 function checkout() {
+  const view = $("#checkout-view");
   if (!cart.length) {
-    $("#checkout-view").className = "";
-    $("#checkout-view").innerHTML = empty("Nothing to check out","Add a product to your bag to continue.");
+    view.className = "";
+    view.innerHTML = empty("Nothing to check out","Add a product to your bag to continue.");
     return;
   }
   $("#summary").innerHTML = summary(false);
-  const qr = STORE.qrImage && STORE.upi ?
-    `<img alt="Royal Ranch UPI payment QR code" src="${escapeHTML(STORE.qrImage)}">` :
-    `<div class="qr-placeholder">${icon("qr")}<small>QR placeholder</small></div>`;
-  $("#upi-details").innerHTML = `${qr}<div>UPI ID<br><strong>${escapeHTML(STORE.upi) || "yourstore@upi"}</strong>
-    ${STORE.upi ? "" : "<small>Placeholder only. Payments are disabled.</small>"}</div>`;
-  if (!STORE.whatsapp) $("#order button").insertAdjacentHTML("beforebegin",
-    '<small class="warning">Preview mode · No boutique number is connected. WhatsApp will ask you to select a contact. Use sample details when testing.</small>');
+  const {subtotal, discount, total} = totals();
   const form = $("#order");
-  const {phone,address} = form.elements;
-  // Let the customer check the exact gift note that will go to WhatsApp.
-  // Some browsers keep cart.html and checkout.html in separate local storage.
+  const {phone,address,method,consent} = form.elements;
+  const notice = $("#payment-notice"), status = $("#payment-status");
+  const pay = $("#pay"), ask = $("#ask-order");
+  const available = canOrder(cart, products);
+  let mode = "off";
+  let busy = false;
+  let attempt;
+  if (!STORE.whatsapp) $("#wa-note").textContent =
+    "WhatsApp will ask you to choose a contact. Check the recipient before sending. Use sample details when testing.";
   if (gift) {
     $(".upi", form).insertAdjacentHTML("beforebegin",
       '<label>Gift message (optional)<textarea name="giftMessage" rows="2" maxlength="180" placeholder="Write the message for the gift card"></textarea></label>');
@@ -647,10 +671,130 @@ function checkout() {
       save("note", giftNote);
     };
   }
+  // Switching the plan requires fresh consent. The server checks it independently.
+  const cod = $("#cod");
+  cod.disabled = !paymentPlan(total, "cod");
+  if (cod.disabled) {
+    method.value = "online";
+    $("#cod-hint").textContent = "Available up to ₹50,000 after discounts. This bag needs full online payment.";
+  }
+  function updateChoice() {
+    const split = method.value === "cod" && !cod.disabled;
+    const plan = paymentPlan(total, split ? "cod" : "online");
+    $("#advance-terms").hidden = !split;
+    consent.checked = false;
+    consent.disabled = !split;
+    consent.required = split;
+    $(".draft",form)?.remove();
+    if (!plan) return;
+    $("#payment-split").innerHTML = split ?
+      `<div class="row"><span>20% advance online</span><strong>${paiseText(plan.now)}</strong></div>
+       <div class="row"><span>80% cash on delivery</span><strong>${paiseText(plan.delivery)}</strong></div>` :
+      `<div class="row"><span>Full payment online</span><strong>${paiseText(plan.now)}</strong></div>`;
+    pay.textContent = (mode === "test" ? "Test payment · " : split ? "Pay advance · " : "Pay in full · ") + paiseText(plan.now);
+    pay.hidden = mode === "off";
+    ask.classList.toggle("outline", !pay.hidden);
+  }
+  for (const option of method) option.onchange = updateChoice;
+  form.addEventListener("input", () => { $(".draft",form)?.remove(); });
+  updateChoice();
+  $(".upi",form).hidden = available;
+  notice.textContent = available ? "Online payment is unavailable. Ask the boutique for assistance." :
+    "Preview only. Your bag contains a sample or an unavailable item. You can compare amounts without paying.";
+  if (available && !directFile && location.protocol === "https:") {
+    paymentAPI("config").then(config => {
+      if (!["live","test"].includes(config.mode)) return;
+      mode = config.mode;
+      notice.textContent = mode === "test" ? "Razorpay test mode. Use test details only. No money will be collected." :
+        "Razorpay processes your online payment securely.";
+      updateChoice();
+    }).catch(() => { /* A static host can still offer WhatsApp enquiries. */ });
+  }
   phone.oninput = () => phone.setCustomValidity("");
   address.oninput = () => address.setCustomValidity("");
+
+  function inform(text) {
+    status.hidden = !text;
+    status.textContent = text;
+    if (text) status.focus();
+  }
+  function lock(active) {
+    busy = active;
+    for (const el of form.elements) {
+      if (active && !el.disabled) { el.disabled = true; el.dataset.locked = "yes"; }
+      else if (!active && el.dataset.locked) { el.disabled = false; delete el.dataset.locked; }
+    }
+  }
+  // Never treat a browser callback as proof of payment.
+  async function verify(order, response) {
+    inform("Checking your payment with Razorpay…");
+    try {
+      const result = await paymentAPI("verify", {reference: order.reference, ...response});
+      if (!result.captured || result.reference !== order.reference ||
+          result.now !== order.now || result.delivery !== order.delivery || result.mode !== mode) throw Error();
+      view.className = "panel stack pay-result";
+      view.innerHTML = `<h2>${mode === "test" ? "Test completed · No charge" : result.delivery ? "Advance received" : "Payment received"}</h2>
+        <p>Order reference <strong>${escapeHTML(result.reference)}</strong></p>
+        <p>${mode === "test" ? "Test amount" : "Paid online"} · ${paiseText(result.now)}</p>
+        ${result.delivery ? `<p>${mode === "test" ? "Test balance" : "Cash due on delivery"} · ${paiseText(result.delivery)}</p>` : ""}
+        <a class="btn" href="shop.html">Continue shopping</a>`;
+      if (mode === "live" && JSON.stringify(cart) === JSON.stringify(loadCart()) && promo === read("promo","")) {
+        cart = [];
+        saveCart();
+      }
+      view.scrollIntoView({block:"start"});
+    } catch {
+      inform("Payment confirmation is pending. Please don’t pay again. Save reference " + order.reference + " and check with customer care.");
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.className = "text-link";
+      retry.textContent = "Check payment again";
+      retry.onclick = () => verify(order, response);
+      status.append(document.createElement("br"),retry);
+    }
+  }
+  async function startPayment(data, plan) {
+    lock(true);
+    inform("Preparing secure checkout…");
+    let checking = false;
+    try {
+      await loadRazorpay();
+      const details = {
+        cart, promo, method: data.method, consent: data.consent === "on",
+        customer: data.customer.trim(), phone: data.phone.trim(), address: data.address.trim(),
+        gift, note: gift ? data.giftMessage.trim() : "", expectedTotal: total, mode
+      };
+      // Reuse the same order if the dialog is closed and reopened without changes.
+      const snapshot = JSON.stringify(details);
+      if (attempt?.snapshot !== snapshot) attempt = {snapshot, reference: crypto.randomUUID()};
+      const order = await paymentAPI("order", {...details, reference: attempt.reference});
+      if (order.now !== plan.now || order.delivery !== plan.delivery || order.reference !== attempt.reference ||
+          order.mode !== mode || !order.orderId || !order.keyId) throw Error();
+      const options = {
+        key: order.keyId, order_id: order.orderId, currency: "INR", amount: order.now,
+        name: "Royal Ranch", description: plan.delivery ? "20% non-refundable advance" : "Full payment",
+        prefill: { name: details.customer, contact: "+91" + details.phone.replace(/\D/g,"").slice(-10) },
+        theme: { color: "#141310" },
+        handler(response) {
+          checking = true;
+          verify(order, response);
+        },
+        modal: { ondismiss() {
+          if (checking) return;
+          lock(false);
+          inform("Checkout closed. If you were debited, contact us before retrying. Reference " + order.reference);
+        }}
+      };
+      inform("Order reference " + order.reference);
+      new window.Razorpay(options).open();
+    } catch {
+      lock(false);
+      inform("Checkout could not start. Review your bag or ask the boutique for help. If already debited, please don’t retry.");
+    }
+  }
   form.onsubmit = e => {
     e.preventDefault();
+    if (busy) return;
     const data = Object.fromEntries(new FormData(form));
     const digits = data.phone.replace(/[\s()+-]/g,"");
     if (!/^(?:91|0)?[6-9]\d{9}$/.test(digits)) {
@@ -661,20 +805,25 @@ function checkout() {
       address.setCustomValidity("Please include your full delivery address.");
       return address.reportValidity();
     }
-    const {subtotal,discount,total} = totals();
+    const plan = paymentPlan(total, data.method);
+    if (!plan || (data.method === "cod" && !consent.checked)) return inform("Please review your payment choice.");
+    if (e.submitter === pay && available && mode !== "off") return startPayment(data, plan);
     const lines = cart.map((line,i) => {
       const p = productById(line.id);
       return `${i+1}. ${p.name} (RR-${p.id}) · ${lineInfo(line)} · ${line.qty} × ${money(p.price)} = ${money(line.qty*p.price)}`;
     });
     const message = [
-      "Hello Royal Ranch, please confirm my order request.", "", ...lines, "",
+      available ? "Hello Royal Ranch, please help with this order." : "Royal Ranch catalogue enquiry only. Please confirm availability.", "", ...lines, "",
       "Subtotal " + money(subtotal),
       discount ? "Discount " + promo + " −" + money(discount) : null,
       "Total " + money(total),
+      plan.delivery ? "Preference: 20% non-refundable advance online " + paiseText(plan.now) +
+        " and 80% cash on delivery " + paiseText(plan.delivery) : "Preference: full online payment " + paiseText(plan.now),
+      "No payment made through this request.",
       gift ? "Gift wrapping requested. " + data.giftMessage.trim() : null, "",
       "Name: " + data.customer.trim(), "Phone: " + data.phone.trim(),
       "Address: " + data.address.trim(), "",
-      "Please confirm availability, shipping, the final amount and payment instructions."
+      "Please confirm availability, shipping and the final amount."
     ].filter(line => line !== null).join("\n");
     openWhatsApp(message, form);
   };

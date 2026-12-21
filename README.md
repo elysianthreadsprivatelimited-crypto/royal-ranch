@@ -20,27 +20,25 @@ Open the files in a text editor. Save your changes and refresh the browser.
 | --- | --- |
 | [index.html](index.html) | Homepage banner, categories and featured sections |
 | [js/products.js](js/products.js) | Product names, prices, photos, sizes and colours. Give each product a unique ID and enter prices in whole rupees. |
-| [js/main.js](js/main.js) | Business contact details, UPI settings, promotions and shared navigation |
+| [js/main.js](js/main.js) | Business contact details, WhatsApp enquiries and shared navigation |
+| [js/payments.js](js/payments.js) | Discount codes, COD threshold, advance and balance calculations |
 | [css/style.css](css/style.css) | Colours, fonts, spacing and mobile layouts |
 | [images/](images/) | Store photography and product images |
 | [fonts/](fonts/) | Local Google Fonts and their licences |
 
 ## How checkout works
 
-Checkout prepares a WhatsApp message with the items, quantities, total and delivery details. The customer reviews it and taps **Send**. The boutique confirms the order, delivery charges and payment manually. Appointments and tracking requests also go through WhatsApp.
+All 102 products are samples. The bag previews Razorpay and cash-on-delivery amounts, and shoppers can ask a question on WhatsApp. No sample, mixed, out-of-stock or pre-order bag can be paid for. Local and static previews can’t process real payments.
 
-Before taking orders, edit the `STORE` settings at the top of [js/main.js](js/main.js).
+For verified, in-stock items, the hosted site supports full online payment through Razorpay. At ₹50,000 or less after discounts, the buyer can also accept a non-refundable 20% advance and pay the remaining 80% in cash on delivery. Above ₹50,000 only full payment is available. Amounts use integer paise.
 
-- Set `whatsapp` to the business number with country code, using digits only. For India, use 91 followed by the ten-digit number. Until then, WhatsApp asks the customer to pick a contact.
-- Set `phone` and `email` to your public business details.
-- Set `upi` to your verified UPI ID and `qrImage` to the path of your payment QR image. Verify the payee in a UPI app. The website cannot verify payments.
-- Replace the sample products and AI images, review the test discount code and confirm your shipping, returns and privacy policies.
+Read the [Razorpay activation guide](PAYMENTS.md) before taking any payments. Payment collection stays off until the server is configured. Keep private keys and customer records out of the project.
 
-Everything in the published site is public. Keep passwords, secret keys and customer records out of the project.
+In `STORE` at the top of [js/main.js](js/main.js), set `whatsapp` to the business number with country code, digits only. Until then, WhatsApp opens the contact picker. The customer care phone number remains separate. Appointments and tracking requests use WhatsApp.
 
 ## Publish the website
 
-The site uses `https://royalranchluxury.shop/` as its main address. Keep a copy on GitHub and deploy to a static host that supports online stores. [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) restrict commercial ecommerce hosting.
+The site uses `https://royalranchluxury.shop/` as its main address. Keep a copy on GitHub. The instructions below are for a static catalogue. Automatic payments also require the server described in [PAYMENTS.md](PAYMENTS.md). [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) restrict commercial ecommerce hosting.
 
 1. Connect the `main` branch to your host or upload the storefront files. Leave the build command empty. Publish from the folder containing `index.html`.
 2. Include all the top-level HTML files, `css/`, `fonts/`, `images/`, `js/`, `products/`, both favicons, [robots.txt](robots.txt) and [sitemap.xml](sitemap.xml). Keep the folder names unchanged. The host needs to serve each folder's `index.html` and preserve links ending in `.html`.

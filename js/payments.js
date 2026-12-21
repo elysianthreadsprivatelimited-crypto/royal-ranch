@@ -1,0 +1,34 @@
+// Shared with the payment server. Edit these rules once, then publish both together.
+// Prices and discounts use whole rupees. Razorpay accepts integer paise (100 = ₹1).
+const COD_LIMIT = 50000;
+const COUPONS = { ROYAL10: 10 };
+
+function bagTotals(lines, code, catalogue) {
+  const subtotal = lines.reduce((sum, line) => {
+    const item = catalogue.find(p => p.id === Number(line.id));
+    return sum + item.price * line.qty;
+  }, 0);
+  const percent = Object.hasOwn(COUPONS, code) ? COUPONS[code] : 0;
+  const discount = Math.round(subtotal * percent / 100);
+  return { subtotal, discount, total: subtotal - discount };
+}
+
+function paymentPlan(total, method) {
+  const paise = total * 100;
+  if (!Number.isSafeInteger(paise) || paise <= 0) return null;
+  if (method === "online") return { now: paise, delivery: 0 };
+  if (method !== "cod" || total > COD_LIMIT) return null;
+  const advance = Math.round(paise / 5);
+  return { now: advance, delivery: paise - advance };
+}
+
+// A mixed bag stays in preview until every line is ready to sell.
+function canOrder(lines, catalogue) {
+  return Array.isArray(lines) && lines.length > 0 && lines.every(line => {
+    const item = catalogue.find(p => p.id === line?.id);
+    return item?.verified === true && item.availability === "InStock" &&
+      Number.isSafeInteger(item.price) && item.price > 0 &&
+      item.colours.includes(line.colour) && item.sizes.includes(line.size) &&
+      Number.isInteger(line.qty) && line.qty > 0 && line.qty <= 99;
+  });
+}

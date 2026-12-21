@@ -238,6 +238,30 @@ details p { color:var(--muted); padding-bottom:1.25rem }
 #contacts p { margin-block:.65rem }
 #contacts small { padding-bottom:.5rem }
 
+/* Checkout uses stacked, full-width choices so the entire label is a tap target. */
+.payments { margin:0; min-inline-size:0 }
+.payments legend { font:500 clamp(1.95rem,2.5vw,2.75rem)/1.1 var(--title); letter-spacing:-.03em; padding:0 }
+.payment-notice,.pay-option,#payment-status,.pay-hint { margin-top:.9rem; font-size:1rem; line-height:1.5 }
+.payment-notice:not(:empty),#payment-status { background:var(--paper); padding:.85rem 1rem; border-left:3px solid var(--bronze); overflow-wrap:anywhere }
+.pay-option { display:flex; align-items:flex-start; gap:.78rem; padding:1rem; cursor:pointer; border:1px solid var(--line); transition:background .2s,border-color .2s }
+.pay-option:has(:checked) { background:#faf3e4; border-color:var(--bronze) }
+.pay-option:has(:disabled) { cursor:default; color:var(--muted) }
+.pay-option input,.payments .check input { flex:0 0 20px; width:20px; height:20px; min-height:0; margin:.15rem 0 0; accent-color:var(--bronze) }
+.pay-option strong { font-size:1.125rem }
+.pay-option small { margin-top:.25rem; color:#54483b; font-size:.96rem }
+.payments .check { align-items:flex-start; padding:1rem 0; font-size:1rem }
+#payment-split { margin:.8rem 0 }
+#payment-split .row { flex-wrap:wrap; gap:.1rem .6rem; min-height:36px }
+#payment-split strong { margin-left:auto; font-variant-numeric:tabular-nums }
+#order h2 { margin:.6rem 0 0 }
+#order .btn { padding-inline:.75rem }
+#order .btn.outline:hover { color:var(--ivory) }
+#order .btn[disabled] { opacity:.7 }
+.panel .pay-hint { border-top:1px solid var(--line); padding-top:.85rem; font-size:.95rem }
+#payments { scroll-margin-top:100px }
+.pay-result { max-width:36rem; margin:0 auto; text-align:center; overflow-wrap:anywhere }
+.pay-result h2 { font-size:2rem }
+
 /* 6. Editorial and customer service */
 .story { display:grid; align-items:center; gap:2rem; max-width:1150px; margin:auto }
 .story img { max-height:530px }

@@ -1,0 +1,141 @@
+// Offline checks. Uses an in-memory database, fake merchandise and fake Razorpay replies.
+const assert = require("node:assert/strict");
+const {test} = require("node:test");
+const {DatabaseSync} = require("node:sqlite");
+const {readFileSync} = require("node:fs");
+const {createHmac} = require("node:crypto");
+const source = require("../tools/payment-server.cjs");
+const url = "https://royalranchluxury.shop";
+const env = {
+  RAZORPAY_KEY_ID:"rzp_test_fixture", RAZORPAY_KEY_SECRET:crypto.randomUUID(),
+  RAZORPAY_WEBHOOK_SECRET:crypto.randomUUID(), RAZORPAY_MODE:"test"
+};
+const db = new DatabaseSync(":memory:");
+db.exec(readFileSync(require.resolve("../payments/0000_orders.sql"), "utf8"));
+env.DB = {prepare(sql) {
+  const statement = db.prepare(sql);
+  return {bind(...args) {
+    return {first:()=>statement.get(...args), run:()=>({meta:statement.run(...args)})};
+  }};
+}};
+const line = {id:1, qty:1, colour:"Black", size:"S"};
+const body = {cart:[line], promo:"", method:"cod", consent:true, reference:crypto.randomUUID(),
+  customer:"Example", phone:"9876543210", address:"Sample address", gift:false, note:"", expectedTotal:50000, mode:"test"};
+const signature = (value,secret) => createHmac("sha256",secret).update(value).digest("hex");
+async function main() {
+  const code = source + "\nexport {products,canOrder,paymentPlan,bagTotals};";
+  const {default:worker,products,canOrder,paymentPlan,bagTotals} =
+    await import("data:text/javascript;base64,"+Buffer.from(code).toString("base64"));
+  async function call(route,payload,server=env,headers={}) {
+    return worker.fetch(new Request(url+"/api/payments/"+route,{
+      method:payload ? "POST" : "GET",headers:{"Content-Type":"application/json",Origin:url,...headers},
+      body:payload ? JSON.stringify(payload) : undefined
+    }),server);
+  }
+  let creations = 0;
+  let payment = {id:"pay_Example",order_id:"order_Example",currency:"INR",amount:1000000,
+    status:"captured",captured:true,amount_refunded:0};
+  global.fetch = async (path,options) => {
+    if (path === "https://api.razorpay.com/v1/orders") {
+      creations++;
+      const payload = JSON.parse(options.body);
+      assert.equal(payload.currency,"INR");
+      assert.equal(payload.partial_payment,false);
+      assert.ok(!options.body.includes(body.phone));
+      return Response.json({...payload,id:creations===1?"order_Example":"order_Example"+creations,status:"created"});
+    }
+    assert.equal(path,"https://api.razorpay.com/v1/payments/"+payment.id);
+    return Response.json(payment);
+  };
+  await test("₹50,000 inclusive, exact paise and after-discount boundary",()=>{
+    assert.deepEqual(paymentPlan(50000,"cod"),{now:1000000,delivery:4000000});
+    assert.equal(paymentPlan(50001,"cod"),null);
+    assert.equal(paymentPlan(50001,"online").now,5000100);
+    assert.deepEqual(paymentPlan(29999,"cod"),{now:599980,delivery:2399920});
+    assert.equal(paymentPlan(0,"cod"),null);
+    assert.equal(paymentPlan(1,"unknown"),null);
+    const {total} = bagTotals([line],"ROYAL10",[{id:1,price:55555}]);
+    assert.equal(total,49999);
+    for (let amount = 5; amount <= 50000; amount++) {
+      const split = paymentPlan(amount,"cod");
+      assert.equal(split.now+split.delivery,amount*100);
+      assert.equal(split.delivery,4*split.now);
+    }
+  });
+  await test("Off by default and when keys or origins do not match",async()=>{
+    assert.equal((await (await call("config",null,{})).json()).mode,"off");
+    assert.equal((await call("order",body,{...env,RAZORPAY_MODE:"live"})).status,503);
+    assert.equal((await call("order",body,env,{Origin:"https://example.org"})).status,403);
+    assert.equal((await call("order",body,{})).status,503);
+    assert.equal((await call("order",body,{...env,RAZORPAY_WEBHOOK_SECRET:""})).status,503);
+  });
+  await test("Sample catalogue and mixed bags cannot create an order",async()=>{
+    for (const item of products.filter(item=>!item.verified)) {
+      const l={id:item.id,qty:1,colour:item.colours[0],size:item.sizes[0]};
+      assert.equal(canOrder([l],products),false);
+      assert.equal((await call("order",{...body,cart:[l],method:"online",expectedTotal:item.price})).status,400);
+    }
+    assert.equal(creations,0);
+  });
+  // Only modify the in-memory fixture. Never write to the published catalogue.
+  products.splice(0,products.length,{id:1,price:50000,verified:true,availability:"InStock",sizes:["S"],colours:["Black"]},
+    {id:2,price:1000,verified:false,availability:"InStock",sizes:["S"],colours:["Black"]});
+  await test("Reject untrusted checkout fields, disabled COD and unverified variants",async()=>{
+    for (const changes of [{cart:[line,{...line,id:2}]},{cart:[{...line,qty:0}]},{cart:[{...line,qty:1.2}]},
+      {cart:[{...line,qty:2}],expectedTotal:100000},{cart:[{...line,size:"XL"}]},{consent:false},
+      {consent:"true"},{promo:"FREE"},{expectedTotal:100},{method:"other"},{phone:"x"},{mode:"live"}]) {
+      assert.equal((await call("order",{...body,...changes})).status,400);
+    }
+    products[0].availability="OutOfStock";
+    assert.equal((await call("order",body)).status,400);
+    products[0].availability="InStock";
+    assert.equal(creations,0);
+  });
+  await test("Retry after dismissal reuses a server-priced advance order",async()=>{
+    const order = await (await call("order",{...body,amount:1})).json();
+    assert.equal(order.now,1000000);
+    assert.equal(order.delivery,4000000);
+    assert.equal(order.keyId,env.RAZORPAY_KEY_ID);
+    assert.equal(order.orderId,"order_Example");
+    assert.ok(!JSON.stringify(order).includes(env.RAZORPAY_KEY_SECRET));
+    assert.deepEqual(await (await call("order",body)).json(),order);
+    assert.equal((await call("order",{...body,method:"online"})).status,409);
+    assert.equal(creations,1);
+  });
+  const response = {reference:body.reference,razorpay_order_id:payment.order_id,razorpay_payment_id:payment.id,
+    razorpay_signature:signature(payment.order_id+"|"+payment.id,env.RAZORPAY_KEY_SECRET)};
+  await test("Incorrect signature, amount, currency, order and pending or refunded payments stay unpaid",async()=>{
+    assert.equal((await call("verify",{...response,razorpay_signature:"0".repeat(64)})).status,403);
+    for (const changes of [{amount:1},{currency:"USD"},{order_id:"order_Other"},{status:"authorized",captured:false},{amount_refunded:1}]) {
+      const old=payment;
+      payment={...payment,...changes};
+      assert.equal((await call("verify",response)).status,409);
+      payment=old;
+    }
+    assert.equal(db.prepare("SELECT captured_at FROM royal_orders").get().captured_at,null);
+  });
+  await test("Signed captured webhook reconciles a closed tab and tolerates a duplicate",async()=>{
+    const event={event:"payment.captured",payload:{payment:{entity:payment}}};
+    assert.equal((await call("webhook",event)).status,403);
+    const headers={"X-Razorpay-Signature":signature(JSON.stringify(event),env.RAZORPAY_WEBHOOK_SECRET)};
+    for (let i=0;i<2;i++) assert.equal((await call("webhook",event,env,headers)).status,200);
+    assert.equal(db.prepare("SELECT payment_id FROM royal_orders").get().payment_id,payment.id);
+    const confirmed=await (await call("verify",response)).json();
+    assert.equal(confirmed.captured,true);
+    assert.equal(confirmed.delivery,4000000);
+    assert.equal((await call("order",body)).status,409);
+  });
+  await test("Full online order above limit and discount-qualified COD",async()=>{
+    products[0].price=50001;
+    const data={...body,reference:crypto.randomUUID(),expectedTotal:50001};
+    assert.equal((await call("order",data)).status,400);
+    const full=await (await call("order",{...data,method:"online",consent:false})).json();
+    assert.equal(full.now,5000100);
+    assert.equal(full.delivery,0);
+    const promo=await (await call("order",{...data,reference:crypto.randomUUID(),promo:"ROYAL10",expectedTotal:45001})).json();
+    assert.equal(promo.now,900020);
+    assert.equal(promo.delivery,3600080);
+  });
+  db.close();
+}
+main().catch(e=>{console.error(e.message.slice(0,350));process.exitCode=1;});
