@@ -29,13 +29,13 @@ Open the files in a text editor. Save your changes and refresh the browser.
 
 ## How checkout works
 
-All 102 products are samples. The bag previews Razorpay and cash-on-delivery amounts, and shoppers can ask a question on WhatsApp. No sample, mixed, out-of-stock or pre-order bag can be paid for. Local and static previews can’t process real payments.
+All 102 products are samples. Shoppers can preview payment amounts or share their bag with the WhatsApp concierge without entering delivery details. No sample, mixed, out-of-stock or pre-order bag can be paid for. Local and static previews can’t process real payments.
 
-For verified, in-stock items, checkout lists Razorpay first, then bank transfer and cash on delivery. When enabled, Razorpay is selected by default for UPI, debit cards, credit cards and net banking. At ₹50,000 or less after discounts, the buyer can also accept a non-refundable 20% advance and pay the remaining 80% in cash on delivery. Above ₹50,000 only full payment is available. Amounts use integer paise.
+Checkout lists Razorpay first, followed by cash on delivery, a payment link or bank transfer, and WhatsApp concierge. When enabled, Razorpay is selected by default for UPI, debit cards, credit cards and net banking. At ₹50,000 or less after discounts, the buyer can also accept a non-refundable 20% advance and pay the remaining 80% in cash on delivery. Above ₹50,000 only full payment is available. Amounts use integer paise.
 
 For eligible full payments, the hosted checkout also supports direct bank transfer. Staff must verify the credit with the bank. See the [payment setup guide](PAYMENTS.md) before taking any payments. Payment collection stays off until the server is configured. Keep private keys and customer records out of the project.
 
-In `STORE` at the top of [js/main.js](js/main.js), set `whatsapp` to the business number with country code, digits only. Until then, WhatsApp opens the contact picker. The customer care phone number remains separate. Appointments and tracking requests use WhatsApp.
+WhatsApp concierge, appointment and tracking requests go to +91 9973010775. Customer care calls go to +91 9241916402. To change these numbers, edit `STORE` in [js/main.js](js/main.js). Include the country code in `whatsapp` and use ten digits for `phone`.
 
 ## Publish the website
 

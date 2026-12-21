@@ -5,7 +5,7 @@
    Payment rules are in js/payments.js. The server holds the Razorpay secrets.
    Never put passwords, payment secrets or private API keys in a static site. */
 const STORE = {
-  whatsapp: "",
+  whatsapp: "919973010775",
   phone: "9241916402",
   email: "elysianthreadsprivatelimited@gmail.com",
   registeredOffice: "Digwadih.10 D/O MUKUNDO SINGH 10 DIGWADIH 10 Digwadih, Dhanbad, Jharkhand 828110",
@@ -544,10 +544,11 @@ function summary(isBag) {
     ${discount ? `<div class="row"><span>${escapeHTML(promo)} ${isBag ? '<button id="remove-code" class="text-link">Remove</button>' : ""}</span><span>−${money(discount)}</span></div>` : ""}
     ${isBag && !discount ? `<form class="inline" id="promo"><input name="code" placeholder="Discount code" aria-label="Discount code" required maxlength="32"><button>Apply</button></form><small role="alert" id="promo-error"></small>` : ""}
     <div class="row total"><span>Total</span><strong>${money(total)}</strong></div>
-    ${isBag ? `<p class="pay-hint"><strong>Full payment options include Razorpay and bank transfer.</strong></p>
+    ${isBag ? `<p class="pay-hint"><strong>Pay via Razorpay or get a bank transfer link.</strong></p>
     <p class="pay-cod">${codPlan ?
       "Cash on delivery · " + paiseText(codPlan.now) + " non-refundable advance (20%) and " + paiseText(codPlan.delivery) + " in cash on delivery." :
-      "Cash on delivery is available up to ₹50,000 after discounts."}</p>` : ""}
+      "Cash on delivery is available up to ₹50,000 after discounts."}</p>
+    <p class="pay-cod">For personal shopping, choose WhatsApp concierge at checkout.</p>` : ""}
     ${!canOrder(cart,products) ? "<small>Preview only · Payments are disabled for this bag.</small>" : ""}
     ${isBag ? '<a class="btn" href="checkout.html">Proceed to checkout</a>' : '<a class="text-link" href="cart.html">Edit shopping bag</a>'}
   </div>`;
@@ -772,17 +773,21 @@ function checkout() {
   const {phone,address,method,consent} = form.elements;
   const notice = $("#payment-notice"), status = $("#payment-status");
   const pay = $("#pay"), ask = $("#ask-order");
+  const delivery = $("#delivery-details"), splitBox = $("#payment-split");
+  const waNote = $("#wa-note");
   const available = canOrder(cart, products);
   const online = $("#online"), transfer = $("#transfer");
   // Start a fresh checkout with Razorpay first. A customer's later choice takes priority.
   online.disabled = false;
   method.value = "online";
-  transfer.disabled = true;
+  // A preview can show the bank option, but only a verified order can request a link.
+  transfer.disabled = available;
+  let canTransfer = false;
   let mode = "off";
   let busy = false;
   let attempt;
-  if (!STORE.whatsapp) $("#wa-note").textContent =
-    "WhatsApp will ask you to choose a contact. Check the recipient before sending. Use sample details when testing.";
+  const waHelp = STORE.whatsapp ? "Review the draft and tap Send in WhatsApp. An enquiry does not confirm an order." :
+    "WhatsApp will ask you to choose a contact. Check the recipient before sending.";
   if (gift) {
     $("#order-privacy", form).insertAdjacentHTML("beforebegin",
       '<label>Gift message (optional)<textarea name="giftMessage" rows="2" maxlength="180" placeholder="Write the message for the gift card"></textarea></label>');
@@ -799,44 +804,57 @@ function checkout() {
     $("#cod-hint").textContent = "Available up to ₹50,000 after discounts. This order requires payment in full.";
   }
   function updateChoice(resetConsent = true) {
+    const concierge = method.value === "concierge";
     const split = method.value === "cod" && !cod.disabled;
     const bank = method.value === "transfer" && !transfer.disabled;
-    const plan = paymentPlan(total, split ? "cod" : "online");
     $("#advance-terms").hidden = !split;
     if (resetConsent || !split) consent.checked = false;
     consent.disabled = !split;
     consent.required = split;
-    $(".draft",form)?.remove();
+    if (resetConsent) $(".draft",form)?.remove();
+    // A disabled fieldset stays out of validation and the submitted form.
+    delivery.hidden = delivery.disabled = concierge;
+    splitBox.hidden = $("#payment-links").hidden = concierge;
+    $("#ask-label").textContent = concierge ? "Chat with a personal shopper" : "Ask on WhatsApp";
+    waNote.textContent = (concierge ? "Your draft includes your bag and total only. " :
+      "Your draft includes your delivery details. ") + waHelp;
+    pay.hidden = concierge || (bank ? !canTransfer : mode === "off");
+    pay.type = pay.hidden ? "button" : "submit";
+    ask.classList.toggle("outline", !pay.hidden);
+    if (concierge) {
+      splitBox.innerHTML = "";
+      return;
+    }
+    const plan = paymentPlan(total, split ? "cod" : "online");
     if (!plan) return;
-    $("#payment-split").innerHTML = split ?
+    splitBox.innerHTML = split ?
       `<div class="row"><span>20% advance online</span><strong>${paiseText(plan.now)}</strong></div>
        <div class="row"><span>80% cash on delivery</span><strong>${paiseText(plan.delivery)}</strong></div>` :
       `<div class="row"><span>${bank ? "Bank transfer" : "Full payment via Razorpay"}</span><strong>${paiseText(plan.now)}</strong></div>`;
     pay.textContent = (mode === "test" ? "Test payment · " : split ? "Pay advance · " : "Pay via Razorpay · ") + paiseText(plan.now);
-    if (bank) pay.textContent = "View payment details · " + paiseText(plan.now);
-    pay.hidden = !bank && mode === "off";
-    ask.classList.toggle("outline", !pay.hidden);
+    if (bank) pay.textContent = "Get payment link · " + paiseText(plan.now);
   }
   for (const option of method) option.onchange = () => updateChoice();
   form.addEventListener("input", () => { $(".draft",form)?.remove(); });
   updateChoice();
   if (available) $("#bank-info").textContent = "Direct bank transfer is currently unavailable.";
   notice.textContent = available ? "Online payment is unavailable. Ask the boutique for assistance." :
-    "Payment preview only. Your bag contains a sample or an unavailable item. No money will be collected.";
+    "Preview only. You can ask about these items on WhatsApp. No payment will be collected.";
   if (available && !directFile && location.protocol === "https:") {
     notice.textContent = "Checking available payment methods…";
     paymentAPI("config").then(config => {
       if (["live","test"].includes(config.mode)) mode = config.mode;
       if (config.transfer === true && mode !== "test") {
+        canTransfer = true;
         transfer.disabled = false;
-        $("#bank-title").textContent = config.qr ? "UPI QR or bank transfer" : "Bank transfer";
-        $("#bank-info").textContent = "Pay in full to IndusInd Bank. Enter your delivery details to create a pending request and see the payment details. We verify transfers manually.";
+        $("#bank-info").textContent = "Get a private link with your order total and IndusInd Bank details. " +
+          (config.qr ? "You can also scan the bank’s UPI QR. " : "") + "We confirm the transfer manually.";
         if (mode === "off") {
-          method.value = "transfer";
+          if (method.value !== "concierge") method.value = "transfer";
           online.disabled = true;
           cod.disabled = true;
           $("#cod-hint").textContent = "Cash on delivery requires an online advance through Razorpay, which is currently unavailable.";
-          notice.textContent = "Only direct transfers are available for this order.";
+          notice.textContent = "Razorpay is unavailable. Choose a bank transfer link or WhatsApp concierge.";
         }
       }
       if (mode === "test") notice.textContent = "Razorpay test mode. Use test details only. No money will be collected.";
@@ -978,9 +996,28 @@ function checkout() {
       inform("Checkout could not start. Review your bag or ask the boutique for help. If already debited, please don’t retry.");
     }
   }
+  function bagForWhatsApp() {
+    const lines = cart.map((line,i) => {
+      const p = productById(line.id);
+      return `${i+1}. ${p.name} (RR-${p.id}) · ${lineInfo(line)} · ${line.qty} × ${money(p.price)} = ${money(line.qty*p.price)}`;
+    });
+    if (discount) lines.push("Subtotal " + money(subtotal), "Discount " + promo + " −" + money(discount));
+    lines.push("Total " + money(total));
+    return lines.join("\n");
+  }
   form.onsubmit = e => {
     e.preventDefault();
     if (busy) return;
+    // The concierge never reads the delivery form, creates an order or calls a payment API.
+    if (method.value === "concierge") {
+      const message = [
+        "Hello Royal Ranch, I’d like help from a personal shopper.",
+        available ? "Please advise me on fit, availability and how to complete my purchase." :
+          "This is a catalogue enquiry only. Please confirm availability and pricing.",
+        "", bagForWhatsApp(), "", "No order placed or payment made through this enquiry."
+      ].join("\n");
+      return openWhatsApp(message, form);
+    }
     const data = Object.fromEntries(new FormData(form));
     const digits = data.phone.replace(/[\s()+-]/g,"");
     if (!/^(?:91|0)?[6-9]\d{9}$/.test(digits)) {
@@ -993,21 +1030,18 @@ function checkout() {
     }
     const plan = paymentPlan(total, data.method);
     if (!plan || (data.method === "cod" && !consent.checked)) return inform("Please review your payment choice.");
-    if (data.method === "transfer" && (!available || transfer.disabled)) return inform("Bank transfer is unavailable for this bag.");
-    if (e.submitter === pay && available) {
-      if (data.method === "transfer") return startTransfer(data,plan);
-      if (mode !== "off") return startPayment(data,plan);
+    if (e.submitter === pay) {
+      if (!available || pay.hidden) return inform("Payment is unavailable for this bag. Choose WhatsApp concierge for help.");
+      if (data.method === "transfer") {
+        if (!canTransfer || transfer.disabled) return inform("Bank transfer is unavailable for this bag.");
+        return startTransfer(data,plan);
+      }
+      if (mode === "off") return inform("Razorpay is unavailable. Choose WhatsApp concierge for help.");
+      return startPayment(data,plan);
     }
-    const lines = cart.map((line,i) => {
-      const p = productById(line.id);
-      return `${i+1}. ${p.name} (RR-${p.id}) · ${lineInfo(line)} · ${line.qty} × ${money(p.price)} = ${money(line.qty*p.price)}`;
-    });
     const message = [
-      available ? "Hello Royal Ranch, please help with this order." : "Royal Ranch catalogue enquiry only. Please confirm availability.", "", ...lines, "",
-      "Subtotal " + money(subtotal),
-      discount ? "Discount " + promo + " −" + money(discount) : null,
-      "Total " + money(total),
-      data.method === "transfer" ? "Preference: full direct transfer " + paiseText(plan.now) :
+      available ? "Hello Royal Ranch, please help with this order." : "Royal Ranch catalogue enquiry only. Please confirm availability.", "", bagForWhatsApp(), "",
+      data.method === "transfer" ? "Preference: bank transfer by payment link for " + paiseText(plan.now) :
       plan.delivery ? "Preference: 20% non-refundable advance online " + paiseText(plan.now) +
         " and 80% cash on delivery " + paiseText(plan.delivery) : "Preference: full payment via Razorpay " + paiseText(plan.now),
       "No payment made through this request.",

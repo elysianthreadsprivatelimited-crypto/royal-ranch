@@ -81,6 +81,11 @@ async function main() {
   // Only modify the in-memory fixture. Never write to the published catalogue.
   products.splice(0,products.length,{id:1,price:50000,verified:true,availability:"InStock",sizes:["S"],colours:["Black"]},
     {id:2,price:1000,verified:false,availability:"InStock",sizes:["S"],colours:["Black"]});
+  await test("A concierge enquiry cannot create a charge or COD advance",async()=>{
+    assert.equal(paymentPlan(50000,"concierge"),null);
+    assert.equal((await call("order",{...body,method:"concierge"})).status,400);
+    assert.equal(creations,0);
+  });
   await test("Reject untrusted checkout fields, disabled COD and unverified variants",async()=>{
     for (const changes of [{cart:[line,{...line,id:2}]},{cart:[{...line,qty:0}]},{cart:[{...line,qty:1.2}]},
       {cart:[{...line,qty:2}],expectedTotal:100000},{cart:[{...line,size:"XL"}]},{consent:false},
@@ -259,10 +264,77 @@ async function main() {
 }
 main().catch(e=>{console.error(e.message.slice(0,350));process.exitCode=1;});
 
-test("Checkout lists Razorpay first and selects it by default", () => {
+test("Checkout lists all four choices and selects only Razorpay by default", () => {
   const root = require("node:fs").existsSync(__dirname + "/../checkout.html") ? ".." : "../dist/client";
   const page = readFileSync(__dirname + "/" + root + "/checkout.html", "utf8");
   const options = page.match(/<input\b[^>]*name="method"[^>]*>/g);
-  assert.deepEqual(options.map(input => input.match(/value="([^"]+)"/)[1]), ["online", "transfer", "cod"]);
-  assert.deepEqual(options.map(input => /\bchecked\b/.test(input)), [true, false, false]);
+  assert.deepEqual(options.map(input => input.match(/value="([^"]+)"/)[1]), ["online", "cod", "transfer", "concierge"]);
+  assert.deepEqual(options.map(input => /\bchecked\b/.test(input)), [true, false, false, false]);
+});
+
+// Run checkout with a tiny stand-in for the page. Capture the WhatsApp URL locally.
+test("Concierge opens a bag-only draft and survives a late payment check", async () => {
+  const root = require("node:fs").existsSync(__dirname + "/../js") ? ".." : "../dist/client";
+  const scripts = ["products", "payments", "main"].map(name =>
+    readFileSync(__dirname + "/" + root + "/js/" + name + ".js", "utf8")
+  ).join("\n").split("\nnavigation();")[0];
+  for (const verified of [false, true]) {
+    const fields = new Map();
+    function find(id) {
+      if (id === ".draft") return null;
+      if (!fields.has(id)) fields.set(id, {
+        querySelector: find, addEventListener() {}, insertAdjacentHTML() {},
+        classList: {toggle() {}}, append() {}
+      });
+      return fields.get(id);
+    }
+    const form = find("#order");
+    const method = ["online","cod","transfer","concierge"].map(id => find("#" + id));
+    form.elements = {method, consent:{}, phone:{value:"9876543210"}, address:{value:"Example Street"},
+      customer:{value:"Test Customer"}, giftMessage:{}};
+    const opened = [], calls = [];
+    const context = {
+      document:{body:{dataset:{page:"checkout"}},querySelector:find,createElement:find,addEventListener(){}},
+      location:{protocol:"https:",search:""}, URLSearchParams,
+      window:{open:target => opened.push(new URL(target))},
+      FormData:class {constructor() {assert.fail("Concierge accessed delivery fields");}},
+      verified, calls
+    };
+    require("node:vm").runInNewContext(scripts + `
+      const item = products[0];
+      item.verified = verified;
+      item.availability = "InStock";
+      item.price = 80000;
+      cart = [{id:item.id,qty:1,size:item.sizes[0],colour:item.colours[0]}];
+      promo = "ROYAL10";
+      gift = true;
+      giftNote = "Private gift note";
+      paymentAPI = async route => { calls.push(route); return {mode:"off",transfer:true}; };
+      checkout();
+    `, context);
+    assert.equal(find("#cod").disabled, true);
+    method.value = "concierge";
+    find("#concierge").onchange();
+    await new Promise(setImmediate);
+    assert.equal(method.value, "concierge");
+    assert.equal(find("#delivery-details").disabled, true);
+    assert.equal(find("#pay").hidden, true);
+    assert.equal(opened.length, 0);
+    form.onsubmit({preventDefault(){}, submitter:find("#ask-order")});
+    assert.deepEqual(calls, verified ? ["config"] : []);
+    assert.equal(opened.length, 1);
+    assert.equal(opened[0].origin, "https://wa.me");
+    assert.match(opened[0].pathname, /^\/91[6-9]\d{9}$/);
+    const draft = opened[0].searchParams.get("text");
+    assert.match(draft, /personal shopper/);
+    assert.match(draft, /RR-/);
+    assert.match(draft, /ROYAL10/);
+    assert.match(draft, /Total ₹72,000/);
+    assert.doesNotMatch(draft, /Private gift note|Test Customer|9876543210|Example Street/);
+    if (!verified) assert.match(draft, /catalogue enquiry only/);
+    method.value = "transfer";
+    find("#transfer").onchange();
+    assert.equal(find("#delivery-details").disabled, false);
+    assert.equal(find("#pay").hidden, !verified);
+  }
 });

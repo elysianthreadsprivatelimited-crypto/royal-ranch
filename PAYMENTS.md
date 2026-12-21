@@ -1,6 +1,6 @@
 # Royal Ranch payment setup
 
-Checkout shows Razorpay first, then bank transfer and cash on delivery. Razorpay is selected by default when available. It supports full payment by UPI, debit card, credit card or net banking. If Razorpay is off, eligible orders can still use bank transfer, but the COD advance is unavailable. All 102 current sample products are for preview only. A single sample in the bag prevents any payment.
+Checkout shows Razorpay, cash on delivery, payment link or bank transfer, and WhatsApp concierge in that order. Razorpay is selected by default when available. It supports full payment by UPI, debit card, credit card or net banking. If Razorpay is off, eligible orders can still use bank transfer, but the COD advance is unavailable. All 102 current sample products are for preview only. A single sample in the bag prevents any payment.
 
 | Total after discounts | Full online payment | Cash on delivery |
 | --- | --- | --- |
@@ -14,7 +14,13 @@ The buyer must agree to the non-refundable 20% advance before continuing with ca
 
 1. Open [the pocket square sample](https://royalranchluxury.shop/products/rr-15/) and add one to an empty bag.
 2. Go to checkout and check that **Pay online with Razorpay** appears first and is selected. Choose **Cash on delivery** to see the two amounts. You can read the terms without entering an address.
-3. Return to the bag and increase the quantity to two. COD is now unavailable. The WhatsApp option prepares an enquiry only. Never send payment for a sample.
+3. Choose **Payment link or bank transfer** to preview the total. Samples cannot generate a payment link or reveal bank details.
+4. Choose **WhatsApp concierge** and tap **Chat with a personal shopper**. Check the bag and total in the WhatsApp draft. You can close it without sending. This choice skips the delivery form, and it never submits an order or starts a payment.
+5. Return to the bag and increase the quantity to two. COD is now unavailable. You can still ask the concierge for help. Never send payment for a sample.
+
+## WhatsApp concierge
+
+The concierge works for every bag, including high-value purchases and samples. The draft contains product names and references, variants, quantities, prices, any discount and the total. It excludes contact details, the address and the gift note. Customers decide when to send it. The separate **Ask on WhatsApp** button under the delivery form includes the entered delivery details. Both routes use +91 9973010775. The telephone support line stays at +91 9241916402. Confirm availability and pricing before sharing payment instructions.
 
 ## Before accepting money
 
@@ -28,7 +34,7 @@ The buyer must agree to the non-refundable 20% advance before continuing with ca
 
 ## Direct bank transfers
 
-The hosted checkout offers this option only for a fully verified, in-stock bag with private bank settings. Sample products cannot request payment details. The buyer enters delivery information, then sees the beneficiary, account number, IFSC, full total and order reference. The QR appears only if the bank’s original reusable image has been checked and configured.
+The hosted checkout issues bank transfer links only for a fully verified, in-stock bag with private bank settings. Sample products cannot request payment details. The buyer enters delivery information, then sees the beneficiary, account number, IFSC, full total and order reference. The QR appears only if the bank’s original reusable image has been checked and configured.
 
 A request creates an entry in the private `royal_transfers` table. Its amount is in paise. Staff must match the buyer’s order reference and transaction number (UTR) with the actual settled bank credit before confirming or dispatching the order. Keep a separate reconciliation record. Opening the bank details or emailing a reference never marks a payment as received.
 
@@ -40,7 +46,7 @@ Direct transfers work independently of Razorpay. Razorpay test mode disables dir
 
 Use the reusable link supplied privately in chat with buyers who have a confirmed invoice. The link displays the bank account and payment instructions. It cannot initiate or confirm a transfer. Send the customer their invoice separately. Anyone with the complete link can view the receiving account details. Keep it out of public listings.
 
-For an eligible bank transfer request, use **Open bank transfer link** or **Copy payment link** at checkout. That order’s link retrieves its original full total and reference. The customer can also open `/pay` and paste their transfer reference. The page never shows delivery information. Orders can be paid outside the site, so always check for previous payments before requesting a transfer.
+For an eligible bank transfer request, choose **Payment link or bank transfer**, enter delivery details and press **Get payment link**. Then use **Open bank transfer link** or **Copy payment link**. That order’s link retrieves its original full total and reference. The customer can also open `/pay` and paste their transfer reference. The page never shows delivery information. Orders can be paid outside the site, so always check for previous payments before requesting a transfer.
 
 The reusable link uses a random 24-byte code in the URL fragment. Store only the SHA-256 digest of the 48-character lowercase hexadecimal code in the private `ROYAL_INVOICE_LINK_HASH` setting. To revoke the reusable link, remove the setting and republish. To replace it, set the digest of a fresh code, republish and send the new link privately. Both link types depend on the existing bank settings. Do not use either for samples.
 

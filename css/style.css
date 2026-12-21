@@ -273,11 +273,15 @@ details p { color:var(--muted); padding-bottom:1.25rem }
 }
 
 /* Checkout uses stacked, full-width choices so the entire label is a tap target. */
-.payments { margin:0; min-inline-size:0 }
-.payments legend { font:500 clamp(1.95rem,2.5vw,2.75rem)/1.1 var(--title); letter-spacing:-.03em; padding:0 }
+.payments,#delivery-details { margin:0; min-inline-size:0 }
+#order legend { font:500 clamp(1.95rem,2.5vw,2.75rem)/1.1 var(--title); letter-spacing:-.03em; padding:0; text-wrap:balance }
+#delivery-details legend { margin-bottom:1rem }
+#payment-links small a { display:inline-flex; align-items:center; min-height:44px }
 .payment-notice,.pay-option,#payment-status,.pay-hint { margin-top:.9rem; font-size:1rem; line-height:1.5 }
 .payment-notice:not(:empty),#payment-status { background:var(--paper); padding:.85rem 1rem; border-left:3px solid var(--bronze); overflow-wrap:anywhere }
-.pay-option { display:flex; align-items:flex-start; gap:.78rem; padding:1rem; cursor:pointer; border:1px solid var(--line); transition:background .2s,border-color .2s }
+.pay-option { display:flex; align-items:flex-start; gap:.78rem; padding:.85rem 1rem; cursor:pointer; border:1px solid var(--line); transition:background .2s,border-color .2s }
+.pay-option > span { min-width:0; overflow-wrap:anywhere }
+.pay-option:has(:focus-visible),.pay-option:has(:enabled):hover { border-color:var(--bronze) }
 .pay-option:has(:checked) { background:#faf3e4; border-color:var(--bronze) }
 .pay-option:has(:disabled) { cursor:default; color:var(--muted) }
 .pay-option input,.payments .check input { flex:0 0 20px; width:20px; height:20px; min-height:0; margin:.15rem 0 0; accent-color:var(--bronze) }
@@ -288,7 +292,9 @@ details p { color:var(--muted); padding-bottom:1.25rem }
 #payment-split .row { flex-wrap:wrap; gap:.1rem .6rem; min-height:36px }
 #payment-split strong { margin-left:auto; font-variant-numeric:tabular-nums }
 #order h2 { margin:.6rem 0 0 }
-#order .btn { padding-inline:.75rem }
+#order .btn { padding-inline:.75rem; overflow-wrap:anywhere }
+#ask-order .icon { color:var(--gold) }
+#ask-order.outline:not(:hover) .icon { color:var(--bronze) }
 #order .btn.outline:hover { color:var(--ivory) }
 #order .btn[disabled] { opacity:.7 }
 .panel .pay-hint { border-top:1px solid var(--line); padding-top:.85rem; font-size:1rem }
