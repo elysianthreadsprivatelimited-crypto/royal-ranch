@@ -1102,8 +1102,8 @@ function contact() {
   const form = $("#enquiry");
   const {topic, date, message} = form.elements;
   const businessTopics = {
-    investors: "Tell us about yourself or your organisation and the company information you need.",
-    franchise: "Include your city, retail experience and any location you have in mind."
+    investors: "Tell us about yourself or your organisation and the company information you need. Please leave out documents and ID numbers.",
+    franchise: "Include your city, retail experience and any location you have in mind. Please leave out documents and ID numbers."
   };
   const hint = $("#topic-hint");
   if ([...topic.options].some(o => o.value === params.get("topic"))) topic.value = params.get("topic");
