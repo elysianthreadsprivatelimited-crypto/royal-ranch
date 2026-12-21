@@ -31,7 +31,7 @@ Open the files in a text editor. Save your changes and refresh the browser.
 
 All 102 products are samples. The bag previews Razorpay and cash-on-delivery amounts, and shoppers can ask a question on WhatsApp. No sample, mixed, out-of-stock or pre-order bag can be paid for. Local and static previews can’t process real payments.
 
-For verified, in-stock items, the hosted site supports full online payment through Razorpay. At ₹50,000 or less after discounts, the buyer can also accept a non-refundable 20% advance and pay the remaining 80% in cash on delivery. Above ₹50,000 only full payment is available. Amounts use integer paise.
+For verified, in-stock items, checkout lists Razorpay first, then bank transfer and cash on delivery. When enabled, Razorpay is selected by default for UPI, debit cards, credit cards and net banking. At ₹50,000 or less after discounts, the buyer can also accept a non-refundable 20% advance and pay the remaining 80% in cash on delivery. Above ₹50,000 only full payment is available. Amounts use integer paise.
 
 For eligible full payments, the hosted checkout also supports direct bank transfer. Staff must verify the credit with the bank. See the [payment setup guide](PAYMENTS.md) before taking any payments. Payment collection stays off until the server is configured. Keep private keys and customer records out of the project.
 

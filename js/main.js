@@ -544,9 +544,10 @@ function summary(isBag) {
     ${discount ? `<div class="row"><span>${escapeHTML(promo)} ${isBag ? '<button id="remove-code" class="text-link">Remove</button>' : ""}</span><span>−${money(discount)}</span></div>` : ""}
     ${isBag && !discount ? `<form class="inline" id="promo"><input name="code" placeholder="Discount code" aria-label="Discount code" required maxlength="32"><button>Apply</button></form><small role="alert" id="promo-error"></small>` : ""}
     <div class="row total"><span>Total</span><strong>${money(total)}</strong></div>
-    ${isBag ? `<p class="pay-hint">${codPlan ?
+    ${isBag ? `<p class="pay-hint"><strong>Full payment options include Razorpay and bank transfer.</strong></p>
+    <p class="pay-cod">${codPlan ?
       "Cash on delivery · " + paiseText(codPlan.now) + " non-refundable advance (20%) and " + paiseText(codPlan.delivery) + " in cash on delivery." :
-      "Full online payment. Cash on delivery is available up to ₹50,000 after discounts."}</p>` : ""}
+      "Cash on delivery is available up to ₹50,000 after discounts."}</p>` : ""}
     ${!canOrder(cart,products) ? "<small>Preview only · Payments are disabled for this bag.</small>" : ""}
     ${isBag ? '<a class="btn" href="checkout.html">Proceed to checkout</a>' : '<a class="text-link" href="cart.html">Edit shopping bag</a>'}
   </div>`;
@@ -772,7 +773,10 @@ function checkout() {
   const notice = $("#payment-notice"), status = $("#payment-status");
   const pay = $("#pay"), ask = $("#ask-order");
   const available = canOrder(cart, products);
-  const transfer = $("#transfer");
+  const online = $("#online"), transfer = $("#transfer");
+  // Start a fresh checkout with Razorpay first. A customer's later choice takes priority.
+  online.disabled = false;
+  method.value = "online";
   transfer.disabled = true;
   let mode = "off";
   let busy = false;
@@ -792,15 +796,14 @@ function checkout() {
   const cod = $("#cod");
   cod.disabled = !paymentPlan(total, "cod");
   if (cod.disabled) {
-    method.value = "online";
-    $("#cod-hint").textContent = "Available up to ₹50,000 after discounts. This bag needs full online payment.";
+    $("#cod-hint").textContent = "Available up to ₹50,000 after discounts. This order requires payment in full.";
   }
-  function updateChoice() {
+  function updateChoice(resetConsent = true) {
     const split = method.value === "cod" && !cod.disabled;
     const bank = method.value === "transfer" && !transfer.disabled;
     const plan = paymentPlan(total, split ? "cod" : "online");
     $("#advance-terms").hidden = !split;
-    consent.checked = false;
+    if (resetConsent || !split) consent.checked = false;
     consent.disabled = !split;
     consent.required = split;
     $(".draft",form)?.remove();
@@ -808,19 +811,20 @@ function checkout() {
     $("#payment-split").innerHTML = split ?
       `<div class="row"><span>20% advance online</span><strong>${paiseText(plan.now)}</strong></div>
        <div class="row"><span>80% cash on delivery</span><strong>${paiseText(plan.delivery)}</strong></div>` :
-      `<div class="row"><span>Full payment online</span><strong>${paiseText(plan.now)}</strong></div>`;
-    pay.textContent = (mode === "test" ? "Test payment · " : split ? "Pay advance · " : "Pay in full · ") + paiseText(plan.now);
+      `<div class="row"><span>${bank ? "Bank transfer" : "Full payment via Razorpay"}</span><strong>${paiseText(plan.now)}</strong></div>`;
+    pay.textContent = (mode === "test" ? "Test payment · " : split ? "Pay advance · " : "Pay via Razorpay · ") + paiseText(plan.now);
     if (bank) pay.textContent = "View payment details · " + paiseText(plan.now);
     pay.hidden = !bank && mode === "off";
     ask.classList.toggle("outline", !pay.hidden);
   }
-  for (const option of method) option.onchange = updateChoice;
+  for (const option of method) option.onchange = () => updateChoice();
   form.addEventListener("input", () => { $(".draft",form)?.remove(); });
   updateChoice();
   if (available) $("#bank-info").textContent = "Direct bank transfer is currently unavailable.";
   notice.textContent = available ? "Online payment is unavailable. Ask the boutique for assistance." :
-    "Preview only. Your bag contains a sample or an unavailable item. You can compare amounts without paying.";
+    "Payment preview only. Your bag contains a sample or an unavailable item. No money will be collected.";
   if (available && !directFile && location.protocol === "https:") {
+    notice.textContent = "Checking available payment methods…";
     paymentAPI("config").then(config => {
       if (["live","test"].includes(config.mode)) mode = config.mode;
       if (config.transfer === true && mode !== "test") {
@@ -829,7 +833,7 @@ function checkout() {
         $("#bank-info").textContent = "Pay in full to IndusInd Bank. Enter your delivery details to create a pending request and see the payment details. We verify transfers manually.";
         if (mode === "off") {
           method.value = "transfer";
-          $("#online").disabled = true;
+          online.disabled = true;
           cod.disabled = true;
           $("#cod-hint").textContent = "Cash on delivery requires an online advance through Razorpay, which is currently unavailable.";
           notice.textContent = "Only direct transfers are available for this order.";
@@ -837,8 +841,12 @@ function checkout() {
       }
       if (mode === "test") notice.textContent = "Razorpay test mode. Use test details only. No money will be collected.";
       if (mode === "live") notice.textContent = "";
-      updateChoice();
-    }).catch(() => { /* A static host can still offer WhatsApp enquiries. */ });
+      if (mode === "off" && transfer.disabled) notice.textContent = "Payments are unavailable. Ask the boutique for assistance.";
+      // A slow configuration response must not clear a buyer's COD consent.
+      updateChoice(false);
+    }).catch(() => {
+      notice.textContent = "Payments are unavailable. Ask the boutique for assistance.";
+    });
   }
   phone.oninput = () => phone.setCustomValidity("");
   address.oninput = () => address.setCustomValidity("");
@@ -1001,7 +1009,7 @@ function checkout() {
       "Total " + money(total),
       data.method === "transfer" ? "Preference: full direct transfer " + paiseText(plan.now) :
       plan.delivery ? "Preference: 20% non-refundable advance online " + paiseText(plan.now) +
-        " and 80% cash on delivery " + paiseText(plan.delivery) : "Preference: full online payment " + paiseText(plan.now),
+        " and 80% cash on delivery " + paiseText(plan.delivery) : "Preference: full payment via Razorpay " + paiseText(plan.now),
       "No payment made through this request.",
       gift ? "Gift wrapping requested. " + data.giftMessage.trim() : null, "",
       "Name: " + data.customer.trim(), "Phone: " + data.phone.trim(),

@@ -1,6 +1,6 @@
 # Royal Ranch payment setup
 
-The store supports full online payment and eligible cash on delivery. Direct transfer is an additional way to pay in full for verified, in-stock merchandise. All 102 current sample products are for preview only. A single sample in the bag prevents any payment.
+Checkout shows Razorpay first, then bank transfer and cash on delivery. Razorpay is selected by default when available. It supports full payment by UPI, debit card, credit card or net banking. If Razorpay is off, eligible orders can still use bank transfer, but the COD advance is unavailable. All 102 current sample products are for preview only. A single sample in the bag prevents any payment.
 
 | Total after discounts | Full online payment | Cash on delivery |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ The buyer must agree to the non-refundable 20% advance before continuing with ca
 ## Preview today
 
 1. Open [the pocket square sample](https://royalranchluxury.shop/products/rr-15/) and add one to an empty bag.
-2. Go to checkout. Choose **Cash on delivery** to see the two amounts. You can read the terms without entering an address.
+2. Go to checkout and check that **Pay online with Razorpay** appears first and is selected. Choose **Cash on delivery** to see the two amounts. You can read the terms without entering an address.
 3. Return to the bag and increase the quantity to two. COD is now unavailable. The WhatsApp option prepares an enquiry only. Never send payment for a sample.
 
 ## Before accepting money

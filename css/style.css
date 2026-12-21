@@ -291,7 +291,8 @@ details p { color:var(--muted); padding-bottom:1.25rem }
 #order .btn { padding-inline:.75rem }
 #order .btn.outline:hover { color:var(--ivory) }
 #order .btn[disabled] { opacity:.7 }
-.panel .pay-hint { border-top:1px solid var(--line); padding-top:.85rem; font-size:.95rem }
+.panel .pay-hint { border-top:1px solid var(--line); padding-top:.85rem; font-size:1rem }
+.panel .pay-cod { margin:.4rem 0 .65rem; font-size:.95rem }
 #payments { scroll-margin-top:100px }
 .pay-result { max-width:36rem; margin:0 auto; text-align:center; overflow-wrap:anywhere }
 .pay-result h2 { font-size:2rem }

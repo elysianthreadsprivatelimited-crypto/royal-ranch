@@ -227,6 +227,42 @@ async function main() {
     for(const privateData of [request.address,request.phone,request.customer]) assert.ok(!JSON.stringify(details).includes(privateData));
     assert.equal((await call("link",{key:body.reference},server)).status,404);
   });
+  await test("Full Razorpay checkout verifies INR payments with no cash due",async()=>{
+    const previous = payment;
+    for (const method of ["upi","card","netbanking"]) {
+      const reference = crypto.randomUUID();
+      const details = {...body, reference, expectedTotal:50001, consent:false, method:"online"};
+      const response = await call("order",details);
+      assert.equal(response.status,200);
+      const order = await response.json();
+      assert.equal(order.now,5000100);
+      assert.equal(order.delivery,0);
+      payment = {...previous, method, id:"pay_Test"+method, order_id:order.orderId, amount:order.now};
+      const proof = {
+        reference, razorpay_order_id:order.orderId, razorpay_payment_id:payment.id,
+        razorpay_signature:signature(order.orderId+"|"+payment.id,env.RAZORPAY_KEY_SECRET)
+      };
+      const result = await call("verify",proof);
+      assert.equal(result.status,200);
+      assert.deepEqual(await result.json(), {captured:true,reference,mode:"test",now:5000100,delivery:0});
+      const row = db.prepare("SELECT * FROM royal_orders WHERE reference=?").get(reference);
+      assert.equal(row.method,"online");
+      assert.equal(row.payment_id,payment.id);
+      assert.equal(row.now_paise,row.total_paise);
+      assert.equal(row.delivery_paise,0);
+      assert.ok(row.captured_at);
+      assert.equal((await call("order",details)).status,409);
+    }
+    payment = previous;
+  });
   db.close();
 }
 main().catch(e=>{console.error(e.message.slice(0,350));process.exitCode=1;});
+
+test("Checkout lists Razorpay first and selects it by default", () => {
+  const root = require("node:fs").existsSync(__dirname + "/../checkout.html") ? ".." : "../dist/client";
+  const page = readFileSync(__dirname + "/" + root + "/checkout.html", "utf8");
+  const options = page.match(/<input\b[^>]*name="method"[^>]*>/g);
+  assert.deepEqual(options.map(input => input.match(/value="([^"]+)"/)[1]), ["online", "transfer", "cod"]);
+  assert.deepEqual(options.map(input => /\bchecked\b/.test(input)), [true, false, false]);
+});
