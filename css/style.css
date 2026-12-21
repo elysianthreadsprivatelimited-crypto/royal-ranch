@@ -260,8 +260,11 @@ thead { background:var(--paper) }
 .footer-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2rem 1rem }
 .footer-grid > :first-child,.footer-grid > :last-child { grid-column:1/-1 }
 .footer-grid > :first-child { text-align:center }
-.footer-grid h3 { font:500 .8rem/1.5 Jost,sans-serif; text-transform:uppercase; letter-spacing:.17em; color:var(--gold); margin-bottom:.6rem }
+.footer-grid h3,#social-heading { font:500 .8rem/1.5 Jost,sans-serif; text-transform:uppercase; letter-spacing:.17em; color:var(--gold); margin:0 0 .6rem }
 .footer-grid a:not(.logo),.legal a { display:flex; align-items:center; min-height:44px; color:#e1dcd2; font-size:.93rem; width:fit-content }
+#social { margin-top:1.4rem }
+#social a { gap:.65rem; min-width:44px }
+#social .icon { width:17px; height:17px; color:var(--gold) }
 #stay-in-touch a[href^="mailto:"] { flex-wrap:wrap; column-gap:.3em; max-width:100%; overflow-wrap:anywhere }
 .office-details { margin:.65rem 0 1rem; font-size:.93rem; color:#e1dcd2; overflow-wrap:anywhere }
 .office-details strong { color:var(--ivory) }

@@ -10,6 +10,13 @@ const STORE = {
   email: "elysianthreadsprivatelimited@gmail.com",
   registeredOffice: "Digwadih.10 D/O MUKUNDO SINGH 10 DIGWADIH 10 Digwadih, Dhanbad, Jharkhand 828110",
   cin: "U74101JH2024PTC022913",
+  // Profile links shown under Client care in the footer.
+  social: {
+    Facebook: "https://www.facebook.com/profile.php?id=61587482413194",
+    Instagram: "https://www.instagram.com/royal_ranch76/",
+    LinkedIn: "https://www.linkedin.com/in/ayush-kumar-sharma-456253329/",
+    X: "https://x.com/ElysianLimited"
+  },
   upi: "",
   qrImage: "",
   offer: "Private styling appointments available",
@@ -87,6 +94,10 @@ let giftNote = "";
 
 // Inline line icons scale cleanly on phones and work off-line.
 const symbols = {
+  facebook:'<path fill="currentColor" stroke="none" d="M14 22v-9h3.1l.5-3.6H14V7.1c0-1 .4-1.8 1.9-1.8H18V2.1L15 2c-3.2 0-5 1.9-5 5.1v2.3H7V13h3v9z"/>',
+  instagram:'<rect x="2.5" y="2.5" width="19" height="19" rx="5.5" stroke-width="2"/><circle cx="12" cy="12" r="4.5" stroke-width="2"/><circle cx="17.7" cy="6.3" r="1.25" stroke="none" fill="currentColor"/>',
+  linkedin:'<g fill="currentColor" stroke="none"><circle cx="4.5" cy="4.5" r="2.25"/><path d="M2.5 8.5h4v13h-4zM9 8.5h3.9v1.8A4.4 4.4 0 0 1 17 8.2c3.8 0 4.8 2.4 4.8 6.1v7.2h-4.1v-6.7c0-1.8-.3-3.2-2.2-3.2-2 0-2.4 1.6-2.4 3.2v6.7H9z"/></g>',
+  x:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2 2.5h6.1l5.2 7 6-7h2.4L14.4 11l7.7 10.5H16l-5.6-7.7-6.6 7.7H1.4l7.9-9.2ZM5.5 4.2l11.4 15.6h1.8L7.3 4.2Z"/>',
   menu:'<path d="M2 5h20M2 12h20M2 19h20"/>',
   close:'<path d="m5 5 14 14M19 5 5 19"/>',
   search:'<circle cx="10.5" cy="10.5" r="7.7"/><path d="m16.2 16.2 5.4 5.4"/>',
@@ -212,9 +223,15 @@ function footer() {
       <a href="shop.html">Shop All</a><a href="shop.html?collection=New+Arrivals">New Arrivals</a>
       <a href="lookbook.html">Collections &amp; Lookbook</a><a href="about.html">About Us</a><a href="account.html">My Account</a>
     </div>
-    <div><h3>Client care</h3><a href="contact.html">Contact Us</a>
+    <div id="client-care"><h3>Client care</h3><a href="contact.html">Contact Us</a>
       <a href="contact.html?topic=appointment">Private Appointments</a><a href="size-guide.html">Size Guide</a>
       <a href="tracking.html">Track an Order</a><a href="faq.html">FAQ</a>
+      <nav id="social" aria-labelledby="social-heading">
+        <h4 id="social-heading">Social</h4>
+        ${Object.entries(STORE.social).map(([name, url]) =>
+          `<a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML(name)} (opens in a new tab)">${icon(name.toLowerCase())}${escapeHTML(name)}</a>`
+        ).join("")}
+      </nav>
     </div>
     <div id="stay-in-touch"><h3>Stay in touch</h3>
       ${phoneLink("Customer Care: ")}
