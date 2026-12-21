@@ -1,11 +1,12 @@
 /* ROYAL RANCH · editable boutique settings
-   Use a business number with country code, digits only (e.g. 91 followed by 10 digits).
-   Until you add a number, WhatsApp lets the visitor choose a contact.
+   For WhatsApp, use a number with country code, digits only (e.g. 91 followed by 10 digits).
+   Until you add a WhatsApp number, visitors choose a contact themselves.
+   The customer care phone number is separate. Enter 10 digits for India.
    Set qrImage to the path of your own verified QR image, e.g. "images/upi.png".
    Never put passwords, payment secrets or private API keys in a static site. */
 const STORE = {
   whatsapp: "",
-  phone: "",
+  phone: "9241916402",
   email: "",
   upi: "",
   qrImage: "",
@@ -190,6 +191,12 @@ function showSearch() {
   };
   input.oninput();
 }
+// Show the local number but include India's country code when dialling.
+function phoneLink(label = "") {
+  if (!STORE.phone) return "";
+  const number = /^\d{10}$/.test(STORE.phone) ? "+91" + STORE.phone : STORE.phone;
+  return `<a href="tel:${escapeHTML(number)}">${escapeHTML(label + STORE.phone)}</a>`;
+}
 function footer() {
   $("#footer").innerHTML = `<div class="wrap footer-grid">
     <div>${logo()}<p>Luxury fashion for the whole family.</p></div>
@@ -201,7 +208,9 @@ function footer() {
       <a href="contact.html?topic=appointment">Private Appointments</a><a href="size-guide.html">Size Guide</a>
       <a href="tracking.html">Track an Order</a><a href="faq.html">FAQ</a>
     </div>
-    <div><h3>Stay in touch</h3><p>Request email updates on new collections and private previews via WhatsApp.</p>
+    <div id="stay-in-touch"><h3>Stay in touch</h3>
+      ${phoneLink("Customer Care: ")}
+      <p>Request email updates on new collections and private previews via WhatsApp.</p>
       <form id="newsletter" class="inline"><input type="email" name="email" autocomplete="email" aria-label="Email for collection updates" placeholder="Email address" required maxlength="150"><button>Join</button></form>
     </div>
     </div><div class="wrap legal"><span>© ${new Date().getFullYear()} Royal Ranch</span>
@@ -666,7 +675,7 @@ function contact() {
   };
   $("#contacts").innerHTML = `
     <a class="text-link" href="${waLink("Hello Royal Ranch, I have a question.")}" target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a>
-    <p>Phone · ${STORE.phone ? `<a href="tel:${STORE.phone}">${STORE.phone}</a>` : "Coming soon"}</p>
+    <p>Phone · ${phoneLink() || "Coming soon"}</p>
     <p>Email · ${STORE.email ? `<a href="mailto:${STORE.email}">${STORE.email}</a>` : "Coming soon"}</p>
     ${STORE.whatsapp ? "" : "<small>Preview mode · WhatsApp opens the contact picker until the boutique number is connected.</small>"}`;
 }
