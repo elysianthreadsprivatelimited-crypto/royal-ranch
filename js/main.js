@@ -217,7 +217,9 @@ function footer() {
     <div>${logo()}<p>Luxury fashion for the whole family.</p></div>
     <div><h3>Explore</h3>
       <a href="shop.html">Shop All</a><a href="shop.html?collection=New+Arrivals">New Arrivals</a>
-      <a href="lookbook.html">Collections &amp; Lookbook</a><a href="about.html">About Us</a><a href="account.html">My Account</a>
+      <a href="lookbook.html">Collections &amp; Lookbook</a><a href="about.html">About Us</a>
+      <a href="investors.html">Investors</a><a href="franchise.html">Franchise</a>
+      <a href="account.html">My Account</a>
     </div>
     <div id="client-care"><h3>Client care</h3><a href="contact.html">Contact Us</a>
       <a href="contact.html?topic=appointment">Private Appointments</a><a href="size-guide.html">Size Guide</a>
@@ -1085,15 +1087,24 @@ function checkout() {
 function contact() {
   const form = $("#enquiry");
   const {topic, date, message} = form.elements;
+  const businessTopics = {
+    investors: "Tell us about yourself or your organisation and the company information you need.",
+    franchise: "Include your city, retail experience and any location you have in mind."
+  };
+  const hint = $("#topic-hint");
   if ([...topic.options].some(o => o.value === params.get("topic"))) topic.value = params.get("topic");
   topic.onchange = () => {
     const appointment = topic.value === "appointment";
+    hint.textContent = businessTopics[topic.value] || "";
+    hint.hidden = !hint.textContent;
+    $(".draft", form)?.remove();
     $("#appointment").hidden = !appointment;
     date.required = appointment;
     date.disabled = !appointment;
     date.min = new Date(Date.now()+330*60000).toISOString().slice(0,16);
   };
   topic.onchange();
+  form.addEventListener("input", () => $(".draft", form)?.remove());
   message.oninput = () => message.setCustomValidity("");
   form.onsubmit = e => {
     e.preventDefault();
