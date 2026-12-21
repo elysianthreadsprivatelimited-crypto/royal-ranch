@@ -210,7 +210,7 @@ function showSearch() {
   input.oninput = () => {
     const hits = products.filter(p => matchesSearch(p, input.value)).slice(0,4);
     $("#suggestions").innerHTML = hits.map(p => `<a class="suggestion" href="${productLink(p)}">
-        ${itemImage(p)}<span>${p.name}<small>${money(p.price)}</small></span></a>`).join("") || "<p>No matching pieces. Try another name or colour.</p>";
+        ${itemImage(p)}<span>${p.name}<small>${productPriceHTML(p)}</small></span></a>`).join("") || "<p>No matching pieces. Try another name or colour.</p>";
   };
   input.oninput();
 }
@@ -289,7 +289,7 @@ function cards(list) {
       <div class="card-photo">${itemImage(p)}</div>
       <h3>${escapeHTML(p.name)}</h3>
       ${productInfo(p).verified
-        ? `<span>${money(p.price)}</span>`
+        ? productPriceHTML(p)
         : `<span data-nosnippet>${money(p.price)} · Sample</span>`}
     </a>${heart(p)}</article>`).join("");
 }
@@ -481,7 +481,7 @@ function productPage() {
       <button class="zoom" aria-label="Zoom product photo">${itemImage(p, true)}<span>${icon("zoom")}</span></button>
       <div class="product-info">
         <a class="eyebrow" href="shop.html?collection=${encodeURIComponent(p.collection)}">${p.collection}</a>
-        <h1>${escapeHTML(p.name)}</h1><p class="price">${money(p.price)}</p><p>${escapeHTML(p.description)}</p>
+        <h1>${escapeHTML(p.name)}</h1><p class="price">${productPriceHTML(p)}</p><p>${escapeHTML(p.description)}</p>
         <small class="sample-note">${info.verified ? {InStock:"In stock", OutOfStock:"Out of stock", PreOrder:"Available for pre-order"}[p.availability] : "Sample design and price · For preview only"}</small>
         <small>AI illustration. Ask a stylist for photos of the actual piece.</small>
         <form id="select-product">
@@ -522,7 +522,7 @@ function productPage() {
     if (match) match.qty++;
     else cart.push({id:p.id,colour,size,qty:1});
     saveCart();
-    modal("Added to your bag", `<div class="suggestion">${itemImage(p)}<div>${p.name}<small>${colour} · ${size} · ${money(p.price)}</small></div></div>
+    modal("Added to your bag", `<div class="suggestion">${itemImage(p)}<div>${p.name}<small>${colour} · ${size}</small>${productPriceHTML(p)}</div></div>
       <div class="stack"><a class="btn" href="cart.html">View bag</a><a class="btn outline" href="shop.html">Continue shopping</a></div>`);
   };
 }
@@ -548,19 +548,23 @@ function lineInfo(line) {
   return `${line.colour} · ${line.size === "One size" ? line.size : "Size " + line.size}`;
 }
 function summary(isBag) {
-  const {subtotal, discount, total} = totals();
+  const {subtotal, productSavings, discount, total} = totals();
   const codPlan = paymentPlan(total,"cod");
   const lines = cart.map(line => {
     const p = productById(line.id);
-    return `<div class="summary-line">${itemImage(p)}<div>${p.name} × ${line.qty}<small>${lineInfo(line)}</small></div><span>${money(p.price * line.qty)}</span></div>`;
+    const sale = p.originalPrice ? ` · ${p.discountPercent}% off` : "";
+    return `<div class="summary-line">${itemImage(p)}<div>${p.name} × ${line.qty}<small>${lineInfo(line)}${sale}</small></div><span>${money(p.price * line.qty)}</span></div>`;
   }).join("");
-  return `<div class="panel">
+  return `<div class="panel order-summary">
     <h2>Order summary</h2>
     ${isBag ? "" : lines + (gift ? "<p>Gift wrapping requested</p>" : "")}
-    <div class="row"><span>Subtotal</span><span>${money(subtotal)}</span></div>
+    ${productSavings ? `<div class="row"><span>Original subtotal</span><span>${money(subtotal + productSavings)}</span></div>
+    <div class="row savings"><span>Product discounts</span><span>−${money(productSavings)}</span></div>` : ""}
+    <div class="row"><span>${productSavings ? "Sale subtotal" : "Subtotal"}</span><span>${money(subtotal)}</span></div>
     ${discount ? `<div class="row"><span>${escapeHTML(promo)} ${isBag ? '<button id="remove-code" class="text-link">Remove</button>' : ""}</span><span>−${money(discount)}</span></div>` : ""}
     ${isBag && !discount ? `<form class="inline" id="promo"><input name="code" placeholder="Discount code" aria-label="Discount code" required maxlength="32"><button>Apply</button></form><small role="alert" id="promo-error"></small>` : ""}
     <div class="row total"><span>Total</span><strong>${money(total)}</strong></div>
+    ${productSavings ? `<p class="savings">You save ${money(productSavings + discount)}</p>` : ""}
     ${isBag ? `<p class="pay-hint"><strong>Choose a payment method at checkout.</strong></p>
     <p class="pay-cod">${codPlan ?
       "Cash on delivery · " + paiseText(codPlan.now) + " non-refundable advance (20%) and " + paiseText(codPlan.delivery) + " in cash on delivery." :
@@ -583,7 +587,7 @@ function renderBag() {
       <div>
         <h3><a href="${productLink(p)}">${p.name}</a></h3>
         <small>${lineInfo(line)}</small>
-        <div class="line-price">${money(p.price * line.qty)}</div>
+        <div class="line-price">${productPriceHTML(p, line.qty)}</div>
         <div class="line-actions">
           <div class="quantity">
             <button data-row="${i}" data-action="minus" aria-label="Decrease quantity of ${p.name}" ${line.qty===1?"disabled":""}>−</button>
@@ -796,7 +800,7 @@ function checkout() {
     return;
   }
   $("#summary").innerHTML = summary(false);
-  const {subtotal, discount, total} = totals();
+  const {subtotal, productSavings, discount, total} = totals();
   const form = $("#order");
   const {phone,address,method,consent} = form.elements;
   const notice = $("#payment-notice"), status = $("#payment-status");
@@ -1042,8 +1046,10 @@ function checkout() {
   function bagForWhatsApp() {
     const lines = cart.map((line,i) => {
       const p = productById(line.id);
-      return `${i+1}. ${p.name} (RR-${p.id}) · ${lineInfo(line)} · ${line.qty} × ${money(p.price)} = ${money(line.qty*p.price)}`;
+      const sale = p.originalPrice ? ` · ${p.discountPercent}% off` : "";
+      return `${i+1}. ${p.name} (RR-${p.id}) · ${lineInfo(line)}${sale} · ${line.qty} × ${money(p.price)} = ${money(line.qty*p.price)}`;
     });
+    if (productSavings) lines.push("Product savings included " + money(productSavings));
     if (discount) lines.push("Subtotal " + money(subtotal), "Discount " + promo + " −" + money(discount));
     lines.push("Total " + money(total));
     return lines.join("\n");

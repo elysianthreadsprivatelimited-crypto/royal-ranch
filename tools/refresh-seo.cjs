@@ -3,7 +3,7 @@
 // Uses only Node's built-in file functions. No packages or build step for hosting.
 const fs = require("node:fs");
 const path = require("node:path");
-const { products, productInfo, storeURL } = require("../js/products.js");
+const { products, productInfo, productPriceHTML, storeURL } = require("../js/products.js");
 const root = path.resolve(__dirname, "..");
 const read = name => fs.readFileSync(path.join(root, name), "utf8");
 const write = (name, contents) => fs.writeFileSync(path.join(root, name), contents);
@@ -45,7 +45,7 @@ for (const p of products) {
         <div class="product-info">
           <p class="eyebrow">${escape(p.collection)}</p>
           <h1>${escape(p.name)}</h1>
-          <p class="price">${money(p.price)}</p>
+          <p class="price">${productPriceHTML(p)}</p>
           <p>${escape(p.description)}</p>
           <small class="sample-note">${status}</small>
           <small>AI illustration. Ask a stylist for photos of the actual piece.</small>
@@ -79,7 +79,7 @@ function fillGrid(file, id, list) {
     const info = productInfo(p);
     const load = id === "featured" || i > 3 ? ' loading="lazy"' : "";
     const price = info.verified
-      ? `<span>${money(p.price)}</span>`
+      ? productPriceHTML(p)
       : `<span data-nosnippet>${money(p.price)} · Sample</span>`;
     return `        <article class="card"><a href="${info.path}">
           <div class="card-photo"><img src="${escape(p.image)}" alt="${escape(info.alt)}"${load} decoding="async"></div>

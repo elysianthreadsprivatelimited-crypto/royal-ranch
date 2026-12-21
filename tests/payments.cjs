@@ -74,6 +74,23 @@ async function main() {
     assert.equal((await call("order",body,{})).status,503);
     assert.equal((await call("order",body,{...env,RAZORPAY_WEBHOOK_SECRET:""})).status,503);
   });
+  await test("All catalogue prices include one fixed markdown before any coupon",()=>{
+    for (const item of actual.products) {
+      assert.ok(Number.isInteger(item.discountPercent) && item.discountPercent >= 5 && item.discountPercent <= 20);
+      assert.ok(Number.isSafeInteger(item.originalPrice) && item.originalPrice > item.price);
+      assert.equal(item.price, item.originalPrice - Math.round(item.originalPrice * item.discountPercent / 100));
+    }
+    const catalogue = [
+      {id:1,originalPrice:10000,price:8000},
+      {id:2,originalPrice:1000,price:950},
+      {id:3,price:1500}
+    ];
+    const mixed = [{id:1,qty:2},{id:2,qty:1},{id:3,qty:1}];
+    assert.deepEqual(actual.bagTotals(mixed,"ROYAL10",catalogue),
+      {subtotal:18450,productSavings:4050,discount:1845,total:16605});
+    assert.equal(actual.bagTotals([line],"ROYAL10",catalogue).total,7200);
+    assert.equal(actual.bagTotals([line],"",catalogue).total,8000);
+  });
   await test("Published catalogue accepts full bank payment requests only and keeps ROYAL10",async()=>{
     const settings = {enabled:true,name:"Example Bank",payee:"Test merchant",branch:"Test branch",
       account:"000000012345",ifsc:"TEST0000001"};
@@ -103,6 +120,12 @@ async function main() {
           assert.equal(order.now,expectedTotal*100);
           assert.equal(order.delivery,0);
           assert.equal(order.beneficiary.upi,"shop@example");
+          const record = db.prepare("SELECT details FROM royal_transfers WHERE reference=?").get(data.reference);
+          const saved = JSON.parse(record.details);
+          assert.equal(saved.items[0].price,item.price);
+          assert.equal(saved.items[0].originalPrice,item.originalPrice);
+          assert.equal(saved.productSavings,item.originalPrice-item.price);
+          assert.equal(saved.discount,item.price-expectedTotal);
           const link = await (await post("link",{key:data.reference})).json();
           assert.equal(link.now,order.now);
           assert.equal(link.beneficiary.qr,server.ROYAL_QR_PNG);
@@ -352,7 +375,7 @@ test("Concierge opens a bag-only draft and survives a late payment check", async
       const item = products[0];
       item.verified = verified;
       item.availability = "InStock";
-      item.price = 80000;
+      Object.assign(item, {price:80000,originalPrice:100000,discountPercent:20});
       cart = [{id:item.id,qty:1,size:item.sizes[0],colour:item.colours[0]}];
       promo = "ROYAL10";
       gift = true;
@@ -377,6 +400,8 @@ test("Concierge opens a bag-only draft and survives a late payment check", async
     assert.match(draft, /personal shopper/);
     assert.match(draft, /RR-/);
     assert.match(draft, /ROYAL10/);
+    assert.match(draft, /20% off/);
+    assert.match(draft, /Product savings included ₹20,000/);
     assert.match(draft, /Total ₹72,000/);
     assert.doesNotMatch(draft, /Private gift note|Test Customer|9876543210|Example Street/);
     if (!verified) assert.match(draft, /catalogue enquiry only/);
@@ -418,13 +443,15 @@ test("Hosted checkout opens UPI with the server total and keeps the order pendin
       calls.push(route);
       if (route === "config") return {mode:"off",transfer:true,qr:true};
       assert.equal(route,"transfer");
-      assert.equal(payload.expectedTotal,26999);
-      return {now:2699900, delivery:0, reference:payload.reference, status:"pending",
+      assert.equal(payload.expectedTotal,24299);
+      return {now:2429900, delivery:0, reference:payload.reference, status:"pending",
         beneficiary:{upi:"Pos.123@example",qr:"iVBORw0KGgoExample",payee:"Example & Company",
         name:"Example Bank",branch:"Example",account:"000000012345",ifsc:"TEST0000001"}};
     }
   });
   vm.runInContext(scripts + `
+    // Fixed fixture so future catalogue edits do not change this UPI test.
+    Object.assign(productById(15), {originalPrice:29999,price:26999,discountPercent:10});
     cart = [{id:15,qty:1,colour:"Burgundy",size:"One size"}];
     promo = "ROYAL10";
     paymentAPI = fakeAPI;
@@ -435,14 +462,15 @@ test("Hosted checkout opens UPI with the server total and keeps the order pendin
   assert.equal(find("#online-choice").hidden,true);
   assert.equal(find("#cod-choice").hidden,true);
   assert.equal(find("#pay").hidden,false);
-  assert.match(find("#pay").textContent,/Continue to payment · ₹26,999/);
+  assert.match(find("#summary").innerHTML,/You save ₹5,700/);
+  assert.match(find("#pay").textContent,/Continue to payment · ₹24,299/);
   await form.onsubmit({preventDefault(){},submitter:find("#pay")});
   assert.deepEqual(calls,["config","transfer"]);
   assert.match(form.innerHTML,/Awaiting bank confirmation/);
   assert.doesNotMatch(form.innerHTML,/Payment received|Test Buyer|Example Street|9876543210/);
   const target = form.innerHTML.match(/href="(upi:\/\/pay[^"]+)"/)[1];
   const args = new URL(target.replaceAll("&amp;","&")).searchParams;
-  assert.deepEqual(Object.fromEntries(args),{pa:"Pos.123@example",pn:"Example & Company",cu:"INR",am:"26999.00"});
+  assert.deepEqual(Object.fromEntries(args),{pa:"Pos.123@example",pn:"Example & Company",cu:"INR",am:"24299.00"});
   assert.match(form.innerHTML,/data:image\/png;base64,iVBORw0KGgoExample/);
   const invoice = vm.runInContext('bankPanel({upi:"shop@example",qr:"iVBORw0KGgoExample",payee:"Demo"})',ctx);
   assert.doesNotMatch(invoice,/amp;am=/);

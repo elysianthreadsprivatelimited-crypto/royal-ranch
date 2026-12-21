@@ -2,7 +2,7 @@
 
 ## Current checkout
 
-All 102 listed items are enabled at the prices approved by the store owner. **ROYAL10** gives 10% off, rounded to the nearest rupee. Payment is due in full. Cash on delivery is paused on both the storefront and server. The Razorpay gateway is off until configured. Changes in availability, coupons or prices must be published to the server and storefront together.
+All 102 products have fixed sale discounts of 5% to 20%. The store rounds each unit’s saving to the nearest rupee before multiplying by quantity. When entered, **ROYAL10** takes another 10% off the reduced subtotal, rounded once to the nearest rupee. Payment is due in full. Cash on delivery is paused on both the storefront and server. The Razorpay gateway is off until configured. Changes in availability, coupons or prices must be published to the server and storefront together.
 
 1. Add a piece to the bag on [Royal Ranch](https://royalranchluxury.shop/shop.html). Check the size, colour and total.
 2. Select **UPI QR or bank transfer**, enter delivery details and choose **Continue to payment**. Save the order reference and private payment link.
@@ -43,7 +43,7 @@ The reusable link uses a random 24-byte code in the URL fragment. Store only the
 
 Only fulfil orders in **live** mode with a captured payment matching the Razorpay Dashboard. Find a buyer's order using the reference or the Razorpay order ID in the private `royal_orders` table in Sites. The receipt in Razorpay is RR followed by the reference without hyphens. Check the payment for later refunds or disputes before dispatch. A pending row, a WhatsApp message or a screenshot is insufficient.
 
-The order details include delivery information, product options, gift requests and discounts. Divide `now_paise` and `delivery_paise` by 100 for rupees. For COD the captured amount covers only the advance. Arrange cash collection and reconcile it separately. Refunds, cancellations, inventory changes and courier collection are handled by staff. Restrict database access and clean up abandoned checkouts under your retention policy.
+Order details include delivery information, product options, gift requests and discounts. Each sale item records its original price, discount percentage and selling price. The subtotal already includes `productSavings`. Only the coupon amount in `discount` comes off that subtotal. Divide `now_paise` and `delivery_paise` by 100 for rupees. For COD the captured amount covers only the advance. Arrange cash collection and reconcile it separately. Refunds, cancellations, inventory changes and courier collection are handled by staff. Restrict database access and clean up abandoned checkouts under your retention policy.
 
 ## For the site administrator
 

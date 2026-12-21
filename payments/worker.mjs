@@ -85,14 +85,14 @@ async function createOrder(env, data, mode, transfer = false) {
       typeof gift !== "boolean" || !validText(note,0,180)) return reject();
   const variants = new Set(cart.map(p => JSON.stringify([p.id,p.colour,p.size])));
   if (variants.size !== cart.length) return reject();
-  const {subtotal, discount, total} = bagTotals(cart, promo, products);
+  const {subtotal, productSavings, discount, total} = bagTotals(cart, promo, products);
   const plan = paymentPlan(total, method);
   if (!plan || total !== data.expectedTotal || (method === "cod" && consent !== true)) return reject();
   const items = cart.map(({id, colour, size, qty}) => {
-    const {name,price} = products.find(p => p.id === id);
-    return {id,name,price,colour,size,qty};
+    const {name,price,originalPrice,discountPercent} = products.find(p => p.id === id);
+    return {id,name,price,originalPrice,discountPercent,colour,size,qty};
   });
-  const details = JSON.stringify({items,subtotal,discount,promo,customer,phone,address,gift,note:gift ? note : ""});
+  const details = JSON.stringify({items,subtotal,productSavings,discount,promo,customer,phone,address,gift,note:gift ? note : ""});
   if (transfer) return transferRequest(env,reference,total,details);
   const db = env.DB;
   // Reserve the reference before contacting Razorpay. Concurrent retries use one order.

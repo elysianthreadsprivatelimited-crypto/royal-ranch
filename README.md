@@ -29,7 +29,7 @@ Open the files in a text editor. Save your changes and refresh the browser.
 
 ## How checkout works
 
-All 102 listed products are enabled for full payment on the hosted store. Customers can apply **ROYAL10** for 10% off. After they enter delivery details the server checks prices and creates a pending order. Buyers can open a UPI app, scan the QR or transfer to the bank account and share the transaction reference. Staff must check the actual bank credit before confirming and dispatching. See the [payment guide](PAYMENTS.md).
+All 102 listed products are enabled for full payment on the hosted store. Each product has a fixed 5% to 20% discount. Entering **ROYAL10** in the bag takes a further 10% off the sale subtotal. For example, a ₹10,000 piece with 20% off costs ₹8,000, or ₹7,200 with the code. After they enter delivery details the server checks prices and creates a pending order. Buyers can open a UPI app, scan the QR or transfer to the bank account and share the transaction reference. Staff must check the actual bank credit before confirming and dispatching. See the [payment guide](PAYMENTS.md).
 
 Cash on delivery is paused. Razorpay requires separate merchant credentials. Opening the files locally or hosting only static files supports browsing and enquiries. For payments use the [hosted store](https://royalranchluxury.shop/). Never put payment secrets or customer records in the project.
 
@@ -52,7 +52,7 @@ Each product has its own share link, such as `https://royalranchluxury.shop/prod
 
 ### Editing products and stock
 
-1. In [js/products.js](js/products.js), update the item details. Check its name, first colour, sizes, price in whole rupees and description. Replace both `image` and `shareImage` with matching photos. Add an `alt` field for a custom text description of the photo. Keep the product ID stable.
+1. In [js/products.js](js/products.js), update the item details. Check its name, first colour, sizes, price in whole rupees and description. Replace both `image` and `shareImage` with matching photos. Add an `alt` field for a custom text description of the photo. Keep the product ID stable. The `price` field in the list is the original price. Set `discountPercent` to a whole number from 5 to 20, or use 0 to remove the discount. The shop and payment server calculate the sale price from those two fields. The same discount applies to every shopper until you change it.
 2. Only after checking the product, price and stock, change `verified: false` to `verified: true, availability: "InStock"`. Use `"OutOfStock"` or `"PreOrder"` when appropriate. Keep every other sample marked `false`.
 3. After any catalogue change, refresh the saved product pages, sharing previews, category listings and sitemap. From the project folder on a computer with Node.js, run the following command. This editing helper uses no extra packages. Browsing and hosting the finished site require no Node.js installation.
 
@@ -60,7 +60,7 @@ Each product has its own share link, such as `https://royalranchluxury.shop/prod
    node tools/refresh-seo.cjs
    ```
 
-4. Check the printed counts. If you permanently removed an item, also remove its old `products/rr-ID/` folder before uploading. Publish all updated files together, including the generated HTML and sitemap.
+4. Check the printed counts. If you permanently removed an item, also remove its old `products/rr-ID/` folder before uploading. Publish all updated files together, including the generated HTML and sitemap. When changing prices, update the payment server in the same release as described in [PAYMENTS.md](PAYMENTS.md).
 5. Test a published product in the [Rich Results Test](https://search.google.com/test/rich-results). A verified product includes an offer in INR with its availability. Sample pages have basic Product data only. They are excluded from search and do not qualify for product price results.
 
 For a domain change, update the main address in the top-level HTML files and `storeURL` in [js/products.js](js/products.js), then refresh the saved pages. Always update the original files instead of editing generated pages in `products/` by hand.

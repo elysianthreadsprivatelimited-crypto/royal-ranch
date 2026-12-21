@@ -6,13 +6,16 @@ const COD_ENABLED = false;
 const COUPONS = { ROYAL10: 10 };
 
 function bagTotals(lines, code, catalogue) {
-  const subtotal = lines.reduce((sum, line) => {
+  // Apply the coupon once to the sum of the already reduced item prices.
+  let subtotal = 0, productSavings = 0;
+  for (const line of lines) {
     const item = catalogue.find(p => p.id === Number(line.id));
-    return sum + item.price * line.qty;
-  }, 0);
+    subtotal += item.price * line.qty;
+    productSavings += ((item.originalPrice ?? item.price) - item.price) * line.qty;
+  }
   const percent = Object.hasOwn(COUPONS, code) ? COUPONS[code] : 0;
   const discount = Math.round(subtotal * percent / 100);
-  return { subtotal, discount, total: subtotal - discount };
+  return { subtotal, productSavings, discount, total: subtotal - discount };
 }
 
 function paymentPlan(total, method) {
