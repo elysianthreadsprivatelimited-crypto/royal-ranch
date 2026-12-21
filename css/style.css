@@ -357,6 +357,16 @@ thead { background:var(--paper) }
 .footer-grid > :first-child { text-align:center }
 .footer-grid h3,#social-heading { font:500 .8rem/1.5 Jost,sans-serif; text-transform:uppercase; letter-spacing:.17em; color:var(--gold); margin:0 0 .6rem }
 .footer-grid a:not(.logo),.legal a { display:flex; align-items:center; min-height:44px; color:#e1dcd2; font-size:.93rem; width:fit-content }
+/* Each Explore entry is a single tap target, including its description. */
+.business-links { margin-top:.65rem; max-width:17rem }
+.business-links a, .footer-grid .business-links a { display:block; width:100%; min-height:44px; padding:.85rem 0; border-top:1px solid var(--line); overflow-wrap:anywhere }
+.business-links strong { display:flex; align-items:center; justify-content:space-between; gap:.5rem }
+.business-links strong::after { content:""; flex:none; width:.4rem; height:.4rem; border:solid currentColor; border-width:1px 1px 0 0; transform:rotate(45deg); margin-right:.25rem }
+.business-links small { margin-top:.15rem; line-height:1.4 }
+.footer-grid .business-links a { border-color:#dfbc7e45 }
+.footer-grid .business-links strong::after { color:var(--gold) }
+.footer-grid .business-links small { color:#c7c1b8 }
+.drawer-explore h3 { font:500 .8rem/1.5 Jost,sans-serif; text-transform:uppercase; letter-spacing:.17em; color:var(--bronze) }
 #social { margin-top:1.4rem }
 #social a { gap:.65rem; min-width:44px }
 #social .icon { width:17px; height:17px; color:var(--gold) }
@@ -487,7 +497,7 @@ dialog.photo-view { width:min(95vw,860px) }
 }
 @media (hover:hover) {
   .category-grid a:hover img,.card a:hover img,.editorials a:hover img { transform:scale(1.045) }
-  .icon-btn:hover,.text-link:hover,p a:hover,.card a:hover,.drawer-links a:hover { color:var(--bronze) }
+  .icon-btn:hover,.text-link:hover,p a:hover,.card a:hover,.drawer-links a:hover,.drawer-explore a:hover { color:var(--bronze) }
   .btn:hover { background:#453624; color:white; border-color:#453624 }
   .btn.gold:hover { background:#f2d8a8; color:var(--black); border-color:#f2d8a8 }
   .btn.outline:hover { background:var(--black) }

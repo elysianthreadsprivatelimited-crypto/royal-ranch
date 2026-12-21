@@ -157,6 +157,19 @@ function modal(title, content, style = "") {
 function logo() {
   return `<a class="logo" href="index.html" aria-label="Royal Ranch home"><img src="images/royal-ranch-logo.svg" width="736" height="390" alt="Royal Ranch gold winged monogram and wordmark"></a>`;
 }
+// Keep the two business enquiries separate in both Explore menus.
+function businessLinks() {
+  return `<div class="business-links">
+    <a href="investors.html">
+      <strong>Investors</strong>
+      <small>Company profile and investor terms</small>
+    </a>
+    <a href="franchise.html">
+      <strong>Franchise</strong>
+      <small>Enquire about opening a boutique</small>
+    </a>
+  </div>`;
+}
 function navigation() {
   const links = [["Home","index.html"],["Shop","shop.html"],...categories.map(c => [c,categoryLink(c)])];
   const current = page === "index" ? "Home" : page === "shop" ? params.get("category") || document.body.dataset.category || "Shop" : "";
@@ -179,7 +192,8 @@ function navigation() {
     </div>`;
   $("#menu").onclick = () => modal("Royal Ranch", `<nav class="drawer-links">${menu}
     <a href="shop.html?collection=New+Arrivals">New Arrivals</a><a href="lookbook.html">Collections</a>
-    <a href="account.html">My Account</a><a href="about.html">About Us</a><a href="contact.html">Contact Us</a></nav>`, "drawer");
+    <a href="account.html">My Account</a><a href="about.html">About Us</a><a href="contact.html">Contact Us</a></nav>
+    <nav class="drawer-explore" aria-label="Explore"><h3>Explore</h3>${businessLinks()}</nav>`, "drawer");
   $$(".search-trigger").forEach(button => button.onclick = showSearch);
 }
 function showSearch() {
@@ -215,12 +229,12 @@ function emailLink(label = "") {
 function footer() {
   $("#footer").innerHTML = `<div class="wrap footer-grid">
     <div>${logo()}<p>Luxury fashion for the whole family.</p></div>
-    <div><h3>Explore</h3>
+    <nav aria-label="Explore"><h3>Explore</h3>
       <a href="shop.html">Shop All</a><a href="shop.html?collection=New+Arrivals">New Arrivals</a>
       <a href="lookbook.html">Collections &amp; Lookbook</a><a href="about.html">About Us</a>
-      <a href="investors.html">Investors</a><a href="franchise.html">Franchise</a>
       <a href="account.html">My Account</a>
-    </div>
+      ${businessLinks()}
+    </nav>
     <div id="client-care"><h3>Client care</h3><a href="contact.html">Contact Us</a>
       <a href="contact.html?topic=appointment">Private Appointments</a><a href="size-guide.html">Size Guide</a>
       <a href="tracking.html">Track an Order</a><a href="faq.html">FAQ</a>
