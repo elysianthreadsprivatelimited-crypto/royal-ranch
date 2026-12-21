@@ -36,6 +36,14 @@ The server setting `ROYAL_BANK` contains a JSON object with `enabled`, `payee`, 
 
 Direct transfers work independently of Razorpay. Razorpay test mode disables direct transfers. To disable the manual option, set `enabled` to false and republish. Review this setting before marking the first product as available.
 
+### Bank transfer links
+
+Use the reusable link supplied privately in chat with buyers who have a confirmed invoice. The link displays the bank account and payment instructions. It cannot initiate or confirm a transfer. Send the customer their invoice separately. Anyone with the complete link can view the receiving account details. Keep it out of public listings.
+
+For an eligible bank transfer request, use **Open bank transfer link** or **Copy payment link** at checkout. That order’s link retrieves its original full total and reference. The customer can also open `/pay` and paste their transfer reference. The page never shows delivery information. Orders can be paid outside the site, so always check for previous payments before requesting a transfer.
+
+The reusable link uses a random 24-byte code in the URL fragment. Store only the SHA-256 digest of the 48-character lowercase hexadecimal code in the private `ROYAL_INVOICE_LINK_HASH` setting. To revoke the reusable link, remove the setting and republish. To replace it, set the digest of a fresh code, republish and send the new link privately. Both link types depend on the existing bank settings. Do not use either for samples.
+
 ## Handling Razorpay orders
 
 Only fulfil orders in **live** mode with a captured payment matching the Razorpay Dashboard. Find a buyer's order using the reference or the Razorpay order ID in the private `royal_orders` table in Sites. The receipt in Razorpay is RR followed by the reference without hyphens. Check the payment for later refunds or disputes before dispatch. A pending row, a WhatsApp message or a screenshot is insufficient.

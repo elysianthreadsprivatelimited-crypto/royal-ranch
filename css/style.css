@@ -244,6 +244,34 @@ details p { color:var(--muted); padding-bottom:1.25rem }
 #contacts p { margin-block:.65rem }
 #contacts small { padding-bottom:.5rem }
 
+/* Transfer links work without a bag, and the bank data is loaded privately. */
+.payment-page { max-width:980px }
+.transfer-lookup { margin:auto; max-width:35rem; padding:clamp(1.25rem,4vw,2.4rem); background:var(--paper) }
+.transfer-lookup h2,.transfer-steps h2 { font-size:clamp(1.9rem,3vw,2.55rem) }
+.transfer-status { text-align:center; padding:1rem; color:#734320 }
+#transfer-info { display:grid; grid-template-columns:minmax(0,1fr); gap:1.7rem }
+#transfer-info:focus { outline:none }
+#transfer-info .bank-details { border-top:3px solid var(--gold); padding:1.35rem; background:var(--paper) }
+#transfer-info .bank-details h3 { font-size:2rem }
+#transfer-info .bank-details dd { column-gap:.9rem }
+#transfer-info .bank-details dd strong { font-size:1.12rem; flex:1 1 10rem }
+#transfer-info .bank-details dd button { color:#68480e }
+.transfer-steps { gap:1.5rem; min-width:0 }
+.transfer-amount { color:var(--ivory); background:var(--black); padding:clamp(1.35rem,3.6vw,2rem) }
+.transfer-amount p:first-child { text-transform:uppercase; color:var(--gold); font-size:.875rem; letter-spacing:.14em }
+.transfer-amount h2 { margin:.6rem 0 .9rem }
+.transfer-steps ol { padding-left:1.3rem; margin:0 }
+.transfer-steps li + li { margin-top:.65rem }
+.transfer-help { color:var(--muted); font-size:.96rem }
+.transfer-links { display:flex; align-items:center; gap:.5rem 1.4rem; flex-wrap:wrap }
+.transfer-links .text-link { font-size:1rem }
+.transfer-links small:not(:empty) { width:100%; overflow-wrap:anywhere; user-select:all }
+.transfer-lookup-link { margin:.25rem 0 0; color:var(--bronze) }
+@media (min-width:760px) {
+  #transfer-info { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:clamp(1.8rem,4vw,3.8rem) }
+  #transfer-info .bank-details { padding:2rem }
+}
+
 /* Checkout uses stacked, full-width choices so the entire label is a tap target. */
 .payments { margin:0; min-inline-size:0 }
 .payments legend { font:500 clamp(1.95rem,2.5vw,2.75rem)/1.1 var(--title); letter-spacing:-.03em; padding:0 }

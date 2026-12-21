@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const {test} = require("node:test");
 const {DatabaseSync} = require("node:sqlite");
 const {readFileSync} = require("node:fs");
-const {createHmac} = require("node:crypto");
+const {createHmac,createHash,randomBytes} = require("node:crypto");
 const source = require("../tools/payment-server.cjs");
 const url = "https://royalranchluxury.shop";
 const env = {
@@ -182,6 +182,50 @@ async function main() {
     const withQR = await (await call("transfer",{...input,reference:crypto.randomUUID()},qrServer)).json();
     assert.equal(withQR.beneficiary.upi,"test@example");
     assert.equal(withQR.beneficiary.qr,qrServer.ROYAL_QR_PNG);
+  });
+  await test("Invoice links check the supplied key and never accept bank details or amounts from visitors",async()=>{
+    const settings = {enabled:true,name:"Example Bank",payee:"Test merchant",branch:"Test branch",
+      account:"000000012345",ifsc:"TEST0000001"};
+    const key = randomBytes(24).toString("hex");
+    const server = {DB:env.DB,ROYAL_BANK:JSON.stringify(settings),
+      ROYAL_INVOICE_LINK_HASH:createHash("sha256").update(key).digest("hex")};
+    const count = () => db.prepare("SELECT COUNT(*) AS n FROM royal_transfers").get().n;
+    const before = count();
+    const result = await call("link",{key,now:100,beneficiary:{account:"12345"}},server);
+    assert.equal(result.status,200);
+    assert.equal(result.headers.get("Cache-Control"),"no-store");
+    const details = await result.json();
+    assert.deepEqual(Object.keys(details).sort(),["beneficiary","kind"]);
+    assert.equal(details.kind,"invoice");
+    assert.equal(details.beneficiary.account,settings.account);
+    assert.equal(count(),before);
+    for(const badKey of [null, "", "invalid", "0".repeat(48),key+"0",crypto.randomUUID()]) {
+      const invalid = await call("link",{key:badKey},server);
+      assert.equal(invalid.status,404);
+      assert.ok(!(await invalid.text()).includes(settings.account));
+    }
+    assert.equal((await call("link",{key},server,{Origin:"https://example.org"})).status,403);
+    assert.equal((await call("link",{key},{...server,RAZORPAY_MODE:"test"})).status,404);
+    assert.equal((await call("link",{key},{...server,ROYAL_INVOICE_LINK_HASH:""})).status,404);
+    assert.equal((await call("link",{key},{...server,ROYAL_BANK:""})).status,404);
+  });
+  await test("Order links show the stored total without any customer information",async()=>{
+    const settings = {enabled:true,name:"Example Bank",payee:"Test merchant",branch:"Test branch",
+      account:"000000012345",ifsc:"TEST0000001"};
+    const server = {DB:env.DB,ROYAL_BANK:JSON.stringify(settings)};
+    const reference = crypto.randomUUID();
+    const request = {...body,customer:"Private Customer",method:"transfer",mode:"transfer",expectedTotal:50001,reference};
+    assert.equal((await call("transfer",request,server)).status,200);
+    const result = await call("link",{key:reference,now:1,amount:1,expectedTotal:1},server);
+    assert.equal(result.status,200);
+    const details=await result.json();
+    assert.deepEqual(Object.keys(details).sort(),["beneficiary","kind","now","reference"]);
+    assert.equal(details.kind,"order");
+    assert.equal(details.now,5000100);
+    assert.equal(details.reference,reference);
+    assert.deepEqual(Object.keys(details.beneficiary).sort(),["account","branch","ifsc","name","payee"]);
+    for(const privateData of [request.address,request.phone,request.customer]) assert.ok(!JSON.stringify(details).includes(privateData));
+    assert.equal((await call("link",{key:body.reference},server)).status,404);
   });
   db.close();
 }

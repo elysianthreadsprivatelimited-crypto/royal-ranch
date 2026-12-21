@@ -22,6 +22,7 @@ Open the files in a text editor. Save your changes and refresh the browser.
 | [js/products.js](js/products.js) | Product names, prices, photos, sizes and colours. Give each product a unique ID and enter prices in whole rupees. |
 | [js/main.js](js/main.js) | Business contact details, WhatsApp enquiries and shared navigation |
 | [js/payments.js](js/payments.js) | Discount codes, COD threshold, advance and balance calculations |
+| [pay.html](pay.html) | Bank transfer instructions for confirmed invoice links and eligible bank order references |
 | [css/style.css](css/style.css) | Colours, fonts, spacing and mobile layouts |
 | [images/](images/) | Store photography and product images |
 | [fonts/](fonts/) | Local Google Fonts and their licences |

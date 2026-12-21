@@ -643,6 +643,91 @@ function loadRazorpay() {
     document.head.append(script);
   });
 }
+// The part after # stays out of HTTP addresses, social previews and referrers.
+// The server reads it in a same-origin POST and looks up the bank details.
+function transferLink(reference) {
+  return "https://royalranchluxury.shop/pay#" + encodeURIComponent(reference);
+}
+function transferEmail(reference) {
+  const subject = encodeURIComponent("Royal Ranch transfer" + (reference ? " " + reference : ""));
+  const text = encodeURIComponent("Order or invoice reference " + (reference || "") + "\nBank transaction reference (UTR) ");
+  return `mailto:${escapeHTML(STORE.email)}?subject=${subject}&amp;body=${text}`;
+}
+function transferPage() {
+  const lookup = $("#transfer-lookup"), form = $("#transfer-open");
+  const status = $("#transfer-status"), info = $("#transfer-info");
+  let requestNumber = 0;
+  function readKey(value) {
+    const key = value.trim();
+    if (/^[a-f0-9]{48}$/.test(key) || /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(key)) return key;
+    return "";
+  }
+  async function show(value) {
+    const request = ++requestNumber;
+    const key = readKey(value);
+    info.hidden = true;
+    info.replaceChildren();
+    lookup.hidden = Boolean(key);
+    status.hidden = !value;
+    status.textContent = "";
+    if (!value) return;
+    if (!key || location.protocol !== "https:") {
+      lookup.hidden = false;
+      status.textContent = directFile ? "Open your payment link on the live Royal Ranch website." :
+        "Please paste the full Royal Ranch link or the reference from your bank transfer request.";
+      return;
+    }
+    status.textContent = "Loading payment details…";
+    try {
+      const result = await paymentAPI("link", {key});
+      if (request !== requestNumber) return;
+      const order = result.kind === "order";
+      if (!result.beneficiary?.account || (order ? result.reference !== key ||
+          !Number.isSafeInteger(result.now) || result.now <= 0 : result.kind !== "invoice")) throw Error();
+      const reference = order ? result.reference : "";
+      const heading = order ? "Order total" : "Confirmed invoice";
+      const title = order ? paiseText(result.now) : "Pay your invoice amount";
+      const instructions = order ?
+        `Order reference <strong>${escapeHTML(reference)}</strong>. Check the total against your order before paying.` :
+        "Use the amount on the invoice confirmed by Royal Ranch. If you don’t have a confirmed invoice, contact us before sending money.";
+      info.innerHTML = `<div class="transfer-beneficiary">${bankPanel(result.beneficiary)}</div>
+        <div class="transfer-steps stack">
+          <div class="transfer-amount"><p>${heading}</p><h2>${title}</h2><p>${instructions}</p></div>
+          <section class="stack">
+            <h2>How to pay</h2>
+            <ol>
+              <li>Open your banking app and choose a transfer using an account number and IFSC.</li>
+              <li>Copy the details on this page. Verify the account holder and amount before sending.</li>
+              <li>Send us your invoice or order reference and the bank transaction number (UTR) by email. We’ll confirm the credit with the bank.</li>
+            </ol>
+            <a class="btn" href="${transferEmail(reference)}">Email transaction reference</a>
+            <p class="transfer-help">Already paid? Call ${phoneLink()} before trying again. Never share a PIN or OTP. Sample items require no payment.</p>
+          </section>
+        </div>`;
+      enableBankCopy(info);
+      status.hidden = true;
+      info.hidden = false;
+      form.reset();
+      if (document.activeElement !== document.body) info.focus({preventScroll:true});
+    } catch {
+      if (request !== requestNumber) return;
+      lookup.hidden = false;
+      status.textContent = "We couldn’t open those payment details. Check the link or contact customer care before paying.";
+    }
+  }
+  form.onsubmit = event => {
+    event.preventDefault();
+    let key = $("#payment-reference").value.trim();
+    if (/^https:\/\/(www\.)?royalranchluxury\.shop\/pay(?:\.html)?#/i.test(key)) key = key.slice(key.indexOf("#")+1);
+    if (readKey(key) && !directFile) history.replaceState(null,"","#" + key);
+    show(key);
+  };
+  const openLink = () => show(location.hash.slice(1));
+  window.addEventListener("hashchange",openLink);
+  window.addEventListener("pageshow", event => { if (event.persisted) openLink(); });
+  openLink();
+}
+
 // Full bank details arrive only after the server accepts an eligible request.
 function bankPanel(bank) {
   const row = (label,value,copy = false) => `<div><dt>${label}</dt>
@@ -650,10 +735,10 @@ function bankPanel(bank) {
       `<button class="text-link" type="button" aria-label="Copy ${label}" data-copy>Copy</button>` : ""}</dd></div>`;
   const scan = bank.qr && /^iVBORw0KGgo[A-Za-z0-9+/=]+$/.test(bank.qr) && bank.upi;
   return `<section class="bank-details">
-    <h3>${scan ? "UPI or bank transfer" : "Bank transfer"}</h3>
+    <h3>${scan ? "UPI or bank transfer" : "Beneficiary details"}</h3>
     ${scan ? `<img class="bank-qr" alt="UPI payment QR issued by ${escapeHTML(bank.name)} for ${escapeHTML(bank.payee)}" src="data:image/png;base64,${bank.qr}">
       <p>Scan in your UPI app or use the bank account below. Pay only once.</p>` : ""}
-    <dl>${row("Account holder",bank.payee)}${scan ? row("UPI ID",bank.upi,true) : ""}
+    <dl>${row("Account holder",bank.payee,true)}${scan ? row("UPI ID",bank.upi,true) : ""}
       ${row("Bank",bank.name)}${row("Branch",bank.branch)}
       ${row("Account number",bank.account,true)}${row("IFSC",bank.ifsc,true)}</dl>
     <small role="status" id="copy-note"></small>
@@ -819,19 +904,32 @@ function checkout() {
       if (order.reference !== details.reference || order.status !== "pending" ||
           order.now !== plan.now || order.delivery !== 0 || !order.beneficiary?.account) throw Error();
       const reference = escapeHTML(order.reference);
-      const subject = encodeURIComponent("Royal Ranch transfer " + order.reference);
-      const message = encodeURIComponent("Order " + order.reference + "\nBank transaction reference (UTR) ");
+      const link = transferLink(order.reference);
       const html = `<p class="eyebrow">Awaiting bank confirmation</p>
         <h2>Amount due · ${paiseText(order.now)}</h2>
         <p>Save your order reference <strong>${reference}</strong>.</p>
+        <div class="transfer-links">
+          <a class="text-link" href="${link}" target="_blank" rel="noopener noreferrer">Open bank transfer link</a>
+          <button type="button" class="text-link" id="copy-transfer">Copy payment link</button>
+          <small id="transfer-feedback" role="status"></small>
+        </div>
         ${bankPanel(order.beneficiary)}
         <p>After paying, send the order reference and bank transaction number (UTR) to customer care. We’ll confirm your order after checking the bank credit.</p>
-        <a class="btn" href="mailto:${escapeHTML(STORE.email)}?subject=${subject}&amp;body=${message}">Email transaction reference</a>
+        <a class="btn" href="${transferEmail(order.reference)}">Email transaction reference</a>
         <p>Already paid? Call ${phoneLink()} before trying again. Never share your PIN or OTP.</p>`;
       form.className = "stack bank-result";
       form.innerHTML = html;
       form.onsubmit = event => event.preventDefault();
       enableBankCopy(form);
+      $("#copy-transfer",form).onclick = async () => {
+        const feedback = $("#transfer-feedback",form);
+        try {
+          await navigator.clipboard.writeText(link);
+          feedback.textContent = "Payment link copied. Share only with the person paying this order.";
+        } catch {
+          feedback.textContent = link;
+        }
+      };
       form.tabIndex = -1;
       form.focus();
       form.scrollIntoView({block:"start"});
@@ -973,6 +1071,7 @@ if (page === "index") home();
 if (page === "shop") shop();
 if (page === "product") productPage();
 if (page === "checkout") checkout();
+if (page === "pay") transferPage();
 if (page === "contact") contact();
 if (page === "tracking") tracking();
 if (page === "size-guide") $("#sizes").innerHTML = sizeGuide();

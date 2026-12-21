@@ -148,6 +148,25 @@ async function webhook(env,request,raw) {
   return json({received:true});
 }
 
+// Only the digest of the boutique's shareable invoice link is stored on the server.
+// An order link uses the random reference issued for a verified bank request.
+// Neither route returns the customer's name, address, phone, items or gift notes.
+async function paymentLink(env, data) {
+  const beneficiary = transferSettings(env);
+  const key = data.key;
+  if (!beneficiary || typeof key !== "string") return reject(404);
+  if (/^[0-9a-f]{48}$/.test(key) && env.ROYAL_INVOICE_LINK_HASH) {
+    const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256",encode(key)));
+    const digest = Array.from(bytes, b => b.toString(16).padStart(2,"0")).join("");
+    if (digest === env.ROYAL_INVOICE_LINK_HASH) return json({kind:"invoice",beneficiary});
+  }
+  if (!referenceOK(key)) return reject(404);
+  const row = await env.DB.prepare("SELECT reference,total_paise FROM royal_transfers WHERE reference=?")
+    .bind(key).first();
+  if (!row || !Number.isSafeInteger(row.total_paise) || row.total_paise <= 0) return reject(404);
+  return json({kind:"order",reference:row.reference,now:row.total_paise,beneficiary});
+}
+
 async function payments(request,env,url) {
   const route = url.pathname.slice(apiPath.length);
   const mode = activeMode(env);
@@ -156,7 +175,7 @@ async function payments(request,env,url) {
     const transfer = Boolean(bank && products.some(item => item.verified === true && item.availability === "InStock"));
     return json({mode, transfer, qr: Boolean(transfer && bank.qr)});
   }
-  if (request.method !== "POST" || !["order","transfer","verify","webhook"].includes(route)) return reject(404);
+  if (request.method !== "POST" || !["order","transfer","verify","webhook","link"].includes(route)) return reject(404);
   if (route !== "webhook" && (request.headers.get("Origin") !== url.origin ||
       request.headers.get("Content-Type")?.split(";")[0] !== "application/json")) return reject(403);
   if (route === "transfer" && !transferSettings(env)) return reject(503);
@@ -169,6 +188,7 @@ async function payments(request,env,url) {
   let data;
   try { data = JSON.parse(new TextDecoder().decode(raw)); } catch { return reject(); }
   if (!data || typeof data !== "object") return reject();
+  if (route === "link") return paymentLink(env,data);
   if (route === "transfer") return createOrder(env,data,"transfer",true);
   return route === "order" ? createOrder(env,data,mode) : verifyCheckout(env,data);
 }
