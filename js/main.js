@@ -643,6 +643,36 @@ function loadRazorpay() {
     document.head.append(script);
   });
 }
+// Full bank details arrive only after the server accepts an eligible request.
+function bankPanel(bank) {
+  const row = (label,value,copy = false) => `<div><dt>${label}</dt>
+    <dd><strong>${escapeHTML(value)}</strong>${copy ?
+      `<button class="text-link" type="button" aria-label="Copy ${label}" data-copy>Copy</button>` : ""}</dd></div>`;
+  const scan = bank.qr && /^iVBORw0KGgo[A-Za-z0-9+/=]+$/.test(bank.qr) && bank.upi;
+  return `<section class="bank-details">
+    <h3>${scan ? "UPI or bank transfer" : "Bank transfer"}</h3>
+    ${scan ? `<img class="bank-qr" alt="UPI payment QR issued by ${escapeHTML(bank.name)} for ${escapeHTML(bank.payee)}" src="data:image/png;base64,${bank.qr}">
+      <p>Scan in your UPI app or use the bank account below. Pay only once.</p>` : ""}
+    <dl>${row("Account holder",bank.payee)}${scan ? row("UPI ID",bank.upi,true) : ""}
+      ${row("Bank",bank.name)}${row("Branch",bank.branch)}
+      ${row("Account number",bank.account,true)}${row("IFSC",bank.ifsc,true)}</dl>
+    <small role="status" id="copy-note"></small>
+    <p>Check the recipient name and amount in your banking app before paying. If anything differs, stop and call customer care.</p>
+  </section>`;
+}
+function enableBankCopy(root) {
+  for (const button of $$("[data-copy]",root)) button.onclick = async () => {
+    const value = button.previousElementSibling;
+    const note = $("#copy-note",root);
+    try {
+      await navigator.clipboard.writeText(value.textContent);
+      note.textContent = button.getAttribute("aria-label").slice(5) + " copied.";
+    } catch {
+      note.textContent = "Select the number or code and use your device’s Copy option.";
+    }
+  };
+}
+
 function checkout() {
   const view = $("#checkout-view");
   if (!cart.length) {
@@ -657,13 +687,15 @@ function checkout() {
   const notice = $("#payment-notice"), status = $("#payment-status");
   const pay = $("#pay"), ask = $("#ask-order");
   const available = canOrder(cart, products);
+  const transfer = $("#transfer");
+  transfer.disabled = true;
   let mode = "off";
   let busy = false;
   let attempt;
   if (!STORE.whatsapp) $("#wa-note").textContent =
     "WhatsApp will ask you to choose a contact. Check the recipient before sending. Use sample details when testing.";
   if (gift) {
-    $(".upi", form).insertAdjacentHTML("beforebegin",
+    $("#order-privacy", form).insertAdjacentHTML("beforebegin",
       '<label>Gift message (optional)<textarea name="giftMessage" rows="2" maxlength="180" placeholder="Write the message for the gift card"></textarea></label>');
     form.elements.giftMessage.value = giftNote;
     form.elements.giftMessage.oninput = event => {
@@ -680,6 +712,7 @@ function checkout() {
   }
   function updateChoice() {
     const split = method.value === "cod" && !cod.disabled;
+    const bank = method.value === "transfer" && !transfer.disabled;
     const plan = paymentPlan(total, split ? "cod" : "online");
     $("#advance-terms").hidden = !split;
     consent.checked = false;
@@ -692,21 +725,33 @@ function checkout() {
        <div class="row"><span>80% cash on delivery</span><strong>${paiseText(plan.delivery)}</strong></div>` :
       `<div class="row"><span>Full payment online</span><strong>${paiseText(plan.now)}</strong></div>`;
     pay.textContent = (mode === "test" ? "Test payment · " : split ? "Pay advance · " : "Pay in full · ") + paiseText(plan.now);
-    pay.hidden = mode === "off";
+    if (bank) pay.textContent = "View payment details · " + paiseText(plan.now);
+    pay.hidden = !bank && mode === "off";
     ask.classList.toggle("outline", !pay.hidden);
   }
   for (const option of method) option.onchange = updateChoice;
   form.addEventListener("input", () => { $(".draft",form)?.remove(); });
   updateChoice();
-  $(".upi",form).hidden = available;
+  if (available) $("#bank-info").textContent = "Direct bank transfer is currently unavailable.";
   notice.textContent = available ? "Online payment is unavailable. Ask the boutique for assistance." :
     "Preview only. Your bag contains a sample or an unavailable item. You can compare amounts without paying.";
   if (available && !directFile && location.protocol === "https:") {
     paymentAPI("config").then(config => {
-      if (!["live","test"].includes(config.mode)) return;
-      mode = config.mode;
-      notice.textContent = mode === "test" ? "Razorpay test mode. Use test details only. No money will be collected." :
-        "Razorpay processes your online payment securely.";
+      if (["live","test"].includes(config.mode)) mode = config.mode;
+      if (config.transfer === true && mode !== "test") {
+        transfer.disabled = false;
+        $("#bank-title").textContent = config.qr ? "UPI QR or bank transfer" : "Bank transfer";
+        $("#bank-info").textContent = "Pay in full to IndusInd Bank. Enter your delivery details to create a pending request and see the payment details. We verify transfers manually.";
+        if (mode === "off") {
+          method.value = "transfer";
+          $("#online").disabled = true;
+          cod.disabled = true;
+          $("#cod-hint").textContent = "Cash on delivery requires an online advance through Razorpay, which is currently unavailable.";
+          notice.textContent = "Only direct transfers are available for this order.";
+        }
+      }
+      if (mode === "test") notice.textContent = "Razorpay test mode. Use test details only. No money will be collected.";
+      if (mode === "live") notice.textContent = "";
       updateChoice();
     }).catch(() => { /* A static host can still offer WhatsApp enquiries. */ });
   }
@@ -753,21 +798,56 @@ function checkout() {
       status.append(document.createElement("br"),retry);
     }
   }
+  function orderDetails(data) {
+    const details = {
+      cart, promo, method:data.method, consent:data.consent === "on",
+      customer:data.customer.trim(), phone:data.phone.trim(), address:data.address.trim(),
+      gift, note:gift ? data.giftMessage.trim() : "", expectedTotal:total,
+      mode:data.method === "transfer" ? "transfer" : mode
+    };
+    // Reuse a reference if a request is retried without any changes.
+    const snapshot = JSON.stringify(details);
+    if (attempt?.snapshot !== snapshot) attempt = {snapshot, reference:crypto.randomUUID()};
+    return {...details, reference:attempt.reference};
+  }
+  async function startTransfer(data, plan) {
+    lock(true);
+    inform("Checking your order…");
+    try {
+      const details = orderDetails(data);
+      const order = await paymentAPI("transfer", details);
+      if (order.reference !== details.reference || order.status !== "pending" ||
+          order.now !== plan.now || order.delivery !== 0 || !order.beneficiary?.account) throw Error();
+      const reference = escapeHTML(order.reference);
+      const subject = encodeURIComponent("Royal Ranch transfer " + order.reference);
+      const message = encodeURIComponent("Order " + order.reference + "\nBank transaction reference (UTR) ");
+      const html = `<p class="eyebrow">Awaiting bank confirmation</p>
+        <h2>Amount due · ${paiseText(order.now)}</h2>
+        <p>Save your order reference <strong>${reference}</strong>.</p>
+        ${bankPanel(order.beneficiary)}
+        <p>After paying, send the order reference and bank transaction number (UTR) to customer care. We’ll confirm your order after checking the bank credit.</p>
+        <a class="btn" href="mailto:${escapeHTML(STORE.email)}?subject=${subject}&amp;body=${message}">Email transaction reference</a>
+        <p>Already paid? Call ${phoneLink()} before trying again. Never share your PIN or OTP.</p>`;
+      form.className = "stack bank-result";
+      form.innerHTML = html;
+      form.onsubmit = event => event.preventDefault();
+      enableBankCopy(form);
+      form.tabIndex = -1;
+      form.focus();
+      form.scrollIntoView({block:"start"});
+    } catch {
+      lock(false);
+      inform("We couldn’t load the bank details. Please contact the boutique before sending any money.");
+    }
+  }
   async function startPayment(data, plan) {
     lock(true);
     inform("Preparing secure checkout…");
     let checking = false;
     try {
       await loadRazorpay();
-      const details = {
-        cart, promo, method: data.method, consent: data.consent === "on",
-        customer: data.customer.trim(), phone: data.phone.trim(), address: data.address.trim(),
-        gift, note: gift ? data.giftMessage.trim() : "", expectedTotal: total, mode
-      };
-      // Reuse the same order if the dialog is closed and reopened without changes.
-      const snapshot = JSON.stringify(details);
-      if (attempt?.snapshot !== snapshot) attempt = {snapshot, reference: crypto.randomUUID()};
-      const order = await paymentAPI("order", {...details, reference: attempt.reference});
+      const details = orderDetails(data);
+      const order = await paymentAPI("order", details);
       if (order.now !== plan.now || order.delivery !== plan.delivery || order.reference !== attempt.reference ||
           order.mode !== mode || !order.orderId || !order.keyId) throw Error();
       const options = {
@@ -807,7 +887,11 @@ function checkout() {
     }
     const plan = paymentPlan(total, data.method);
     if (!plan || (data.method === "cod" && !consent.checked)) return inform("Please review your payment choice.");
-    if (e.submitter === pay && available && mode !== "off") return startPayment(data, plan);
+    if (data.method === "transfer" && (!available || transfer.disabled)) return inform("Bank transfer is unavailable for this bag.");
+    if (e.submitter === pay && available) {
+      if (data.method === "transfer") return startTransfer(data,plan);
+      if (mode !== "off") return startPayment(data,plan);
+    }
     const lines = cart.map((line,i) => {
       const p = productById(line.id);
       return `${i+1}. ${p.name} (RR-${p.id}) · ${lineInfo(line)} · ${line.qty} × ${money(p.price)} = ${money(line.qty*p.price)}`;
@@ -817,6 +901,7 @@ function checkout() {
       "Subtotal " + money(subtotal),
       discount ? "Discount " + promo + " −" + money(discount) : null,
       "Total " + money(total),
+      data.method === "transfer" ? "Preference: full direct transfer " + paiseText(plan.now) :
       plan.delivery ? "Preference: 20% non-refundable advance online " + paiseText(plan.now) +
         " and 80% cash on delivery " + paiseText(plan.delivery) : "Preference: full online payment " + paiseText(plan.now),
       "No payment made through this request.",

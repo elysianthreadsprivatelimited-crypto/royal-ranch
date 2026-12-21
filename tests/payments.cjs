@@ -12,6 +12,7 @@ const env = {
 };
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync(require.resolve("../payments/0000_orders.sql"), "utf8"));
+db.exec(readFileSync(require.resolve("../payments/0001_transfers.sql"), "utf8"));
 env.DB = {prepare(sql) {
   const statement = db.prepare(sql);
   return {bind(...args) {
@@ -135,6 +136,52 @@ async function main() {
     const promo=await (await call("order",{...data,reference:crypto.randomUUID(),promo:"ROYAL10",expectedTotal:45001})).json();
     assert.equal(promo.now,900020);
     assert.equal(promo.delivery,3600080);
+  });
+  await test("Transfer details stay private and samples, test mode and COD cannot request them",async()=>{
+    const settings = {enabled:true,name:"Example Bank",payee:"Test merchant",branch:"Test branch",
+      account:"000000012345",ifsc:"TEST0000001"};
+    const server = {DB:env.DB, ROYAL_BANK:JSON.stringify(settings)};
+    const input = {...body,method:"transfer",mode:"transfer",expectedTotal:50001,reference:crypto.randomUUID()};
+    const config = await (await call("config",null,server)).json();
+    assert.deepEqual(config,{mode:"off",transfer:true,qr:false});
+    assert.equal((await call("transfer",input,{...server,RAZORPAY_MODE:"test"})).status,503);
+    assert.equal((await call("transfer",input,{...server,ROYAL_BANK:""})).status,503);
+    assert.equal((await call("transfer",input,server,{Origin:"https://example.org"})).status,403);
+    assert.equal((await call("order",{...input,mode:"test"},env)).status,400);
+    for (const changes of [{method:"cod"},{method:"online"},{expectedTotal:1},{cart:[line,{...line,id:2}]},
+      {cart:[{...line,id:2}],expectedTotal:1000},{promo:"MADEUP"},{mode:"test"}]) {
+      const response=await call("transfer",{...input,...changes},server);
+      assert.equal(response.status,400);
+      assert.ok(!(await response.text()).includes(settings.account));
+    }
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM royal_transfers").get().n,0);
+  });
+  await test("Verified bank requests are pending, full amount, private, and idempotent",async()=>{
+    const settings = {enabled:true,name:"Example Bank",payee:"Test merchant",branch:"Test branch",
+      account:"000000012345",ifsc:"TEST0000001"};
+    const server = {DB:env.DB, ROYAL_BANK:JSON.stringify(settings)};
+    const input = {...body,method:"transfer",mode:"transfer",expectedTotal:50001,reference:crypto.randomUUID()};
+    const before = creations;
+    const result = await call("transfer",input,server);
+    assert.equal(result.status,200);
+    assert.equal(result.headers.get("Cache-Control"),"no-store");
+    const output = await result.json();
+    assert.equal(output.status,"pending");
+    assert.equal(output.now,5000100);
+    assert.equal(output.delivery,0);
+    assert.equal(output.beneficiary.account,settings.account);
+    assert.equal(output.beneficiary.qr,undefined);
+    assert.equal(output.beneficiary.upi,undefined);
+    assert.equal(output.captured,undefined);
+    assert.deepEqual(await (await call("transfer",input,server)).json(),output);
+    assert.equal((await call("transfer",{...input,customer:"Different"},server)).status,409);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM royal_transfers").get().n,1);
+    assert.equal(creations,before);
+    const qrServer = {...server, ROYAL_BANK:JSON.stringify({...settings,upi:"test@example"}),
+      ROYAL_QR_PNG:"iVBORw0KGgoExample"};
+    const withQR = await (await call("transfer",{...input,reference:crypto.randomUUID()},qrServer)).json();
+    assert.equal(withQR.beneficiary.upi,"test@example");
+    assert.equal(withQR.beneficiary.qr,qrServer.ROYAL_QR_PNG);
   });
   db.close();
 }

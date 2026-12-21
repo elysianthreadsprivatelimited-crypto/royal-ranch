@@ -32,7 +32,7 @@ All 102 products are samples. The bag previews Razorpay and cash-on-delivery amo
 
 For verified, in-stock items, the hosted site supports full online payment through Razorpay. At ₹50,000 or less after discounts, the buyer can also accept a non-refundable 20% advance and pay the remaining 80% in cash on delivery. Above ₹50,000 only full payment is available. Amounts use integer paise.
 
-Read the [Razorpay activation guide](PAYMENTS.md) before taking any payments. Payment collection stays off until the server is configured. Keep private keys and customer records out of the project.
+For eligible full payments, the hosted checkout also supports direct bank transfer. Staff must verify the credit with the bank. See the [payment setup guide](PAYMENTS.md) before taking any payments. Payment collection stays off until the server is configured. Keep private keys and customer records out of the project.
 
 In `STORE` at the top of [js/main.js](js/main.js), set `whatsapp` to the business number with country code, digits only. Until then, WhatsApp opens the contact picker. The customer care phone number remains separate. Appointments and tracking requests use WhatsApp.
 

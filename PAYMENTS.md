@@ -1,6 +1,6 @@
 # Royal Ranch payment setup
 
-The online store has two choices for verified, in-stock merchandise. All 102 current sample products are for preview only. A single sample in the bag prevents any payment.
+The store supports full online payment and eligible cash on delivery. Direct transfer is an additional way to pay in full for verified, in-stock merchandise. All 102 current sample products are for preview only. A single sample in the bag prevents any payment.
 
 | Total after discounts | Full online payment | Cash on delivery |
 | --- | --- | --- |
@@ -26,7 +26,17 @@ The buyer must agree to the non-refundable 20% advance before continuing with ca
 6. On the test copy, complete a full payment and a COD advance. Also try cancelling, a failed payment, discounts, the ₹50,000 boundary and a lost browser connection. Confirm amounts and captured status in Razorpay and in the private orders table. Test mode does not collect money.
 7. When ready, publish verified in-stock products, configure the live webhook, replace the test credentials with the corresponding live credentials and switch the mode to `live`. Verify a controlled order and the courier amount before wider launch. Switch the mode to `off` to stop new online payments. Keep the webhook active for outstanding payments.
 
-## Handling orders
+## Direct bank transfers
+
+The hosted checkout offers this option only for a fully verified, in-stock bag with private bank settings. Sample products cannot request payment details. The buyer enters delivery information, then sees the beneficiary, account number, IFSC, full total and order reference. The QR appears only if the bank’s original reusable image has been checked and configured.
+
+A request creates an entry in the private `royal_transfers` table. Its amount is in paise. Staff must match the buyer’s order reference and transaction number (UTR) with the actual settled bank credit before confirming or dispatching the order. Keep a separate reconciliation record. Opening the bank details or emailing a reference never marks a payment as received.
+
+The server setting `ROYAL_BANK` contains a JSON object with `enabled`, `payee`, `name`, `branch`, `account` and `ifsc`. Keep the account number as text. When the original QR is approved, add its verified `upi` value and save its PNG as base64 in `ROYAL_QR_PNG`. Store both as private settings. Never commit a cheque image, merchant account number or payment code.
+
+Direct transfers work independently of Razorpay. Razorpay test mode disables direct transfers. To disable the manual option, set `enabled` to false and republish. Review this setting before marking the first product as available.
+
+## Handling Razorpay orders
 
 Only fulfil orders in **live** mode with a captured payment matching the Razorpay Dashboard. Find a buyer's order using the reference or the Razorpay order ID in the private `royal_orders` table in Sites. The receipt in Razorpay is RR followed by the reference without hyphens. Check the payment for later refunds or disputes before dispatch. A pending row, a WhatsApp message or a screenshot is insufficient.
 
@@ -36,6 +46,6 @@ The order details include delivery information, product options, gift requests a
 
 - The HTML, CSS and browser scripts work as local files. Static copies have preview and WhatsApp only. The hosted integration also needs a same-origin HTTPS Cloudflare Worker, an assets binding and a private D1 database bound as `DB`. Only the server reads credentials.
 - Run `node --test tests/payments.cjs` with Node 24 for offline fixtures. No packages or credentials are needed.
-- For a hosted update, copy public storefront files into `dist/client/`. Run `node tools/payment-server.cjs > dist/server/index.js` from the source folder after creating the output directory. This combines the catalogue, shared rules and Worker using plain JavaScript. Copy the initial migration `payments/0000_orders.sql` and its `payments/meta/` journal into `dist/drizzle/`. Keep the original Site ID and database binding. Never reapply an installed migration or copy private configuration into the client directory.
+- For a hosted update, copy public storefront files into `dist/client/`. Run `node tools/payment-server.cjs > dist/server/index.js` from the source folder after creating the output directory. This combines the catalogue, shared rules and Worker using plain JavaScript. Copy the numbered SQL files and `payments/meta/` journal into `dist/drizzle/`. Keep the original Site ID and database binding. Never reapply an installed migration or copy private configuration into the client directory.
 - For each approved order the server recalculates the total, creates an INR order and verifies the signature and captured payment. A signed webhook also reconciles payments if the buyer closes the tab. Check pending payments in the Dashboard before asking anyone to retry.
 - See [Razorpay Standard Checkout](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/), [payment lookup](https://razorpay.com/docs/api/payments/fetch-with-id/) and [webhook verification](https://razorpay.com/docs/webhooks/validate-test/).

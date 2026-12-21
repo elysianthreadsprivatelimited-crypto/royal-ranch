@@ -46,9 +46,14 @@
             <legend>Payment method</legend>
             <p class="payment-notice" id="payment-notice" role="status"></p>
             <label class="pay-option">
-              <input type="radio" name="method" value="online" checked required>
+              <input type="radio" name="method" value="online" id="online" checked required>
               <span><strong>Pay in full online</strong>
               <small>UPI, debit or credit card, or net banking through Razorpay.</small></span>
+            </label>
+            <label class="pay-option">
+              <input type="radio" name="method" value="transfer" id="transfer" disabled>
+              <span><strong id="bank-title">Bank transfer</strong>
+              <small id="bank-info">IndusInd Bank · Dhanbad. Account details are available for eligible orders only. Sample items cannot be paid for.</small></span>
             </label>
             <label class="pay-option">
               <input type="radio" name="method" value="cod" id="cod">
@@ -66,13 +71,7 @@
           <label>Full name<input name="customer" autocomplete="name" required pattern=".*\S.*" maxlength="90"></label>
           <label>Phone number<input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+91 98765 43210" required maxlength="20"></label>
           <label>Delivery address<textarea name="address" rows="4" autocomplete="street-address" required maxlength="480" placeholder="House, street, city, state and PIN code"></textarea></label>
-          <details class="upi" hidden>
-            <summary>UPI preview</summary>
-            <div id="upi-details"><div class="qr-placeholder"><span data-icon="qr"></span><small>QR placeholder</small></div>
-              <div>UPI ID · Preview only<small>For real orders, choose UPI inside Razorpay. Never send money for samples.</small></div>
-            </div>
-          </details>
-          <small>We use your details to process your request. <a href="privacy.html">Privacy policy</a></small>
+          <small id="order-privacy">We use your details to process your request. <a href="privacy.html">Privacy policy</a></small>
           <p id="payment-status" role="status" tabindex="-1" hidden></p>
           <button class="btn" type="submit" id="pay" hidden>Continue to Razorpay</button>
           <button class="btn outline" type="submit" id="ask-order"><span data-icon="whatsapp"></span> Ask on WhatsApp</button>

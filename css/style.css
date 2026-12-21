@@ -223,14 +223,20 @@ details p { color:var(--muted); padding-bottom:1.25rem }
 .summary-line { display:grid; align-items:center; grid-template-columns:48px minmax(0,1fr) auto; gap:.75rem; margin:1rem 0; font-size:.93rem }
 .summary-line img { aspect-ratio:4/5 }
 #checkout-view aside { grid-row:1 }
-.upi { padding:1rem; border:1px solid var(--line); color:var(--muted) }
-.upi h3 { color:var(--black) }
-.upi p { font-size:.9rem }
-#upi-details { margin:1.25rem 0; display:flex; gap:1.2rem; align-items:center; overflow-wrap:anywhere }
-#upi-details img { width:130px; max-width:48%; object-fit:contain }
-.qr-placeholder { display:grid; background:var(--paper); border:1px dashed #b6a98d; min-width:96px; height:96px; text-align:center; padding:.6rem; place-items:center }
-.qr-placeholder .icon { width:40px; height:40px; stroke-width:1 }
-.qr-placeholder small { font-size:.78rem }
+/* The original bank QR is only returned for an eligible order. */
+.bank-result { overflow-wrap:anywhere; scroll-margin-top:100px }
+.bank-result .eyebrow { margin-bottom:-1rem }
+.bank-result strong,.bank-details strong { font-variant-numeric:tabular-nums; user-select:all }
+.bank-details { border-block:1px solid var(--line); padding-block:1.25rem }
+.bank-details h3 { font-size:1.9rem }
+.bank-details dl { margin:.8rem 0 1rem }
+.bank-details dl > div { border-bottom:1px solid var(--line); padding:.65rem 0 }
+.bank-details dt { color:var(--muted); font-size:.92rem }
+.bank-details dd { margin:0; display:flex; align-items:center; justify-content:space-between; gap:.5rem; flex-wrap:wrap }
+.bank-details dd strong { font-size:1.06rem; letter-spacing:.015em; overflow-wrap:anywhere }
+.bank-details [data-copy] { color:var(--bronze); min-width:48px; justify-content:center }
+.bank-details .bank-qr { width:min(100%,264px); aspect-ratio:1; object-fit:contain; background:white; margin:1.2rem auto; image-rendering:pixelated }
+#copy-note:not(:empty) { color:var(--bronze); margin-bottom:1rem }
 #promo-error,.warning { color:#88421f }
 .draft { width:100%; margin-top:1rem; font-size:1rem; padding:1rem }
 .draft pre { font:inherit; white-space:pre-wrap; overflow-wrap:anywhere; margin:0 0 1rem }

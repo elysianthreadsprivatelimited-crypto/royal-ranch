@@ -38,9 +38,44 @@ function orderResponse(env, row) {
     mode:row.mode, now:row.now_paise, delivery:row.delivery_paise});
 }
 
+// Public configuration tells the checkout which options exist, never where to pay.
+// Keep the account and any original QR in private hosting settings.
+function transferSettings(env) {
+  if (!env.DB || !env.ROYAL_BANK || env.RAZORPAY_MODE === "test") return null;
+  let bank;
+  try { bank = JSON.parse(env.ROYAL_BANK); } catch { return null; }
+  if (bank?.enabled !== true || !/^[0-9]{9,18}$/.test(bank.account) ||
+      typeof bank.account !== "string" || !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(bank.ifsc) ||
+      ![bank.payee,bank.name,bank.branch].every(v => typeof v === "string" && v.trim())) return null;
+  const {payee, name, branch, account, ifsc} = bank;
+  const result = {payee, name, branch, account, ifsc};
+  // A QR is optional. Only attach an independently checked, reusable bank image.
+  if (typeof bank.upi === "string" && /^[\w.-]+@[a-zA-Z0-9]+$/.test(bank.upi) &&
+      /^iVBORw0KGgo[A-Za-z0-9+/=]+$/.test(env.ROYAL_QR_PNG || "")) {
+    result.upi = bank.upi;
+    result.qr = env.ROYAL_QR_PNG;
+  }
+  return result;
+}
+
+async function transferRequest(env, reference, total, details) {
+  const beneficiary = transferSettings(env);
+  if (!beneficiary) return reject(503);
+  const amount = total * 100;
+  const inserted = await env.DB.prepare(`INSERT INTO royal_transfers
+    (reference,total_paise,details) VALUES (?,?,?) ON CONFLICT(reference) DO NOTHING`)
+    .bind(reference,amount,details).run();
+  if (!inserted.meta.changes) {
+    const row = await env.DB.prepare("SELECT * FROM royal_transfers WHERE reference=?").bind(reference).first();
+    if (!row || row.total_paise !== amount || row.details !== details) return reject(409);
+  }
+  return json({reference, now:amount, delivery:0, status:"pending", beneficiary});
+}
+
 // Use only trusted catalogue prices. The client total is a stale-price check.
-async function createOrder(env, data, mode) {
+async function createOrder(env, data, mode, transfer = false) {
   const {cart, promo, method, consent, reference, customer, phone, address, gift, note} = data;
+  if (transfer !== (method === "transfer")) return reject();
   const validText = (s,min,max) => typeof s === "string" && s.trim().length >= min && s.length <= max;
   if (!referenceOK(reference) || mode !== data.mode || !canOrder(cart,products) ||
       typeof promo !== "string" || (promo && !Object.hasOwn(COUPONS,promo)) ||
@@ -57,6 +92,7 @@ async function createOrder(env, data, mode) {
     return {id,name,price,colour,size,qty};
   });
   const details = JSON.stringify({items,subtotal,discount,promo,customer,phone,address,gift,note:gift ? note : ""});
+  if (transfer) return transferRequest(env,reference,total,details);
   const db = env.DB;
   // Reserve the reference before contacting Razorpay. Concurrent retries use one order.
   const inserted = await db.prepare(`INSERT INTO royal_orders
@@ -115,11 +151,17 @@ async function webhook(env,request,raw) {
 async function payments(request,env,url) {
   const route = url.pathname.slice(apiPath.length);
   const mode = activeMode(env);
-  if (route === "config" && request.method === "GET") return json({mode});
-  if (request.method !== "POST" || !["order","verify","webhook"].includes(route)) return reject(404);
+  if (route === "config" && request.method === "GET") {
+    const bank = transferSettings(env);
+    const transfer = Boolean(bank && products.some(item => item.verified === true && item.availability === "InStock"));
+    return json({mode, transfer, qr: Boolean(transfer && bank.qr)});
+  }
+  if (request.method !== "POST" || !["order","transfer","verify","webhook"].includes(route)) return reject(404);
   if (route !== "webhook" && (request.headers.get("Origin") !== url.origin ||
       request.headers.get("Content-Type")?.split(";")[0] !== "application/json")) return reject(403);
-  if (route === "webhook" ? !env.DB || !env.RAZORPAY_WEBHOOK_SECRET : mode === "off") return reject(503);
+  if (route === "transfer" && !transferSettings(env)) return reject(503);
+  if (route === "webhook" && (!env.DB || !env.RAZORPAY_WEBHOOK_SECRET)) return reject(503);
+  if ((route === "order" || route === "verify") && mode === "off") return reject(503);
   if (Number(request.headers.get("content-length")) > 65536) return reject(413);
   const raw = await request.arrayBuffer();
   if (raw.byteLength > 65536) return reject(413);
@@ -127,6 +169,7 @@ async function payments(request,env,url) {
   let data;
   try { data = JSON.parse(new TextDecoder().decode(raw)); } catch { return reject(); }
   if (!data || typeof data !== "object") return reject();
+  if (route === "transfer") return createOrder(env,data,"transfer",true);
   return route === "order" ? createOrder(env,data,mode) : verifyCheckout(env,data);
 }
 

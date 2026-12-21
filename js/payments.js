@@ -16,7 +16,7 @@ function bagTotals(lines, code, catalogue) {
 function paymentPlan(total, method) {
   const paise = total * 100;
   if (!Number.isSafeInteger(paise) || paise <= 0) return null;
-  if (method === "online") return { now: paise, delivery: 0 };
+  if (method === "online" || method === "transfer") return { now: paise, delivery: 0 };
   if (method !== "cod" || total > COD_LIMIT) return null;
   const advance = Math.round(paise / 5);
   return { now: advance, delivery: paise - advance };
