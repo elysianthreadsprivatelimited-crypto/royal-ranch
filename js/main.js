@@ -8,6 +8,8 @@ const STORE = {
   whatsapp: "",
   phone: "9241916402",
   email: "elysianthreadsprivatelimited@gmail.com",
+  registeredOffice: "Digwadih.10 D/O MUKUNDO SINGH 10 DIGWADIH 10 Digwadih, Dhanbad, Jharkhand 828110",
+  cin: "U74101JH2024PTC022913",
   upi: "",
   qrImage: "",
   offer: "Private styling appointments available",
@@ -217,6 +219,11 @@ function footer() {
     <div id="stay-in-touch"><h3>Stay in touch</h3>
       ${phoneLink("Customer Care: ")}
       ${emailLink("Email ID: ")}
+      <div class="office-details">
+        <strong>Registered Office Address</strong>
+        <address>${escapeHTML(STORE.registeredOffice)}</address>
+        <div><strong>CIN:</strong> ${escapeHTML(STORE.cin)}</div>
+      </div>
       <p>Request email updates on new collections and private previews via WhatsApp.</p>
       <form id="newsletter" class="inline"><input type="email" name="email" autocomplete="email" aria-label="Email for collection updates" placeholder="Email address" required maxlength="150"><button>Join</button></form>
     </div>

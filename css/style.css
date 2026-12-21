@@ -263,6 +263,9 @@ thead { background:var(--paper) }
 .footer-grid h3 { font:500 .8rem/1.5 Jost,sans-serif; text-transform:uppercase; letter-spacing:.17em; color:var(--gold); margin-bottom:.6rem }
 .footer-grid a:not(.logo),.legal a { display:flex; align-items:center; min-height:44px; color:#e1dcd2; font-size:.93rem; width:fit-content }
 #stay-in-touch a[href^="mailto:"] { flex-wrap:wrap; column-gap:.3em; max-width:100%; overflow-wrap:anywhere }
+.office-details { margin:.65rem 0 1rem; font-size:.93rem; color:#e1dcd2; overflow-wrap:anywhere }
+.office-details strong { color:var(--ivory) }
+.office-details address { font-style:normal; margin:.25rem 0 .65rem; text-wrap:pretty }
 .footer-grid p { color:#c7c1b8; margin:.6rem 0; font-size:.95rem }
 .footer-grid input { padding-left:0 }
 .footer-grid input::placeholder { color:#bfb7ab }
