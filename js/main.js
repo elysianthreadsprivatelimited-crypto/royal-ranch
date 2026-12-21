@@ -467,6 +467,7 @@ function productPage() {
         <a class="eyebrow" href="shop.html?collection=${encodeURIComponent(p.collection)}">${p.collection}</a>
         <h1>${escapeHTML(p.name)}</h1><p class="price">${money(p.price)}</p><p>${escapeHTML(p.description)}</p>
         <small class="sample-note">${info.verified ? {InStock:"In stock", OutOfStock:"Out of stock", PreOrder:"Available for pre-order"}[p.availability] : "Sample design and price · For preview only"}</small>
+        <small>AI illustration. Ask a stylist for photos of the actual piece.</small>
         <form id="select-product">
           <fieldset><legend>Colour</legend><div class="choices">${variants("colour", p.colours)}</div></fieldset>
           <small>Shown in ${p.colours[0]}. Ask for current photos before ordering.</small>
@@ -544,10 +545,10 @@ function summary(isBag) {
     ${discount ? `<div class="row"><span>${escapeHTML(promo)} ${isBag ? '<button id="remove-code" class="text-link">Remove</button>' : ""}</span><span>−${money(discount)}</span></div>` : ""}
     ${isBag && !discount ? `<form class="inline" id="promo"><input name="code" placeholder="Discount code" aria-label="Discount code" required maxlength="32"><button>Apply</button></form><small role="alert" id="promo-error"></small>` : ""}
     <div class="row total"><span>Total</span><strong>${money(total)}</strong></div>
-    ${isBag ? `<p class="pay-hint"><strong>Pay via Razorpay or get a bank transfer link.</strong></p>
+    ${isBag ? `<p class="pay-hint"><strong>Choose a payment method at checkout.</strong></p>
     <p class="pay-cod">${codPlan ?
       "Cash on delivery · " + paiseText(codPlan.now) + " non-refundable advance (20%) and " + paiseText(codPlan.delivery) + " in cash on delivery." :
-      "Cash on delivery is available up to ₹50,000 after discounts."}</p>
+      "Full payment is required before dispatch."}</p>
     <p class="pay-cod">For personal shopping, choose WhatsApp concierge at checkout.</p>` : ""}
     ${!canOrder(cart,products) ? "<small>Preview only · Payments are disabled for this bag.</small>" : ""}
     ${isBag ? '<a class="btn" href="checkout.html">Proceed to checkout</a>' : '<a class="text-link" href="cart.html">Edit shopping bag</a>'}
@@ -692,18 +693,19 @@ function transferPage() {
       const instructions = order ?
         `Order reference <strong>${escapeHTML(reference)}</strong>. Check the total against your order before paying.` :
         "Use the amount on the invoice confirmed by Royal Ranch. If you don’t have a confirmed invoice, contact us before sending money.";
-      info.innerHTML = `<div class="transfer-beneficiary">${bankPanel(result.beneficiary)}</div>
+      info.innerHTML = `<div class="transfer-beneficiary">${bankPanel(result.beneficiary, order ? result.now : null)}</div>
         <div class="transfer-steps stack">
           <div class="transfer-amount"><p>${heading}</p><h2>${title}</h2><p>${instructions}</p></div>
           <section class="stack">
             <h2>How to pay</h2>
             <ol>
-              <li>Open your banking app and choose a transfer using an account number and IFSC.</li>
-              <li>Copy the details on this page. Verify the account holder and amount before sending.</li>
+              <li>${result.beneficiary.upi ? "Pay by UPI or transfer to the account number and IFSC shown here." : "Transfer using the account number and IFSC shown here."}</li>
+              <li>Check the recipient and full amount before confirming. If your UPI limit is lower, use a bank transfer.</li>
               <li>Send us your invoice or order reference and the bank transaction number (UTR) by email. We’ll confirm the credit with the bank.</li>
             </ol>
             <a class="btn" href="${transferEmail(reference)}">Email transaction reference</a>
-            <p class="transfer-help">Already paid? Call ${phoneLink()} before trying again. Never share a PIN or OTP. Sample items require no payment.</p>
+            <a class="btn outline" href="${waLink("Hello Royal Ranch, please verify payment for " + (reference || "my invoice") + ". My transaction reference (UTR) is ")}" target="_blank" rel="noopener noreferrer">Share UTR on WhatsApp</a>
+            <p class="transfer-help">Already paid? Call ${phoneLink()} before trying again. Never share a PIN or OTP. Confirm the amount with the boutique if you are unsure.</p>
           </section>
         </div>`;
       enableBankCopy(info);
@@ -731,20 +733,30 @@ function transferPage() {
 }
 
 // Full bank details arrive only after the server accepts an eligible request.
-function bankPanel(bank) {
+function bankPanel(bank, amount = null) {
   const row = (label,value,copy = false) => `<div><dt>${label}</dt>
     <dd><strong>${escapeHTML(value)}</strong>${copy ?
       `<button class="text-link" type="button" aria-label="Copy ${label}" data-copy>Copy</button>` : ""}</dd></div>`;
-  const scan = bank.qr && /^iVBORw0KGgo[A-Za-z0-9+/=]+$/.test(bank.qr) && bank.upi;
+  const scan = bank.qr && /^iVBORw0KGgo[A-Za-z0-9+/=]+$/.test(bank.qr) &&
+    typeof bank.upi === "string" && /^[\w.-]+@[a-zA-Z0-9]+$/.test(bank.upi);
+  // Only use amounts returned by the order server. General invoice links have no preset amount.
+  const priced = Number.isSafeInteger(amount) && amount > 0;
+  const upi = scan ? "upi://pay?pa=" + bank.upi + "&pn=" + encodeURIComponent(bank.payee) +
+    "&cu=INR" + (priced ? "&am=" + (amount / 100).toFixed(2) : "") : "";
   return `<section class="bank-details">
-    <h3>${scan ? "UPI or bank transfer" : "Beneficiary details"}</h3>
-    ${scan ? `<img class="bank-qr" alt="UPI payment QR issued by ${escapeHTML(bank.name)} for ${escapeHTML(bank.payee)}" src="data:image/png;base64,${bank.qr}">
-      <p>Scan in your UPI app or use the bank account below. Pay only once.</p>` : ""}
-    <dl>${row("Account holder",bank.payee,true)}${scan ? row("UPI ID",bank.upi,true) : ""}
+    <h3>${scan ? "Pay by UPI" : "Beneficiary details"}</h3>
+    ${scan ? `<div class="upi-options">
+      <p>Check that your app shows <strong>${escapeHTML(bank.payee)}</strong> before you pay.</p>
+      <a class="btn upi-pay" href="${escapeHTML(upi)}">Open UPI app${priced ? " · " + paiseText(amount) : ""}</a>
+      <img class="bank-qr" width="264" height="264" alt="UPI payment QR for ${escapeHTML(bank.payee)}" src="data:image/png;base64,${bank.qr}">
+      <p>If you scan the QR, enter <strong>${priced ? paiseText(amount) : "the full invoice amount"}</strong>. If your app cannot open, copy the UPI ID or use bank transfer.</p>
+      <dl>${row("UPI ID",bank.upi,true)}</dl>
+    </div><h3>Bank transfer</h3>` : ""}
+    <dl>${row("Account holder",bank.payee,true)}
       ${row("Bank",bank.name)}${row("Branch",bank.branch)}
       ${row("Account number",bank.account,true)}${row("IFSC",bank.ifsc,true)}</dl>
     <small role="status" id="copy-note"></small>
-    <p>Check the recipient name and amount in your banking app before paying. If anything differs, stop and call customer care.</p>
+    <p>Pay only once. If the recipient or amount differs, stop and call customer care. For amounts above your UPI limit, use a bank transfer.</p>
   </section>`;
 }
 function enableBankCopy(root) {
@@ -783,6 +795,7 @@ function checkout() {
   // A preview can show the bank option, but only a verified order can request a link.
   transfer.disabled = available;
   let canTransfer = false;
+  let hasUPI = false;
   let mode = "off";
   let busy = false;
   let attempt;
@@ -799,9 +812,12 @@ function checkout() {
   }
   // Switching the plan requires fresh consent. The server checks it independently.
   const cod = $("#cod");
+  $("#cod-choice").hidden = !COD_ENABLED;
   cod.disabled = !paymentPlan(total, "cod");
+  if (!cod.disabled) $("#cod-hint").textContent = "Pay a non-refundable 20% advance via Razorpay and 80% in cash on delivery.";
   if (cod.disabled) {
-    $("#cod-hint").textContent = "Available up to ₹50,000 after discounts. This order requires payment in full.";
+    $("#cod-hint").textContent = COD_ENABLED ? "Available up to ₹50,000 after discounts. This order requires payment in full." :
+      "Currently paused. Please pay in full before dispatch.";
   }
   function updateChoice(resetConsent = true) {
     const concierge = method.value === "concierge";
@@ -814,6 +830,7 @@ function checkout() {
     if (resetConsent) $(".draft",form)?.remove();
     // A disabled fieldset stays out of validation and the submitted form.
     delivery.hidden = delivery.disabled = concierge;
+    notice.hidden = concierge;
     splitBox.hidden = $("#payment-links").hidden = concierge;
     $("#ask-label").textContent = concierge ? "Chat with a personal shopper" : "Ask on WhatsApp";
     waNote.textContent = (concierge ? "Your draft includes your bag and total only. " :
@@ -830,9 +847,9 @@ function checkout() {
     splitBox.innerHTML = split ?
       `<div class="row"><span>20% advance online</span><strong>${paiseText(plan.now)}</strong></div>
        <div class="row"><span>80% cash on delivery</span><strong>${paiseText(plan.delivery)}</strong></div>` :
-      `<div class="row"><span>${bank ? "Bank transfer" : "Full payment via Razorpay"}</span><strong>${paiseText(plan.now)}</strong></div>`;
+      `<div class="row"><span>${bank ? "Total due" : "Full payment via Razorpay"}</span><strong>${paiseText(plan.now)}</strong></div>`;
     pay.textContent = (mode === "test" ? "Test payment · " : split ? "Pay advance · " : "Pay via Razorpay · ") + paiseText(plan.now);
-    if (bank) pay.textContent = "Get payment link · " + paiseText(plan.now);
+    if (bank) pay.textContent = (hasUPI ? "Continue to payment · " : "Get payment link · ") + paiseText(plan.now);
   }
   for (const option of method) option.onchange = () => updateChoice();
   form.addEventListener("input", () => { $(".draft",form)?.remove(); });
@@ -842,19 +859,27 @@ function checkout() {
     "Preview only. You can ask about these items on WhatsApp. No payment will be collected.";
   if (available && !directFile && location.protocol === "https:") {
     notice.textContent = "Checking available payment methods…";
+    $("#bank-info").textContent = "Checking payment options…";
     paymentAPI("config").then(config => {
       if (["live","test"].includes(config.mode)) mode = config.mode;
+      $("#bank-info").textContent = "Bank transfers are currently unavailable.";
       if (config.transfer === true && mode !== "test") {
         canTransfer = true;
         transfer.disabled = false;
-        $("#bank-info").textContent = "Get a private link with your order total and IndusInd Bank details. " +
-          (config.qr ? "You can also scan the bank’s UPI QR. " : "") + "We confirm the transfer manually.";
+        hasUPI = config.qr === true;
+        if (hasUPI) $("#bank-title").textContent = "UPI QR or bank transfer";
+        $("#bank-info").textContent = hasUPI ?
+          "Open your UPI app, scan the QR or use bank transfer. You’ll also receive a private payment link." :
+          "Get a private payment link with your total and IndusInd Bank details.";
         if (mode === "off") {
           if (method.value !== "concierge") method.value = "transfer";
           online.disabled = true;
+          $("#online-choice").hidden = true;
           cod.disabled = true;
-          $("#cod-hint").textContent = "Cash on delivery requires an online advance through Razorpay, which is currently unavailable.";
-          notice.textContent = "Razorpay is unavailable. Choose a bank transfer link or WhatsApp concierge.";
+          $("#online-info").textContent = "Card payments and net banking through Razorpay are currently unavailable.";
+          if (COD_ENABLED) $("#cod-hint").textContent = "Cash on delivery requires an online advance through Razorpay, which is currently unavailable.";
+          notice.textContent = hasUPI ? "Enter your delivery details and tap Continue to payment to see the UPI QR and bank details." :
+            "Enter your delivery details to get a bank transfer link.";
         }
       }
       if (mode === "test") notice.textContent = "Razorpay test mode. Use test details only. No money will be collected.";
@@ -863,7 +888,8 @@ function checkout() {
       // A slow configuration response must not clear a buyer's COD consent.
       updateChoice(false);
     }).catch(() => {
-      notice.textContent = "Payments are unavailable. Ask the boutique for assistance.";
+      $("#bank-info").textContent = "Reload this page to check payment options again.";
+      notice.textContent = "Payment options could not load. Refresh the page or ask the boutique for help on WhatsApp.";
     });
   }
   phone.oninput = () => phone.setCustomValidity("");
@@ -933,14 +959,15 @@ function checkout() {
       const link = transferLink(order.reference);
       const html = `<p class="eyebrow">Awaiting bank confirmation</p>
         <h2>Amount due · ${paiseText(order.now)}</h2>
-        <p>Save your order reference <strong>${reference}</strong>.</p>
+        <p>Save your order reference <strong>${reference}</strong>. We’ll confirm your order after checking the bank credit.</p>
+        ${bankPanel(order.beneficiary, order.now)}
         <div class="transfer-links">
-          <a class="text-link" href="${link}" target="_blank" rel="noopener noreferrer">Open bank transfer link</a>
+          <a class="text-link" href="${link}" target="_blank" rel="noopener noreferrer">Open payment link</a>
           <button type="button" class="text-link" id="copy-transfer">Copy payment link</button>
           <small id="transfer-feedback" role="status"></small>
         </div>
-        ${bankPanel(order.beneficiary)}
-        <p>After paying, send the order reference and bank transaction number (UTR) to customer care. We’ll confirm your order after checking the bank credit.</p>
+        <p>After paying, send your order reference and transaction number (UTR) to customer care.</p>
+        <a class="btn" href="${waLink("Hello Royal Ranch, please verify payment for order " + order.reference + ". My transaction reference (UTR) is ")}" target="_blank" rel="noopener noreferrer">Share UTR on WhatsApp</a>
         <a class="btn" href="${transferEmail(order.reference)}">Email transaction reference</a>
         <p>Already paid? Call ${phoneLink()} before trying again. Never share your PIN or OTP.</p>`;
       form.className = "stack bank-result";
@@ -1041,7 +1068,7 @@ function checkout() {
     }
     const message = [
       available ? "Hello Royal Ranch, please help with this order." : "Royal Ranch catalogue enquiry only. Please confirm availability.", "", bagForWhatsApp(), "",
-      data.method === "transfer" ? "Preference: bank transfer by payment link for " + paiseText(plan.now) :
+      data.method === "transfer" ? "Preference: full payment by " + (hasUPI ? "UPI or " : "") + "bank transfer for " + paiseText(plan.now) :
       plan.delivery ? "Preference: 20% non-refundable advance online " + paiseText(plan.now) +
         " and 80% cash on delivery " + paiseText(plan.delivery) : "Preference: full payment via Razorpay " + paiseText(plan.now),
       "No payment made through this request.",

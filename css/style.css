@@ -236,6 +236,9 @@ details p { color:var(--muted); padding-bottom:1.25rem }
 .bank-details dd strong { font-size:1.06rem; letter-spacing:.015em; overflow-wrap:anywhere }
 .bank-details [data-copy] { color:var(--bronze); min-width:48px; justify-content:center }
 .bank-details .bank-qr { width:min(100%,264px); aspect-ratio:1; object-fit:contain; background:white; margin:1.2rem auto; image-rendering:pixelated }
+.upi-options { padding:1rem 0 .5rem }
+.upi-options .upi-pay { display:flex; width:100%; min-height:52px; margin-top:1rem; padding-inline:.65rem; overflow-wrap:anywhere }
+.upi-options dl { margin-bottom:1.5rem }
 #copy-note:not(:empty) { color:var(--bronze); margin-bottom:1rem }
 #promo-error,.warning { color:#88421f }
 .draft { width:100%; margin-top:1rem; font-size:1rem; padding:1rem }

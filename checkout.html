@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Checkout &amp; Payment Options | Royal Ranch India</title>
-  <meta name="description" content="Choose Razorpay, eligible cash on delivery, a bank transfer link or personal shopping on WhatsApp at Royal Ranch India. Samples are for preview only.">
+  <meta name="description" content="Complete your Royal Ranch order with a payment link, UPI or bank transfer. Review your total in rupees or ask a personal shopper on WhatsApp.">
   <meta name="robots" content="noindex,follow">
   <meta name="theme-color" content="#141310">
   <link rel="canonical" href="https://royalranchluxury.shop/checkout.html">
@@ -12,7 +12,7 @@
   <meta property="og:locale" content="en_IN">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Checkout &amp; Payment Options | Royal Ranch India">
-  <meta property="og:description" content="Choose Razorpay, eligible cash on delivery, a bank transfer link or personal shopping on WhatsApp at Royal Ranch India. Samples are for preview only.">
+  <meta property="og:description" content="Complete your Royal Ranch order with a payment link, UPI or bank transfer. Review your total in rupees or ask a personal shopper on WhatsApp.">
   <meta property="og:url" content="https://royalranchluxury.shop/checkout.html">
   <meta property="og:image" content="https://royalranchluxury.shop/images/royal-ranch.jpg">
   <meta property="og:image:type" content="image/jpeg">
@@ -21,7 +21,7 @@
   <meta property="og:image:alt" content="A couple in a black and gold bandhgala and saree at sunset">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Checkout &amp; Payment Options | Royal Ranch India">
-  <meta name="twitter:description" content="Choose Razorpay, eligible cash on delivery, a bank transfer link or personal shopping on WhatsApp at Royal Ranch India. Samples are for preview only.">
+  <meta name="twitter:description" content="Complete your Royal Ranch order with a payment link, UPI or bank transfer. Review your total in rupees or ask a personal shopper on WhatsApp.">
   <meta name="twitter:image" content="https://royalranchluxury.shop/images/royal-ranch.jpg">
   <meta name="twitter:image:alt" content="A couple in a black and gold bandhgala and saree at sunset">
   <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
@@ -45,20 +45,20 @@
           <fieldset class="payments">
             <legend>How would you like to check out?</legend>
             <p class="payment-notice" id="payment-notice" role="status"></p>
-            <label class="pay-option">
+            <label class="pay-option" id="online-choice">
               <input type="radio" name="method" value="online" id="online" checked required>
               <span><strong>Pay online with Razorpay</strong>
-              <small>Pay in full by UPI, debit card, credit card or net banking.</small></span>
+              <small id="online-info">Pay in full by UPI, debit card, credit card or net banking.</small></span>
             </label>
-            <label class="pay-option">
+            <label class="pay-option" id="cod-choice" hidden>
               <input type="radio" name="method" value="cod" id="cod">
               <span><strong>Cash on delivery</strong>
-              <small id="cod-hint">Up to ₹50,000 after discounts. Pay a non-refundable 20% advance via Razorpay and 80% in cash on delivery.</small></span>
+              <small id="cod-hint">Cash on delivery is currently paused.</small></span>
             </label>
             <label class="pay-option">
               <input type="radio" name="method" value="transfer" id="transfer" disabled>
-              <span><strong>Payment link or bank transfer</strong>
-              <small id="bank-info">Eligible orders receive a private link with the total and IndusInd Bank details. No link is issued for samples.</small></span>
+              <span><strong id="bank-title">Payment link or bank transfer</strong>
+              <small id="bank-info">Get your order reference and private payment link. We confirm receipt after checking the bank credit.</small></span>
             </label>
             <label class="pay-option">
               <input type="radio" name="method" value="concierge" id="concierge">
@@ -72,7 +72,7 @@
             </label>
             <div id="payment-links">
               <small><a href="terms.html#payments">Payment terms</a> &nbsp;·&nbsp; <a href="returns.html#advance">Refund policy</a></small>
-              <a class="text-link transfer-lookup-link" href="pay.html">Open an existing bank transfer link</a>
+              <a class="text-link transfer-lookup-link" href="pay.html">Open an existing payment link</a>
             </div>
           </fieldset>
           <fieldset id="delivery-details" class="stack">

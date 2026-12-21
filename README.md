@@ -2,7 +2,7 @@
 
 Royal Ranch is a mobile-friendly fashion store for men, women and children in India. It uses plain HTML, CSS and JavaScript. The images and Google Fonts are included, so you can preview the store without installing anything.
 
-The catalogue contains 102 sample products. Customers can search and filter products, choose sizes and colours, save favourites and add items to a shopping bag. The browser remembers the bag after a refresh.
+The catalogue contains 102 products confirmed in stock at their listed prices. Customers can search and filter products, choose sizes and colours, save favourites and add items to a shopping bag. The browser remembers the bag after a refresh.
 
 ## Preview the website
 
@@ -29,11 +29,9 @@ Open the files in a text editor. Save your changes and refresh the browser.
 
 ## How checkout works
 
-All 102 products are samples. Shoppers can preview payment amounts or share their bag with the WhatsApp concierge without entering delivery details. No sample, mixed, out-of-stock or pre-order bag can be paid for. Local and static previews can’t process real payments.
+All 102 listed products are enabled for full payment on the hosted store. Customers can apply **ROYAL10** for 10% off. After they enter delivery details the server checks prices and creates a pending order. Buyers can open a UPI app, scan the QR or transfer to the bank account and share the transaction reference. Staff must check the actual bank credit before confirming and dispatching. See the [payment guide](PAYMENTS.md).
 
-Checkout lists Razorpay first, followed by cash on delivery, a payment link or bank transfer, and WhatsApp concierge. When enabled, Razorpay is selected by default for UPI, debit cards, credit cards and net banking. At ₹50,000 or less after discounts, the buyer can also accept a non-refundable 20% advance and pay the remaining 80% in cash on delivery. Above ₹50,000 only full payment is available. Amounts use integer paise.
-
-For eligible full payments, the hosted checkout also supports direct bank transfer. Staff must verify the credit with the bank. See the [payment setup guide](PAYMENTS.md) before taking any payments. Payment collection stays off until the server is configured. Keep private keys and customer records out of the project.
+Cash on delivery is paused. Razorpay requires separate merchant credentials. Opening the files locally or hosting only static files supports browsing and enquiries. For payments use the [hosted store](https://royalranchluxury.shop/). Never put payment secrets or customer records in the project.
 
 WhatsApp concierge, appointment and tracking requests go to +91 9973010775. Customer care calls go to +91 9241916402. To change these numbers, edit `STORE` in [js/main.js](js/main.js). Include the country code in `whatsapp` and use ten digits for `phone`.
 
@@ -48,13 +46,13 @@ The site uses `https://royalranchluxury.shop/` as its main address. Keep a copy 
 
 ## Search and sharing
 
-The homepage, shop, five categories and customer guides have their own titles, descriptions and link previews. The sitemap lists 16 public pages while the catalogue is in preview. Sample products, the generic product template and customer-specific pages such as the bag and checkout carry `noindex`. Google needs to be able to read these pages to see that instruction. Keep them accessible to crawlers.
+The homepage, shop, five categories and customer guides have their own titles, descriptions and link previews. The sitemap includes the store pages and all approved products. Sample products, the generic product template and customer-specific pages such as the bag and checkout carry `noindex`. Google needs to be able to read these pages to see that instruction. Keep them accessible to crawlers.
 
 Each product has its own share link, such as `https://royalranchluxury.shop/products/rr-1/`. Share these links so apps can read the photo and description without running JavaScript. Older links such as `product.html?id=1` still work in the browser.
 
-### When you have real products
+### Editing products and stock
 
-1. In [js/products.js](js/products.js), replace the sample details for that item. Check its name, first colour, sizes, price in whole rupees and description. Replace both `image` and `shareImage` with matching photos. Add an `alt` field for a custom text description of the photo. Keep the product ID stable.
+1. In [js/products.js](js/products.js), update the item details. Check its name, first colour, sizes, price in whole rupees and description. Replace both `image` and `shareImage` with matching photos. Add an `alt` field for a custom text description of the photo. Keep the product ID stable.
 2. Only after checking the product, price and stock, change `verified: false` to `verified: true, availability: "InStock"`. Use `"OutOfStock"` or `"PreOrder"` when appropriate. Keep every other sample marked `false`.
 3. After any catalogue change, refresh the saved product pages, sharing previews, category listings and sitemap. From the project folder on a computer with Node.js, run the following command. This editing helper uses no extra packages. Browsing and hosting the finished site require no Node.js installation.
 

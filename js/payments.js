@@ -1,6 +1,8 @@
 // Shared with the payment server. Edit these rules once, then publish both together.
 // Prices and discounts use whole rupees. Razorpay accepts integer paise (100 = ₹1).
 const COD_LIMIT = 50000;
+// Full payment only. This switch is also enforced by the payment server.
+const COD_ENABLED = false;
 const COUPONS = { ROYAL10: 10 };
 
 function bagTotals(lines, code, catalogue) {
@@ -17,7 +19,7 @@ function paymentPlan(total, method) {
   const paise = total * 100;
   if (!Number.isSafeInteger(paise) || paise <= 0) return null;
   if (method === "online" || method === "transfer") return { now: paise, delivery: 0 };
-  if (method !== "cod" || total > COD_LIMIT) return null;
+  if (method !== "cod" || !COD_ENABLED || total > COD_LIMIT) return null;
   const advance = Math.round(paise / 5);
   return { now: advance, delivery: paise - advance };
 }

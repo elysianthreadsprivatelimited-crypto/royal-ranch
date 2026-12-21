@@ -24,7 +24,11 @@ const body = {cart:[line], promo:"", method:"cod", consent:true, reference:crypt
   customer:"Example", phone:"9876543210", address:"Sample address", gift:false, note:"", expectedTotal:50000, mode:"test"};
 const signature = (value,secret) => createHmac("sha256",secret).update(value).digest("hex");
 async function main() {
-  const code = source + "\nexport {products,canOrder,paymentPlan,bagTotals};";
+  // Exercise the deployed policy first. Use a separate in-memory fixture to test
+  // the optional COD implementation without enabling it for customers.
+  const liveCode = source + "\nexport {products,canOrder,paymentPlan,bagTotals};";
+  const actual = await import("data:text/javascript;base64," + Buffer.from(liveCode).toString("base64"));
+  const code = liveCode.replace("const COD_ENABLED = false;", "const COD_ENABLED = true;");
   const {default:worker,products,canOrder,paymentPlan,bagTotals} =
     await import("data:text/javascript;base64,"+Buffer.from(code).toString("base64"));
   async function call(route,payload,server=env,headers={}) {
@@ -70,11 +74,55 @@ async function main() {
     assert.equal((await call("order",body,{})).status,503);
     assert.equal((await call("order",body,{...env,RAZORPAY_WEBHOOK_SECRET:""})).status,503);
   });
-  await test("Sample catalogue and mixed bags cannot create an order",async()=>{
-    for (const item of products.filter(item=>!item.verified)) {
-      const l={id:item.id,qty:1,colour:item.colours[0],size:item.sizes[0]};
-      assert.equal(canOrder([l],products),false);
-      assert.equal((await call("order",{...body,cart:[l],method:"online",expectedTotal:item.price})).status,400);
+  await test("Published catalogue accepts full bank payment requests only and keeps ROYAL10",async()=>{
+    const settings = {enabled:true,name:"Example Bank",payee:"Test merchant",branch:"Test branch",
+      account:"000000012345",ifsc:"TEST0000001"};
+    const server = {DB:env.DB, ROYAL_BANK:JSON.stringify(settings), ROYAL_UPI_ID:"shop@example",
+      ROYAL_QR_PNG:"iVBORw0KGgoExample"};
+    const post = (path,payload) => actual.default.fetch(new Request(url + "/api/payments/" + path,{
+      method:"POST", headers:{"Content-Type":"application/json",Origin:url}, body:JSON.stringify(payload)
+    }),server);
+    const config = await actual.default.fetch(new Request(url + "/api/payments/config"),server);
+    assert.deepEqual(await config.json(),{mode:"off",transfer:true,qr:true});
+    assert.equal(actual.paymentPlan(29999,"cod"),null);
+    assert.equal(actual.paymentPlan(50000,"cod"),null);
+    assert.equal(actual.products.length,102);
+    // Discard these synthetic orders after the test. Nothing leaves the in-memory database.
+    db.exec("SAVEPOINT storetest");
+    try {
+      for (const item of actual.products) {
+        const cart = [{id:item.id,qty:1,colour:item.colours[0],size:item.sizes[0]}];
+        assert.equal(actual.canOrder(cart,actual.products),true);
+        for(const promo of ["","ROYAL10"]){
+          const expectedTotal = item.price - (promo ? Math.round(item.price / 10) : 0);
+          const data = {...body,mode:"transfer",method:"transfer",consent:false,reference:crypto.randomUUID(),cart,promo,expectedTotal};
+          const response = await post("transfer",data);
+          assert.equal(response.status,200);
+          const order = await response.json();
+          assert.equal(order.status,"pending");
+          assert.equal(order.now,expectedTotal*100);
+          assert.equal(order.delivery,0);
+          assert.equal(order.beneficiary.upi,"shop@example");
+          const link = await (await post("link",{key:data.reference})).json();
+          assert.equal(link.now,order.now);
+          assert.equal(link.beneficiary.qr,server.ROYAL_QR_PNG);
+          assert.equal((await post("transfer",{...data,expectedTotal:1})).status,400);
+          assert.equal((await post("transfer",{...data,method:"cod",consent:true})).status,400);
+        }
+      }
+    } finally {
+      db.exec("ROLLBACK TO storetest; RELEASE storetest");
+    }
+    assert.equal(creations,0);
+  });
+  await test("An unapproved item blocks its own and mixed orders",async()=>{
+    const item = products[0];
+    const cart = products.slice(0,2).map(p => ({id:p.id,qty:1,colour:p.colours[0],size:p.sizes[0]}));
+    item.verified = false;
+    for(const lines of [[cart[0]],cart]){
+      assert.equal(canOrder(lines,products),false);
+      const expectedTotal = bagTotals(lines,"",products).total;
+      assert.equal((await call("order",{...body,cart:lines,method:"online",expectedTotal})).status,400);
     }
     assert.equal(creations,0);
   });
@@ -337,4 +385,65 @@ test("Concierge opens a bag-only draft and survives a late payment check", async
     assert.equal(find("#delivery-details").disabled, false);
     assert.equal(find("#pay").hidden, !verified);
   }
+});
+
+test("Hosted checkout opens UPI with the server total and keeps the order pending", async () => {
+  const root = require("node:fs").existsSync(__dirname + "/../js") ? ".." : "../dist/client";
+  const scripts = ["products","payments","main"].map(s =>
+    readFileSync(__dirname + "/" + root + "/js/" + s + ".js","utf8")
+  ).join("\n").split("\nnavigation();")[0];
+  const elements = new Map();
+  function find(selector) {
+    if (selector === ".draft") return null;
+    if (!elements.has(selector)) elements.set(selector, {
+      dataset:{}, classList:{toggle(){}}, querySelector:find, addEventListener(){},
+      querySelectorAll(){return []}, focus(){}, scrollIntoView(){}
+    });
+    return elements.get(selector);
+  }
+  const form = find("#order");
+  const method = ["online","cod","transfer","concierge"].map(id=>find("#"+id));
+  form.elements = Object.assign([...method,find("#pay"),find("#ask-order")], {
+    phone:{}, address:{}, method, consent:{}
+  });
+  const calls = [];
+  const vm = require("node:vm");
+  const ctx = vm.createContext({
+    document:{body:{dataset:{page:"checkout"}},querySelector:find,addEventListener(){}},
+    location:{protocol:"https:",search:""},URLSearchParams,crypto,
+    FormData:class {constructor() {return Object.entries({
+      customer:"Test Buyer",address:"Example Street",phone:"9876543210",method:method.value
+    });}},
+    fakeAPI:async(route,payload)=>{
+      calls.push(route);
+      if (route === "config") return {mode:"off",transfer:true,qr:true};
+      assert.equal(route,"transfer");
+      assert.equal(payload.expectedTotal,26999);
+      return {now:2699900, delivery:0, reference:payload.reference, status:"pending",
+        beneficiary:{upi:"Pos.123@example",qr:"iVBORw0KGgoExample",payee:"Example & Company",
+        name:"Example Bank",branch:"Example",account:"000000012345",ifsc:"TEST0000001"}};
+    }
+  });
+  vm.runInContext(scripts + `
+    cart = [{id:15,qty:1,colour:"Burgundy",size:"One size"}];
+    promo = "ROYAL10";
+    paymentAPI = fakeAPI;
+    checkout();
+  `,ctx);
+  await new Promise(setImmediate);
+  assert.equal(method.value,"transfer");
+  assert.equal(find("#online-choice").hidden,true);
+  assert.equal(find("#cod-choice").hidden,true);
+  assert.equal(find("#pay").hidden,false);
+  assert.match(find("#pay").textContent,/Continue to payment · ₹26,999/);
+  await form.onsubmit({preventDefault(){},submitter:find("#pay")});
+  assert.deepEqual(calls,["config","transfer"]);
+  assert.match(form.innerHTML,/Awaiting bank confirmation/);
+  assert.doesNotMatch(form.innerHTML,/Payment received|Test Buyer|Example Street|9876543210/);
+  const target = form.innerHTML.match(/href="(upi:\/\/pay[^"]+)"/)[1];
+  const args = new URL(target.replaceAll("&amp;","&")).searchParams;
+  assert.deepEqual(Object.fromEntries(args),{pa:"Pos.123@example",pn:"Example & Company",cu:"INR",am:"26999.00"});
+  assert.match(form.innerHTML,/data:image\/png;base64,iVBORw0KGgoExample/);
+  const invoice = vm.runInContext('bankPanel({upi:"shop@example",qr:"iVBORw0KGgoExample",payee:"Demo"})',ctx);
+  assert.doesNotMatch(invoice,/amp;am=/);
 });

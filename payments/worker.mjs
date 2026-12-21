@@ -49,10 +49,11 @@ function transferSettings(env) {
       ![bank.payee,bank.name,bank.branch].every(v => typeof v === "string" && v.trim())) return null;
   const {payee, name, branch, account, ifsc} = bank;
   const result = {payee, name, branch, account, ifsc};
-  // A QR is optional. Only attach an independently checked, reusable bank image.
-  if (typeof bank.upi === "string" && /^[\w.-]+@[a-zA-Z0-9]+$/.test(bank.upi) &&
+  // Configure the UPI address and its checked, reusable QR together on the server.
+  const upi = env.ROYAL_UPI_ID || bank.upi;
+  if (typeof upi === "string" && /^[\w.-]+@[a-zA-Z0-9]+$/.test(upi) &&
       /^iVBORw0KGgo[A-Za-z0-9+/=]+$/.test(env.ROYAL_QR_PNG || "")) {
-    result.upi = bank.upi;
+    result.upi = upi;
     result.qr = env.ROYAL_QR_PNG;
   }
   return result;

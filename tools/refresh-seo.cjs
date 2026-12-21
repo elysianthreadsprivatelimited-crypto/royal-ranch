@@ -48,6 +48,7 @@ for (const p of products) {
           <p class="price">${money(p.price)}</p>
           <p>${escape(p.description)}</p>
           <small class="sample-note">${status}</small>
+          <small>AI illustration. Ask a stylist for photos of the actual piece.</small>
           <p>Colours · ${escape(p.colours.join(", "))}</p>
           <p>Sizes · ${escape(p.sizes.join(", "))}</p>
           <p>Reference RR-${p.id}</p>
