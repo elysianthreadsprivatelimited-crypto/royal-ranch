@@ -323,18 +323,18 @@ details p { color:var(--muted); padding-bottom:1.25rem }
 .business .btn { margin:0; width:100% }
 .business .text-link { margin-top:.5rem; max-width:100%; display:flex; width:fit-content }
 #topic-hint { margin-top:.35rem; font-size:1rem }
-/* Investor enquiry terms */
-.business .investor-jump { margin:0 0 1rem; color:var(--bronze) }
-#investor-terms { max-width:1150px; margin:clamp(2.5rem,6vw,5rem) auto 0; padding-top:clamp(2rem,4vw,3.5rem); border-top:1px solid var(--gold) }
-#investor-terms h2 { font-size:clamp(2.1rem,3.6vw,3.35rem); margin-bottom:1rem }
-#investor-terms > p:first-of-type { max-width:70ch }
-.investor-groups { display:grid; gap:1.75rem; margin:2rem 0 }
-.investor-groups section { min-width:0; display:flex; flex-direction:column; gap:.85rem; border-top:1px solid var(--line); padding-top:1.5rem }
-.investor-groups h3 { font-size:clamp(1.75rem,2.45vw,2.25rem) }
-.investor-groups .text-link { margin-top:auto; align-self:flex-start; color:var(--bronze); overflow-wrap:anywhere }
-.investor-note { border-left:3px solid var(--bronze); background:var(--paper); padding:1.1rem 1.35rem }
+/* Investor and franchise enquiry terms */
+.business .enquiry-jump { margin:0 0 1rem; color:var(--bronze) }
+.enquiry-terms { max-width:1150px; margin:clamp(2.5rem,6vw,5rem) auto 0; padding-top:clamp(2rem,4vw,3.5rem); border-top:1px solid var(--gold) }
+.enquiry-terms h2 { font-size:clamp(2.1rem,3.6vw,3.35rem); margin-bottom:1rem }
+.enquiry-terms > p:first-of-type { max-width:70ch }
+.enquiry-groups { display:grid; gap:1.75rem; margin:2rem 0 }
+.enquiry-groups section { min-width:0; display:flex; flex-direction:column; gap:.85rem; border-top:1px solid var(--line); padding-top:1.5rem }
+.enquiry-groups h3 { font-size:clamp(1.75rem,2.45vw,2.25rem) }
+.enquiry-groups .text-link { margin-top:auto; align-self:flex-start; color:var(--bronze); overflow-wrap:anywhere }
+.enquiry-note { border-left:3px solid var(--bronze); background:var(--paper); padding:1.1rem 1.35rem }
 @media (min-width:760px) {
-  .investor-groups { grid-template-columns:repeat(2,minmax(0,1fr)); gap:5vw }
+  .enquiry-groups { grid-template-columns:repeat(2,minmax(0,1fr)); gap:5vw }
   .business img { aspect-ratio:4/5; max-height:620px }
   .business dl div { grid-template-columns:minmax(7rem,1fr) 2fr; gap:1rem }
   .business .btn { width:auto }
