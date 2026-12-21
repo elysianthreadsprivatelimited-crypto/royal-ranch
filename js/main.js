@@ -145,7 +145,7 @@ function modal(title, content, style = "") {
   };
 }
 function logo() {
-  return `<a class="logo" href="index.html" aria-label="Royal Ranch home"><span><img src="images/crown.svg" width="70" height="44" alt="Golden Royal Ranch crown"></span>Royal Ranch</a>`;
+  return `<a class="logo" href="index.html" aria-label="Royal Ranch home"><img src="images/royal-ranch-logo.svg" width="736" height="390" alt="Royal Ranch gold winged monogram and wordmark"></a>`;
 }
 function navigation() {
   const links = [["Home","index.html"],["Shop","shop.html"],...categories.map(c => [c,categoryLink(c)])];

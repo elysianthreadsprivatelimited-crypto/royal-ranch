@@ -1,9 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
-  <title>Royal Ranch gold crown</title>
-  <rect width="96" height="96" rx="18" fill="#141310"/>
-  <path fill="#edc980" d="M12 29 33 46 48 19 63 46 84 29 74 64H22zM23 69H73V77H23z"/>
-  <circle cx="12" cy="27" r="4" fill="#edc980"/>
-  <circle cx="48" cy="18" r="4" fill="#edc980"/>
-  <circle cx="84" cy="27" r="4" fill="#edc980"/>
-  <path fill="#141310" d="m48 36 6 10-6 10-6-10z"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="-4 -177 800 800">
+  <title>Royal Ranch winged monogram</title>
+  <rect x="-4" y="-177" width="800" height="800" rx="120" fill="#050505"/>
+  <defs>
+    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="62" y1="52" x2="725" y2="366">
+      <stop stop-color="#c5ae88"/>
+      <stop offset=".34" stop-color="#d3bc98"/>
+      <stop offset=".67" stop-color="#e0cba8"/>
+      <stop offset="1" stop-color="#dfc69f"/>
+    </linearGradient>
+  </defs>
+  <!-- The interlocking winged monogram also appears on the site icon. -->
+  <g fill="url(#gold)" id="monogram">
+    <path d="M30.5 75.5H256C297 75.5 329.5 108 329.5 149V221.5H339.5V246.5H285C264 246.5 250.5 233.5 250.5 213.5V166Q250.5 153.5 238.5 153.5H110C98 153.5 87 143 85 129H253.5C267 129 275.5 138.5 275.5 151V210Q275.5 221.5 287 221.5H305V149C305 122 283 100 256 100H56C43 100 32.5 89 30.5 75.5Z"/>
+    <path d="M142 183H219Q221 183 221 185V212C221 247 249 276 285.5 276V301C236 301 196.5 261 196.5 212V207.5H168C155 207.5 145 197 142 183Z"/>
+    <path d="M762.5 75.5H540.5C500 75.5 467.5 108 467.5 149V276H438V265.5H413.5V370.5C450 370.5 479 353 490.5 319.5H464.5Q456 337 438 344V300.5H510.5C560 300.5 599.5 261 599.5 212V207.5H630C642 207.5 651.5 197 654.5 183H577Q575 183 575 185V212C575 247.5 546.5 276 510.5 276H492V246.5H512C532.5 246.5 546 233 546 213.5V166Q546 153.5 558 153.5H683.5C697 153.5 706 143 708.5 129H543.5Q521 129 521 152V210Q521 221.5 509 221.5H492V149C492 122 513.5 100 540.5 100H737.5C750 100 760.5 89 762.5 75.5Z"/>
+    <path fill-rule="evenodd" d="M359 76Q365 75.5 376 75.5C411 75.5 438 102 438 137.5V221.5H448.5V246.5H383.5V276H394.5V300.5H329C332.5 321 341 336 359 344V319.5H383.5V370.5C338 370.5 304.5 336.5 304.5 293.5V265.5H329V276H359ZM383.5 100.5V221.5H413.5V137.5Q413.5 108 383.5 100.5Z"/>
+  </g>
 </svg>

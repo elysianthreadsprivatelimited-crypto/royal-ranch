@@ -3,12 +3,11 @@
    4. Catalogue and product    5. Bag and forms
    6. Editorial and help       7. Footer and dialogs
    8. Larger screens
-   The three Google Fonts are included locally for offline use. */
+   The Google Fonts are included locally for offline use. */
 @font-face{font-family:Jost;src:url("../fonts/jost.woff2") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:Jost;src:url("../fonts/jost-medium.woff2") format("woff2");font-weight:500;font-display:swap}
 @font-face{font-family:Cormorant;src:url("../fonts/garamond.woff2") format("woff2");font-weight:500;font-display:swap}
 @font-face{font-family:Cormorant;src:url("../fonts/garamond-italic.woff2") format("woff2");font-weight:500;font-style:italic;font-display:swap}
-@font-face{font-family:Cinzel;src:url("../fonts/cinzel-bold.woff2") format("woff2");font-weight:600;font-display:swap}
 
 :root {
   --black: #141310;
@@ -75,16 +74,16 @@ small { display:block; font-size:.875rem; line-height:1.5; color:var(--muted) }
 .skip:focus { top:1rem }
 
 /* 2. Masthead. The narrow announcement can be changed in STORE.offer. */
-#masthead { background:var(--ivory); border-bottom:1px solid #17140c18 }
+#masthead { background:#000; color:var(--ivory); border-bottom:1px solid #d6bb8529 }
 .announcement { background:#11100e; color:#f9efdb; min-height:31px; display:flex; align-items:center; justify-content:center; text-align:center; padding:.35rem .7rem }
 .announcement a { display:flex; align-items:center; gap:.85rem; text-transform:uppercase; font-size:clamp(.61rem,1.3vw,.705rem); line-height:1.4; letter-spacing:.15em }
 .announcement a::before,.announcement a::after { content:""; width:10px; height:10px; background:var(--gold); clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%) }
-.bar { display:flex; align-items:center; justify-content:space-between; padding:0 .35rem; margin:auto; max-width:1800px; height:71px }
-.logo { display:inline-flex; align-items:center; justify-content:center; flex-direction:column; gap:3px; font:600 clamp(.96rem,4.6vw,1.4rem)/1.1 Cinzel,Georgia,serif; text-transform:uppercase; letter-spacing:.065em; white-space:nowrap }
-.logo span { display:flex; align-items:center; gap:5px }
-.logo span::before,.logo span::after { content:""; background:linear-gradient(90deg, transparent, #b18a42); width:23px; height:1px }
-.logo span::after { transform:rotate(180deg) }
-.logo img { width:auto; height:19px }
+.bar { display:flex; align-items:center; justify-content:space-between; padding:0 .35rem; margin:auto; max-width:1800px; height:84px }
+/* The artwork includes the lettering. Keep the monogram and name together. */
+.logo { display:inline-block; width:clamp(108px,33vw,128px); vertical-align:middle }
+.logo img { width:100%; height:auto; object-fit:contain }
+#footer .logo { width:min(178px,100%); margin-bottom:.35rem }
+#masthead .icon-btn:hover { color:var(--gold) }
 .mobile-tools,.actions { display:flex; align-items:center }
 .desktop-menu,.desktop { display:none }
 .actions .icon,.mobile-tools .icon { height:21px; width:21px }
@@ -295,7 +294,6 @@ dialog.photo-view { width:min(95vw,860px) }
   .announcement a { letter-spacing:.09em; gap:.45rem }
   .bar { padding:0 }
   .bar .icon-btn { width:39px }
-  .logo { font-size:.87rem }
   .sort select { width:6.5rem }
   .ornament { font-size:1.85rem }
 }
@@ -321,9 +319,8 @@ dialog.photo-view { width:min(95vw,860px) }
   .line-actions { justify-content:flex-start; gap:2.25rem }
 }
 @media (min-width:760px) {
-  .bar { height:81px; padding-inline:var(--edge) }
-  .logo { font-size:1.5rem }
-  .logo img { height:24px }
+  .bar { height:94px; padding-inline:var(--edge) }
+  .bar .logo { width:138px }
   .announcement { min-height:34px }
   .announcement a { letter-spacing:.18em; gap:1.3rem }
   .hero,.callout { justify-content:flex-start; align-items:center; text-align:left }
@@ -372,15 +369,14 @@ dialog.photo-view { width:min(95vw,860px) }
 }
 @media (min-width:1000px) {
   .categories { padding-top:3.25vw }
-  .bar { height:84px; gap:1.4rem; padding:0 4vw }
-  .bar .logo { font-size:clamp(1.16rem,1.67vw,1.85rem); gap:4px }
-  .logo img { height:26px }
+  .bar { height:100px; gap:1.4rem; padding:0 4vw }
+  .bar .logo { width:clamp(132px,11vw,152px) }
   .mobile-tools { display:none }
   .desktop { display:grid }
   .desktop-menu { display:flex; gap:clamp(1rem,2.17vw,2.8rem); align-items:center }
   .desktop-menu a { position:relative; font-size:clamp(.745rem,.94vw,.94rem); text-transform:uppercase; font-weight:500; letter-spacing:.095em; display:flex; align-items:center; min-height:46px }
   .desktop-menu a::after { content:""; background:#a97c31; height:1px; width:100%; position:absolute; bottom:4px; left:0; transform:scaleX(0); transition:transform .25s }
-  .desktop-menu a[aria-current],.desktop-menu a:hover { color:var(--bronze) }
+  .desktop-menu a[aria-current],.desktop-menu a:hover { color:var(--gold) }
   .desktop-menu a[aria-current]::after,.desktop-menu a:hover::after { transform:scaleX(1) }
   .actions { gap:clamp(.05rem,.55vw,.75rem) }
   .actions .icon { width:23px; height:23px }
