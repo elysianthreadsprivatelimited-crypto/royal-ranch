@@ -672,26 +672,257 @@ const products = [
     styleCode: "RR-W09", tags: "jackets puffer boys", colours: ["Navy"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "A navy puffer with a hood, a zip front and horizontal quilting.", newArrival: true, featured: false
   },
+  {
+    id: 112, verified: true, availability: "InStock", name: "Belted Rib Cardigan", price: 29999, discountPercent: 0,
+    category: "Women", collection: "Winter Collection", image: "images/winter/rr-w10.webp", shareImage: "images/share/rr-112.jpg",
+    styleCode: "RR-W10", tags: "cardigans sweaters knitwear", colours: ["Burgundy"], sizes: ["XS","S","M","L","XL","XXL"],
+    description: "A ribbed shawl collar, patch pockets and a tie belt frame this long cardigan.", newArrival: true, featured: false
+  },
+  {
+    id: 113, verified: true, availability: "InStock", name: "Roll Neck Knit Dress", price: 29999, discountPercent: 0,
+    category: "Women", collection: "Winter Collection", image: "images/winter/rr-w11.webp", shareImage: "images/share/rr-113.jpg",
+    styleCode: "RR-W11", tags: "sweater dresses knitwear", colours: ["Ivory"], sizes: ["XS","S","M","L","XL","XXL"],
+    description: "Fine vertical ribs run from the folded collar to a knee-length hem.", newArrival: true, featured: false
+  },
+  {
+    id: 114, verified: true, availability: "InStock", name: "Diamond Quilted Vest", price: 49999, discountPercent: 0,
+    category: "Women", collection: "Winter Collection", image: "images/winter/rr-w12.webp", shareImage: "images/share/rr-114.jpg",
+    styleCode: "RR-W12", tags: "vests jackets gilet", colours: ["Olive"], sizes: ["XS","S","M","L","XL","XXL"],
+    description: "A high stand collar and diamond quilting give this sleeveless zip vest its shape.", newArrival: true, featured: false
+  },
+  {
+    id: 115, verified: true, availability: "InStock", name: "Pouch Pocket Hoodie", price: 29999, discountPercent: 0,
+    category: "Men", collection: "Winter Collection", image: "images/winter/rr-w13.webp", shareImage: "images/share/rr-115.jpg",
+    styleCode: "RR-W13", tags: "hoodies sweatshirts", colours: ["Espresso"], sizes: ["XS","S","M","L","XL","XXL"],
+    description: "A deep drawstring hood and a roomy front pocket finish this dark brown pullover.", newArrival: true, featured: false
+  },
+  {
+    id: 116, verified: true, availability: "InStock", name: "Windowpane Overshirt", price: 29999, discountPercent: 0,
+    category: "Men", collection: "Winter Collection", image: "images/winter/rr-w14.webp", shareImage: "images/share/rr-116.jpg",
+    styleCode: "RR-W14", tags: "shirts overshirts checks", colours: ["Navy"], sizes: ["XS","S","M","L","XL","XXL"],
+    description: "Grey windowpane checks cross a button front and two chest pockets.", newArrival: true, featured: false
+  },
+  {
+    id: 117, verified: true, availability: "InStock", name: "Half-Zip Sweater", price: 29999, discountPercent: 0,
+    category: "Men", collection: "Winter Collection", image: "images/winter/rr-w15.webp", shareImage: "images/share/rr-117.jpg",
+    styleCode: "RR-W15", tags: "sweaters pullovers knitwear", colours: ["Oxblood"], sizes: ["XS","S","M","L","XL","XXL"],
+    description: "A gold half zip opens the standing collar on this ribbed knit.", newArrival: true, featured: false
+  },
+  {
+    id: 118, verified: true, availability: "InStock", name: "Lilac Crew Sweatshirt", price: 29999, discountPercent: 0,
+    category: "Kids", collection: "Winter Collection", image: "images/winter/rr-w16.webp", shareImage: "images/share/rr-118.jpg",
+    styleCode: "RR-W16", tags: "sweatshirts girls", colours: ["Lavender"], sizes: ["5–6","7–8","9–10","11–12"],
+    description: "A rounded neckline and gathered cuffs give this sweatshirt an easy fit.", newArrival: true, featured: false
+  },
+  {
+    id: 119, verified: true, availability: "InStock", name: "Fleece Jogger Set", price: 29999, discountPercent: 0,
+    category: "Kids", collection: "Winter Collection", image: "images/winter/rr-w17.webp", shareImage: "images/share/rr-119.jpg",
+    styleCode: "RR-W17", tags: "hoodies tracksuits boys", colours: ["Teal"], sizes: ["5–6","7–8","9–10","11–12"],
+    description: "A deep teal hooded top pairs with matching cuffed joggers.", newArrival: true, featured: false
+  },
+  {
+    id: 120, verified: true, availability: "InStock", name: "Padded Zip Vest", price: 49999, discountPercent: 0,
+    category: "Kids", collection: "Winter Collection", image: "images/winter/rr-w18.webp", shareImage: "images/share/rr-120.jpg",
+    styleCode: "RR-W18", tags: "vests jackets gilet girls", colours: ["Rust"], sizes: ["5–6","7–8","9–10","11–12"],
+    description: "Horizontal quilting and a high collar frame this bright orange sleeveless layer.", newArrival: true, featured: false
+  },
+  {
+    id: 121, verified: true, availability: "InStock", name: "Hooded Parka", price: 49999, discountPercent: 0,
+    category: "Women", collection: "Winter Collection", image: "images/winter/rr-w19.webp", shareImage: "images/share/rr-121.jpg",
+    styleCode: "RR-W19", tags: "jackets parkas", colours: ["Pine"], sizes: ["XS","S","M","L","XL","XXL"],
+    description: "A drawstring hood, shaped waist and roomy flap pockets finish this green parka.", newArrival: true, featured: false
+  },
+  {
+    id: 122, verified: true, availability: "InStock", name: "Midnight Bomber Jacket", price: 49999, discountPercent: 0,
+    category: "Men", collection: "Winter Collection", image: "images/winter/rr-w20.webp", shareImage: "images/share/rr-122.jpg",
+    styleCode: "RR-W20", tags: "jackets bombers", colours: ["Black"], sizes: ["XS","S","M","L","XL","XXL"],
+    description: "A satin sheen contrasts with the ribbed collar and cuffs on this zip jacket.", newArrival: true, featured: false
+  },
+  {
+    id: 123, verified: true, availability: "InStock", name: "Button Front Teddy Coat", price: 69999, discountPercent: 0,
+    category: "Kids", collection: "Winter Collection", image: "images/winter/rr-w21.webp", shareImage: "images/share/rr-123.jpg",
+    styleCode: "RR-W21", tags: "coats girls", colours: ["Cream"], sizes: ["5–6","7–8","9–10","11–12"],
+    description: "Oversized lapels and dark buttons stand out against the soft, textured finish.", newArrival: true, featured: false
+  },
+  {
+    id: 124, verified: true, availability: "InStock", name: "Riding Boots", price: 19999, discountPercent: 0,
+    category: "Footwear", collection: "Winter Collection", image: "images/winter/rr-w22.webp", shareImage: "images/share/rr-124.jpg",
+    styleCode: "RR-W22", tags: "women boots knee high shoes", colours: ["Chocolate"], sizes: ["3","4","5","6","7","8"],
+    description: "Knee-high brown boots with a low block heel and a gold emblem near the cuff.", newArrival: true, featured: false
+  },
+  {
+    id: 125, verified: true, availability: "InStock", name: "Lace-Up Ankle Boots", price: 19999, discountPercent: 0,
+    category: "Footwear", collection: "Winter Collection", image: "images/winter/rr-w23.webp", shareImage: "images/share/rr-125.jpg",
+    styleCode: "RR-W23", tags: "men boots shoes", colours: ["Black"], sizes: ["6","7","8","9","10","11"],
+    description: "Contrast stitching, metal eyelets and a ridged sole finish these high lace-ups.", newArrival: true, featured: false
+  },
+  {
+    id: 126, verified: true, availability: "InStock", name: "Quilted Backpack", price: 9999, discountPercent: 0,
+    category: "Accessories", collection: "Winter Collection", image: "images/winter/rr-w24.webp", shareImage: "images/share/rr-126.jpg",
+    styleCode: "RR-W24", tags: "bags backpacks", colours: ["Navy"], sizes: ["One size"],
+    description: "A top handle and zipped front pocket sit against diamond quilting.", newArrival: true, featured: false
+  },
+  {
+    id: 127, verified: true, availability: "InStock", name: "Fisherman Beanie", price: 9999, discountPercent: 0,
+    category: "Accessories", collection: "Winter Collection", image: "images/winter/rr-w25.webp", shareImage: "images/share/rr-127.jpg",
+    styleCode: "RR-W25", tags: "beanies hats caps knitwear", colours: ["Merlot"], sizes: ["One size"],
+    description: "Chunky ribs and a deep turned cuff give this red beanie its shape.", newArrival: true, featured: false
+  },
+  {
+    id: 128, verified: true, availability: "InStock", name: "Fringed Scarf", price: 9999, discountPercent: 0,
+    category: "Accessories", collection: "Winter Collection", image: "images/winter/rr-w26.webp", shareImage: "images/share/rr-128.jpg",
+    styleCode: "RR-W26", tags: "scarves wraps", colours: ["Camel"], sizes: ["One size"],
+    description: "A long camel scarf with a brushed finish and loose fringe at each end.", newArrival: true, featured: false
+  },
+  {
+    id: 129, verified: true, availability: "InStock", name: "Cuff Detail Gloves", price: 9999, discountPercent: 0,
+    category: "Accessories", collection: "Winter Collection", image: "images/winter/rr-w27.webp", shareImage: "images/share/rr-129.jpg",
+    styleCode: "RR-W27", tags: "gloves", colours: ["Espresso"], sizes: ["One size"],
+    description: "Dark brown gloves with a smooth finish, raised seams and a gold cuff detail.", newArrival: true, featured: false
+  },
+  {
+    id: 130, verified: true, availability: "InStock", name: "Belted Shirt Dress", price: 29999, discountPercent: 0,
+    category: "Women", collection: "Summer Collection", image: "images/summer/rr-s01.webp", shareImage: "images/share/rr-130.jpg",
+    styleCode: "RR-S01", tags: "dresses shirt dresses", colours: ["Sky Blue"], sizes: ["XS","S","M","L","XL","XXL"],
+    description: "A matching buckle belt shapes the short-sleeved button-front dress.", newArrival: true, featured: false
+  },
+  {
+    id: 131, verified: true, availability: "InStock", name: "Tiered Sundress", price: 29999, discountPercent: 0,
+    category: "Women", collection: "Summer Collection", image: "images/summer/rr-s02.webp", shareImage: "images/share/rr-131.jpg",
+    styleCode: "RR-S02", tags: "dresses sundresses maxi", colours: ["Marigold"], sizes: ["XS","S","M","L","XL","XXL"],
+    description: "Wide straps and a square neckline lead into a tiered, full-length skirt.", newArrival: true, featured: false
+  },
+  {
+    id: 132, verified: true, availability: "InStock", name: "Border Print Kaftan", price: 29999, discountPercent: 0,
+    category: "Women", collection: "Summer Collection", image: "images/summer/rr-s03.webp", shareImage: "images/share/rr-132.jpg",
+    styleCode: "RR-S03", tags: "kaftans dresses resort", colours: ["Turquoise"], sizes: ["XS","S","M","L","XL","XXL"],
+    description: "A white patterned border frames the V-neck, wide sleeves and flowing hem.", newArrival: true, featured: false
+  },
+  {
+    id: 133, verified: true, availability: "InStock", name: "Tipped Collar Polo", price: 29999, discountPercent: 0,
+    category: "Men", collection: "Summer Collection", image: "images/summer/rr-s04.webp", shareImage: "images/share/rr-133.jpg",
+    styleCode: "RR-S04", tags: "polo shirts polos tees", colours: ["Pine"], sizes: ["XS","S","M","L","XL","XXL"],
+    description: "Cream tipping trims the collar and sleeves of a deep green polo.", newArrival: true, featured: false
+  },
+  {
+    id: 134, verified: true, availability: "InStock", name: "Camp Collar Shirt", price: 29999, discountPercent: 0,
+    category: "Men", collection: "Summer Collection", image: "images/summer/rr-s05.webp", shareImage: "images/share/rr-134.jpg",
+    styleCode: "RR-S05", tags: "shirts resort striped", colours: ["Sky Blue"], sizes: ["XS","S","M","L","XL","XXL"],
+    description: "Blue and white stripes meet an open collar and a straight, relaxed hem.", newArrival: true, featured: false
+  },
+  {
+    id: 135, verified: true, availability: "InStock", name: "Tailored Summer Shorts", price: 29999, discountPercent: 0,
+    category: "Men", collection: "Summer Collection", image: "images/summer/rr-s06.webp", shareImage: "images/share/rr-135.jpg",
+    styleCode: "RR-S06", tags: "shorts bermuda", colours: ["Sand"], sizes: ["XS","S","M","L","XL","XXL"],
+    description: "Beige shorts with belt loops, side pockets and a straight cut above the knee.", newArrival: true, featured: false
+  },
+  {
+    id: 136, verified: true, availability: "InStock", name: "Garden Sundress", price: 29999, discountPercent: 0,
+    category: "Kids", collection: "Summer Collection", image: "images/summer/rr-s07.webp", shareImage: "images/share/rr-136.jpg",
+    styleCode: "RR-S07", tags: "dresses sundresses floral girls", colours: ["Rose Pink"], sizes: ["5–6","7–8","9–10","11–12"],
+    description: "Flutter sleeves and tiny pink flowers finish a tiered skirt.", newArrival: true, featured: false
+  },
+  {
+    id: 137, verified: true, availability: "InStock", name: "Ocean Crew T-Shirt", price: 29999, discountPercent: 0,
+    category: "Kids", collection: "Summer Collection", image: "images/summer/rr-s08.webp", shareImage: "images/share/rr-137.jpg",
+    styleCode: "RR-S08", tags: "t-shirts tees boys", colours: ["Blue"], sizes: ["5–6","7–8","9–10","11–12"],
+    description: "A bright blue short-sleeved tee with a classic round neck.", newArrival: true, featured: false
+  },
+  {
+    id: 138, verified: true, availability: "InStock", name: "Resort Shorts Set", price: 29999, discountPercent: 0,
+    category: "Kids", collection: "Summer Collection", image: "images/summer/rr-s09.webp", shareImage: "images/share/rr-138.jpg",
+    styleCode: "RR-S09", tags: "shirts shorts sets boys", colours: ["Mint"], sizes: ["5–6","7–8","9–10","11–12"],
+    description: "An open-collar shirt pairs with matching shorts in pale green.", newArrival: true, featured: false
+  },
+  {
+    id: 139, verified: true, availability: "InStock", name: "Wide-Leg Trouser Set", price: 29999, discountPercent: 0,
+    category: "Women", collection: "Summer Collection", image: "images/summer/rr-s10.webp", shareImage: "images/share/rr-139.jpg",
+    styleCode: "RR-S10", tags: "co-ords trousers sets", colours: ["Terracotta"], sizes: ["XS","S","M","L","XL","XXL"],
+    description: "An easy sleeveless top with matching wide-leg trousers in a warm clay shade.", newArrival: true, featured: false
+  },
+  {
+    id: 140, verified: true, availability: "InStock", name: "Band Collar Kurta", price: 29999, discountPercent: 0,
+    category: "Men", collection: "Summer Collection", image: "images/summer/rr-s11.webp", shareImage: "images/share/rr-140.jpg",
+    styleCode: "RR-S11", tags: "kurtas shirts", colours: ["Ivory"], sizes: ["XS","S","M","L","XL","XXL"],
+    description: "A short button placket, long sleeves and side slits shape this ivory kurta.", newArrival: true, featured: false
+  },
+  {
+    id: 141, verified: true, availability: "InStock", name: "Denim Dungarees", price: 29999, discountPercent: 0,
+    category: "Kids", collection: "Summer Collection", image: "images/summer/rr-s12.webp", shareImage: "images/share/rr-141.jpg",
+    styleCode: "RR-S12", tags: "overalls dungarees girls", colours: ["Light Blue"], sizes: ["5–6","7–8","9–10","11–12"],
+    description: "A front bib pocket and adjustable straps finish these light wash dungarees.", newArrival: true, featured: false
+  },
+  {
+    id: 142, verified: true, availability: "InStock", name: "Cross-Strap Sandals", price: 19999, discountPercent: 0,
+    category: "Footwear", collection: "Summer Collection", image: "images/summer/rr-s13.webp", shareImage: "images/share/rr-142.jpg",
+    styleCode: "RR-S13", tags: "women flats sandals shoes", colours: ["Tan"], sizes: ["3","4","5","6","7","8"],
+    description: "Two wide crossing straps and stitched edges frame a flat slip-on sandal.", newArrival: true, featured: false
+  },
+  {
+    id: 143, verified: true, availability: "InStock", name: "Rope Sole Espadrilles", price: 19999, discountPercent: 0,
+    category: "Footwear", collection: "Summer Collection", image: "images/summer/rr-s14.webp", shareImage: "images/share/rr-143.jpg",
+    styleCode: "RR-S14", tags: "men loafers shoes espadrilles", colours: ["Navy"], sizes: ["6","7","8","9","10","11"],
+    description: "Deep blue slip-ons with a rounded toe and woven rope trim.", newArrival: true, featured: false
+  },
+  {
+    id: 144, verified: true, availability: "InStock", name: "Ribbon Sun Hat", price: 9999, discountPercent: 0,
+    category: "Accessories", collection: "Summer Collection", image: "images/summer/rr-s15.webp", shareImage: "images/share/rr-144.jpg",
+    styleCode: "RR-S15", tags: "hats sun hats", colours: ["Natural"], sizes: ["One size"],
+    description: "A wide woven brim meets a black ribbon tied in a bow.", newArrival: true, featured: false
+  },
+  {
+    id: 145, verified: true, availability: "InStock", name: "Club Cap", price: 9999, discountPercent: 0,
+    category: "Accessories", collection: "Summer Collection", image: "images/summer/rr-s16.webp", shareImage: "images/share/rr-145.jpg",
+    styleCode: "RR-S16", tags: "hats caps baseball", colours: ["Forest Green"], sizes: ["One size"],
+    description: "A curved brim and stitched green panels frame the gold wing emblem.", newArrival: true, featured: false
+  },
+  {
+    id: 146, verified: true, availability: "InStock", name: "Harbour Tote", price: 9999, discountPercent: 0,
+    category: "Accessories", collection: "Summer Collection", image: "images/summer/rr-s17.webp", shareImage: "images/share/rr-146.jpg",
+    styleCode: "RR-S17", tags: "bags beach tote", colours: ["Cream"], sizes: ["One size"],
+    description: "Navy handles and a contrasting base finish this roomy cream tote.", newArrival: true, featured: false
+  },
+  {
+    id: 147, verified: true, availability: "InStock", name: "Amber Square Sunglasses", price: 9999, discountPercent: 0,
+    category: "Accessories", collection: "Summer Collection", image: "images/summer/rr-s18.webp", shareImage: "images/share/rr-147.jpg",
+    styleCode: "RR-S18", tags: "sunglasses eyewear shades", colours: ["Tortoise"], sizes: ["One size"],
+    description: "A mottled tortoiseshell frame surrounds brown square lenses.", newArrival: true, featured: false
+  },
 ].map(applyProductDiscount);
 
-// Change this list of existing product IDs to curate the Winter Collection.
-// Keep each ID once. Prices, variants and stock come from the original item.
-const winterIds = [103, 107, 111, 104, 106, 110, 105, 109, 108, 6, 96, 26, 19, 88, 102, 17, 53, 8, 67, 4, 45, 5, 7, 98, 89];
-const winterProducts = winterIds.map(id => products.find(item => item.id === id)).filter(Boolean);
+// The order here determines the seasonal display. Stock, sizes and prices
+// always come from the main products array, including at checkout.
+const winterIds = [
+  112, 115, 118, 121, 122, 123, 124, 125, 126,
+  113, 117, 120, 114, 116, 119, 127, 128, 129,
+  103, 107, 111, 104, 106, 110, 105, 109, 108,
+  6, 96, 26, 19, 88, 102, 17, 53, 8, 67, 4, 45, 5, 7, 98, 89
+];
+const summerIds = [
+  130, 133, 136, 139, 140, 141, 142, 143, 144,
+  131, 134, 137, 132, 135, 138, 145, 146, 147
+];
+const byId = new Map(products.map(p => [p.id,p]));
+const winterProducts = winterIds.map(id=>byId.get(id)).filter(Boolean);
+const summerProducts = summerIds.map(id=>byId.get(id)).filter(Boolean);
+const seasons = {
+  winter: {name:"Winter", items:winterProducts, ids:winterIds},
+  summer: {name:"Summer", items:summerProducts, ids:summerIds}
+};
 
-// Keep the nine featured pieces together on the default Winter page. A price
-// sort uses the normal grid so prices stay in order across the entire result.
-function winterGridHTML(list, renderCard) {
+// Keep the featured pieces together. A price sort uses the normal grid to
+// keep prices in order across the entire collection.
+function seasonalGridHTML(list, renderCard, season) {
   const firstOther = list.findIndex(p => !p.styleCode);
   const count = firstOther < 0 ? list.length : firstOther;
   if (!count) return list.map(renderCard).join("\n");
   const more = list.slice(count);
-  return `<section class="winter-arrivals" aria-labelledby="winter-heading">
-    <h2 id="winter-heading">New winter styles</h2>
-    <p>Choose a size to buy online. Product images are AI illustrations.</p>
+  return `<section class="season-arrivals" aria-labelledby="season-heading">
+    <h2 id="season-heading">New ${season} styles</h2>
+    <p>Choose a piece to buy online. Product images are AI illustrations.</p>
     <div class="product-grid">${list.slice(0,count).map(renderCard).join("\n")}</div>
-  </section>${more.length ? '<h2 class="winter-more">More winter pieces</h2>' : ""}
-  ${more.map((p,i)=>renderCard(p,i+count)).join("\n")}`;
+  </section>${more.length ? `<h2 class="season-more">More ${season} pieces</h2>` : ""}
+${more.map((p,i)=>renderCard(p,i+count)).join("\n")}`;
 }
 
 // The storefront, static pages and server all use price as the current selling price.
@@ -767,4 +998,4 @@ function productInfo(p) {
 }
 
 // The optional catalogue refresh utility reads the same data as the store.
-if (typeof module !== "undefined") module.exports = {products, productInfo, productPriceHTML, storeURL, winterIds, winterProducts, winterGridHTML};
+if (typeof module !== "undefined") module.exports = {products, productInfo, productPriceHTML, storeURL, winterIds, winterProducts, summerIds, summerProducts, seasons, seasonalGridHTML};

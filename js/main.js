@@ -171,10 +171,10 @@ function businessLinks() {
   </div>`;
 }
 function navigation() {
-  const links = [["Home","index.html"],["Shop","shop.html"],["Winter","winter.html"],...categories.map(c => [c,categoryLink(c)])];
+  const links = [["Home","index.html"],["Shop","shop.html"],["Winter","winter.html"],["Summer","summer.html"],...categories.map(c => [c,categoryLink(c)])];
   let current = page === "index" ? "Home" : "";
   if (page === "shop") current = params.get("category") || document.body.dataset.category || "Shop";
-  if (document.body.dataset.season === "winter") current = "Winter";
+  current = seasons[document.body.dataset.season]?.name || current;
   const menu = links.map(([text, url]) => `<a href="${url}" ${current === text ? 'aria-current="page"' : ""}>${text}</a>`).join("");
   $("#masthead").innerHTML = `
     <div class="announcement"><a href="contact.html?topic=appointment">${escapeHTML(STORE.offer)}</a></div>
@@ -194,7 +194,7 @@ function navigation() {
     </div>`;
   $("#menu").onclick = () => modal("Royal Ranch", `<nav class="drawer-links">${menu}
     <a href="shop.html?collection=New+Arrivals">New Arrivals</a><a href="lookbook.html">Collections</a>
-    <a href="account.html">My Account</a><a href="about.html">About Us</a><a href="contact.html">Contact Us</a></nav>
+    <a href="account.html">My Account</a><a href="admin.html">Admin login</a><a href="admin.html#portal">Partner portal</a><a href="about.html">About Us</a><a href="contact.html">Contact Us</a></nav>
     <nav class="drawer-explore" aria-label="Explore"><h3>Explore</h3>${businessLinks()}</nav>`, "drawer");
   $$(".search-trigger").forEach(button => button.onclick = showSearch);
 }
@@ -232,9 +232,10 @@ function footer() {
   $("#footer").innerHTML = `<div class="wrap footer-grid">
     <div>${logo()}<p>Luxury fashion for the whole family.</p></div>
     <nav aria-label="Explore"><h3>Explore</h3>
-      <a href="shop.html">Shop All</a><a href="winter.html">Winter Collection</a><a href="shop.html?collection=New+Arrivals">New Arrivals</a>
+      <a href="shop.html">Shop All</a><a href="winter.html">Winter Collection</a><a href="summer.html">Summer Collection</a><a href="shop.html?collection=New+Arrivals">New Arrivals</a>
       <a href="lookbook.html">Collections &amp; Lookbook</a><a href="about.html">About Us</a>
       <a href="account.html">My Account</a>
+      <a href="admin.html">Admin login</a><a href="admin.html#portal">Partner portal</a>
       ${businessLinks()}
     </nav>
     <div id="client-care"><h3>Client care</h3><a href="contact.html">Contact Us</a>
@@ -419,7 +420,7 @@ function card(p) {
     `<button class="btn quick-buy" type="button" data-buy="${p.id}" aria-label="Buy ${escapeHTML(p.name)} now" aria-haspopup="dialog">Buy now</button>` : "";
   return `<article class="card">
     <a href="${productLink(p)}">
-      <div class="card-photo">${itemImage(p)}</div>
+      <div data-piece="${p.id}" class="card-photo${p.styleCode ? " signed-photo" : ""}">${itemImage(p)}</div>
       ${style}<h3>${escapeHTML(p.name)}</h3>
       ${productInfo(p).verified
         ? productPriceHTML(p)
@@ -438,15 +439,17 @@ document.addEventListener("click", event => {
   if (!button) return;
   const p = productById(button.dataset.buy);
   if (!canBuyNow(p)) return;
-  modal("Choose your size", `
+  const single = p.sizes.length === 1;
+  const label = p.category === "Kids" ? "Size in years" : p.category === "Footwear" ? "Size (India / UK)" : "Size";
+  modal(single ? "Review your selection" : "Choose your size", `
     <a class="suggestion" href="${productLink(p)}">${itemImage(p)}
       <div><strong>${escapeHTML(p.name)}</strong><small>${p.category} · ${escapeHTML(p.colours[0])}</small>
       ${productPriceHTML(p)}</div>
     </a>
     <form id="quick-order">
-      <fieldset><legend>${p.category === "Kids" ? "Size in years" : "Size"}</legend>
+      ${single ? `<p>${escapeHTML(p.sizes[0])}</p>` : `<fieldset><legend>${label}</legend>
         <div class="choices">${variants("size",p.sizes,true)}</div>
-      </fieldset>
+      </fieldset>`}
       <small>AI illustration · <a href="${productLink(p)}">View product details</a></small>
       ${cart.length ? "<p>Your other bag items will also be included at checkout.</p>" : ""}
       <div class="stack">
@@ -457,7 +460,7 @@ document.addEventListener("click", event => {
   const form = $("#quick-order");
   form.onsubmit = e => {
     e.preventDefault();
-    const size = form.elements.size.value;
+    const size = single ? p.sizes[0] : form.elements.size.value;
     if (!p.sizes.includes(size)) return;
     $("#dialog").close();
     addSelection(p, p.colours[0], size, e.submitter?.value === "checkout");
@@ -526,7 +529,8 @@ function home() {
 
 // Shop filters can be combined and shared in a URL.
 function matchesSearch(item, search) {
-  const season = winterIds.includes(item.id) ? "winter collection winterwear" : "";
+  const season = winterIds.includes(item.id) ? "winter collection winterwear" :
+    summerIds.includes(item.id) ? "summer collection summerwear" : "";
   const text = [item.name, item.category, item.collection, season, item.styleCode, item.tags,
     "RR-" + item.id, ...item.colours, item.description].join(" ").toLowerCase();
   return search.trim().toLowerCase().replace(/[’']s\b/g,"").split(/\s+/)
@@ -534,9 +538,10 @@ function matchesSearch(item, search) {
 }
 function shop() {
   const originalTitle = document.title;
-  // The seasonal page stays in the Winter Collection even after clearing filters.
-  const winter = document.body.dataset.season === "winter";
-  const catalogue = winter ? winterProducts : products;
+  // Clearing filters stays within the current season.
+  const season = document.body.dataset.season;
+  const seasonal = Object.hasOwn(seasons,season);
+  const catalogue = seasonal ? seasons[season].items : products;
   const initialCategory = document.body.dataset.category || "";
   const defaultCanonical = $('link[rel="canonical"]').href;
   const fields = {q:$("#query"), category:$("#category"), collection:$("#collection"), size:$("#size"), colour:$("#colour"), price:$("#price"), sort:$("#sort")};
@@ -545,20 +550,21 @@ function shop() {
     items.forEach(item => fields[field].add(new Option(item, item)));
   }
   options("category","All categories",categories);
-  const collections = unique(catalogue.map(p => p.collection)).filter(name => name !== "Winter Collection");
-  if (!winter) collections.unshift("Winter Collection");
+  const seasonNames = Object.values(seasons).map(s => s.name + " Collection");
+  const collections = unique(catalogue.map(p => p.collection)).filter(name => !seasonNames.includes(name));
+  if (!seasonal) collections.unshift(...seasonNames);
   options("collection","All collections",["New Arrivals",...collections]);
   options("colour","All colours",unique(catalogue.flatMap(p => p.colours)).sort());
   options("size","All sizes",unique(catalogue.flatMap(p => p.sizes)));
-  const limit = winter ? winterProducts.length : 24;
+  const limit = seasonal ? catalogue.length : 24;
   // Category pages link to every design, including those below the first 24.
   let shown = initialCategory ? Math.max(limit, products.filter(p => p.category === initialCategory).length) : limit;
   function render() {
     const state = new URLSearchParams();
     for (const [key, field] of Object.entries(fields)) if (field.value) state.set(key,field.value);
     const {q = "", category, collection, colour, size, price, sort} = Object.fromEntries(state);
-    const seasonalFilter = collection === "Winter Collection";
-    const matches = (seasonalFilter ? winterProducts : catalogue).filter(p => {
+    const seasonalFilter = !seasonal && Object.values(seasons).find(s => collection === s.name + " Collection");
+    const matches = (seasonalFilter ? seasonalFilter.items : catalogue).filter(p => {
       const tier = p.price < 50000 ? 1 : p.price < 100000 ? 2 : p.price < 300000 ? 3 : 4;
       return matchesSearch(p, q) && (!category || p.category === category)
         && (!collection || seasonalFilter || (collection === "New Arrivals" ? p.newArrival : p.collection === collection))
@@ -569,11 +575,11 @@ function shop() {
     if (sort === "high") matches.sort((a,b) => b.price - a.price);
     if (sort === "new") matches.sort((a,b) => Number(b.newArrival) - Number(a.newArrival));
     const title = [category, collection].filter(Boolean).join(" · ") || "Shop the Collection";
-    if (!winter) $(".page-title h1").textContent = title;
+    if (!seasonal) $(".page-title h1").textContent = title;
     const sameCategory = (category || "") === initialCategory;
-    document.title = winter || (sameCategory && !collection) ? originalTitle : title + " | Royal Ranch India";
-    const destination = winter ? "winter.html" : category ? categoryLink(category) : "shop.html";
-    $('link[rel="canonical"]').href = winter || sameCategory ? defaultCanonical : storeURL + destination;
+    document.title = seasonal || (sameCategory && !collection) ? originalTitle : title + " | Royal Ranch India";
+    const destination = seasonal ? season + ".html" : category ? categoryLink(category) : "shop.html";
+    $('link[rel="canonical"]').href = seasonal || sameCategory ? defaultCanonical : storeURL + destination;
     if ($(".category-intro")) $(".category-intro").hidden = !sameCategory;
     $$(".browse a, .desktop-menu a").forEach(a => {
       const current = a.hasAttribute("data-group") ? a.dataset.group === (category || "") : a.getAttribute("href") === destination;
@@ -581,7 +587,7 @@ function shop() {
       else a.removeAttribute("aria-current");
     });
     const visible = matches.slice(0, seasonalFilter ? matches.length : shown);
-    const html = winter && !sort ? winterGridHTML(visible, card) : cards(visible);
+    const html = seasonal && !sort ? seasonalGridHTML(visible, card, season) : cards(visible);
     $("#catalogue").innerHTML = html || '<p class="no-results">No matching pieces. Try a different filter or clear your search.</p>';
     const count = matches.length;
     $("#results").textContent = count + (count === 1 ? " piece" : " pieces");
@@ -592,7 +598,7 @@ function shop() {
     // Some browsers restrict history changes for local files.
     // Named categories have their own URLs, titles and sharing images.
     if (!directFile) {
-      if (!winter) state.delete("category");
+      if (!seasonal) state.delete("category");
       history.replaceState(null, "", destination + (state.size ? "?" + state : ""));
     }
   }
@@ -621,7 +627,7 @@ function sizeGuide() {
     <h3>Kids</h3><p>Each size is an age range in years. Please share the child’s height for a more precise fit.</p>
     <h3>Footwear &amp; accessories</h3><p>Shoes use Indian / UK sizes. Belts use waist size in inches. For one-size items, ask us for dimensions.</p>`;
 }
-// Require an explicit size selection for the new winter clothing.
+// Require an explicit selection where shoppers have a choice of sizes.
 function variants(field, list, requireChoice = false) {
   return list.map((option,i) =>
     `<label><input type="radio" name="${field}" value="${escapeHTML(option)}" ${requireChoice ? "required" : i === 0 ? "checked" : ""}><span>${escapeHTML(option)}</span></label>`).join("");
@@ -666,9 +672,9 @@ function productPage() {
   area.innerHTML = `
     <nav class="crumb"><a href="shop.html">Shop</a> / <a href="${categoryLink(p.category)}">${p.category}</a> / ${escapeHTML(p.name)}</nav>
     <section class="product-main">
-      <button class="zoom" aria-label="Zoom product photo">${itemImage(p, true)}<span>${icon("zoom")}</span></button>
+      <button class="zoom${p.styleCode ? " signed-photo" : ""}" aria-label="Zoom product photo">${itemImage(p, true)}<span>${icon("zoom")}</span></button>
       <div class="product-info">
-        <a class="eyebrow" href="${p.styleCode ? "winter.html" : "shop.html?collection=" + encodeURIComponent(p.collection)}">${p.collection}</a>
+        <a class="eyebrow" href="${p.styleCode ? (summerIds.includes(p.id) ? "summer.html" : "winter.html") : "shop.html?collection=" + encodeURIComponent(p.collection)}">${p.collection}</a>
         <h1>${escapeHTML(p.name)}</h1>
         <button id="rating-jump" class="plain text-link" type="button" data-rating="${p.id}" hidden></button>
         <p class="price">${productPriceHTML(p)}</p><p>${escapeHTML(p.description)}</p>
@@ -677,8 +683,8 @@ function productPage() {
         <form id="select-product">
           <fieldset><legend>Colour</legend><div class="choices">${variants("colour", p.colours)}</div></fieldset>
           <small>Shown in ${p.colours[0]}. Ask for current photos before ordering.</small>
-          <div class="row"><span>Size</span><button type="button" class="text-link" id="size-chart">Size guide</button></div>
-          <div class="choices" role="group" aria-label="Select size">${variants("size",p.sizes,!!p.styleCode)}</div>
+          <div class="row"><span>${p.category === "Footwear" ? "Size (India / UK)" : p.category === "Kids" ? "Size in years" : "Size"}</span><button type="button" class="text-link" id="size-chart">Size guide</button></div>
+          <div class="choices" role="group" aria-label="Select size">${variants("size",p.sizes,!!p.styleCode && p.sizes.length > 1)}</div>
           ${canBuyNow(p) ? `<button class="btn buy-now" type="submit" value="checkout">Buy now</button>
             ${cart.length ? "<small>Checkout includes all items in your bag.</small>" : ""}` : ""}
           <div class="buy"><button class="btn" type="submit">${icon("bag")} Add to bag</button>${heart(p)}</div>
@@ -722,6 +728,7 @@ function addSelection(p, colour, size, checkoutNow) {
   if (match) match.qty++;
   else cart.push({id:p.id,colour,size,qty:1});
   saveCart();
+  countAction("bag",p.id);
   if (checkoutNow) {
     if (JSON.stringify(loadCart()) !== JSON.stringify(cart)) {
       cart = loadCart();
@@ -1370,6 +1377,72 @@ function syncState() {
   if (page === "wishlist") showSaved();
   if (page === "account") showHistory();
 }
+// Optional first-party visit counts. Only event names and product IDs leave the
+// page, never a visitor ID, page address, search words or checkout form fields.
+let countAction = () => {};
+function storeMeasurements() {
+  if (directFile || location.protocol!=="https:" || ["review-admin","pay"].includes(page)) return;
+  const browserOff = navigator.globalPrivacyControl || navigator.doNotTrack==="1";
+  const optOut = $("#activity-choice");
+  if (optOut) {
+    optOut.checked = browserOff || read("noActivity",false);
+    optOut.disabled = !!browserOff;
+    optOut.onchange = () => { save("noActivity",optOut.checked); location.reload(); };
+  }
+  if(browserOff || read("noActivity",false)) return;
+  const shown = new Set(), queue=[];
+  let timer;
+  function send(){
+    clearTimeout(timer);
+    if(read("noActivity",false)) { queue.length=0; return; }
+    while(queue.length) {
+      const body=JSON.stringify({events:queue.splice(0,24)});
+      fetch("/api/store/metrics",{method:"POST",headers:{"Content-Type":"application/json"},
+        body,keepalive:true,credentials:"omit",referrerPolicy:"origin"}).catch(()=>{});
+    }
+  }
+  countAction = (kind,id=0) => {
+    queue.push([kind,id]);
+    if (queue.length>=24 || kind==="click" || kind==="bag") send();
+    else { clearTimeout(timer); timer=setTimeout(send,450); }
+  };
+  const now=Date.now();
+  try{
+    const previous=Number(sessionStorage.getItem("royal.lastPage"));
+    if(!previous || now-previous>1800000) countAction("visit");
+    sessionStorage.setItem("royal.lastPage",String(now));
+  }catch { /* A blocked session store still allows anonymous page counts. */ }
+  countAction("page");
+  const product=page==="product" && productById(document.body.dataset.productId ?? params.get("id") ?? 1);
+  if(product) countAction("view",product.id);
+  window.addEventListener("pagehide",send);
+  document.addEventListener("visibilitychange",()=>{ if(document.hidden) send(); });
+  document.addEventListener("click",event=>{
+    const el=event.target.closest("[data-buy],a[href]");
+    if(!el)return;
+    const id=Number(el.dataset.buy || el.getAttribute("href")?.match(/(?:products\/rr-|product\.html\?id=)(\d+)/)?.[1]);
+    if(byId.has(id))countAction("click",id);
+  },true);
+  if(!("IntersectionObserver" in window))return;
+  const observer=new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      const id=Number(entry.target.dataset.piece);
+      if(entry.intersectionRatio<.5 || document.hidden || shown.has(id)) continue;
+      shown.add(id);
+      countAction("impression",id);
+      observer.unobserve(entry.target);
+    }
+  },{threshold:.5});
+  function scan(){
+    observer.disconnect();
+    for(const tile of $$("[data-piece]")) if(!shown.has(Number(tile.dataset.piece))) observer.observe(tile);
+  }
+  const changes=new MutationObserver(scan);
+  for(const area of $$("#catalogue,#saved,#recent")) changes.observe(area,{childList:true});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)scan();});
+  scan();
+}
+
 navigation();
 footer();
 syncState();
@@ -1383,6 +1456,7 @@ if (page === "contact") contact();
 if (page === "tracking") tracking();
 if (page === "size-guide") $("#sizes").innerHTML = sizeGuide();
 loadRatings();
+storeMeasurements();
 
 // Back navigation and other tabs may bring back a cached page.
 function refresh() {

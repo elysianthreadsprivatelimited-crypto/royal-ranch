@@ -74,12 +74,15 @@ async function main() {
     assert.equal((await call("order",body,{})).status,503);
     assert.equal((await call("order",body,{...env,RAZORPAY_WEBHOOK_SECRET:""})).status,503);
   });
-  await test("Original sale prices stay fixed and new winter items use their approved prices",()=>{
+  await test("Original sale prices stay fixed and seasonal items use their approved prices",()=>{
     for (const item of actual.products) {
       if (item.id > 102) {
         assert.equal(item.discountPercent,0);
         assert.equal(item.originalPrice,undefined);
-        assert.equal(item.price,[29999,69999,49999][(item.id - 103) % 3]);
+        const price = item.id<=111 ? [29999,69999,49999][(item.id - 103) % 3]
+          : item.category==="Footwear" ? 19999 : item.category==="Accessories" ? 9999
+          : /Parka|Vest|Jacket/.test(item.name) ? 49999 : /Coat/.test(item.name) ? 69999 : 29999;
+        assert.equal(item.price,price);
         continue;
       }
       assert.ok(Number.isInteger(item.discountPercent) && item.discountPercent >= 5 && item.discountPercent <= 20);
@@ -109,7 +112,7 @@ async function main() {
     assert.deepEqual(await config.json(),{mode:"off",transfer:true,qr:true});
     assert.equal(actual.paymentPlan(29999,"cod"),null);
     assert.equal(actual.paymentPlan(50000,"cod"),null);
-    assert.equal(actual.products.length,111);
+    assert.equal(actual.products.length,147);
     // Discard these synthetic orders after the test. Nothing leaves the in-memory database.
     db.exec("SAVEPOINT storetest");
     try {

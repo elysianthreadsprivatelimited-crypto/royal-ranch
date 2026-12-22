@@ -3,7 +3,7 @@
 // Uses only Node's built-in file functions. No packages or build step for hosting.
 const fs = require("node:fs");
 const path = require("node:path");
-const { products, productInfo, productPriceHTML, storeURL, winterIds, winterProducts, winterGridHTML } = require("../js/products.js");
+const { products, productInfo, productPriceHTML, storeURL, seasons, seasonalGridHTML } = require("../js/products.js");
 const root = path.resolve(__dirname, "..");
 const read = name => fs.readFileSync(path.join(root, name), "utf8");
 const write = (name, contents) => fs.writeFileSync(path.join(root, name), contents);
@@ -74,7 +74,7 @@ for (const p of products) {
 }
 
 // Include real links in the initial markup for visitors and search engines.
-function fillGrid(file, id, list) {
+function fillGrid(file, id, list, season) {
   const renderCard = (p,i) => {
     const info = productInfo(p);
     const load = id === "featured" || i > 3 ? ' loading="lazy"' : "";
@@ -85,11 +85,11 @@ function fillGrid(file, id, list) {
       ? `<a href="${info.path}#select-product" class="btn quick-buy" aria-label="Buy ${escape(p.name)} now">Buy now</a>`
       : "";
     return `        <article class="card"><a href="${info.path}">
-          <div class="card-photo"><img src="${escape(p.image)}" alt="${escape(info.alt)}"${load} decoding="async"></div>
+          <div class="card-photo${p.styleCode ? " signed-photo" : ""}"><img src="${escape(p.image)}" alt="${escape(info.alt)}"${load} decoding="async"></div>
           ${p.styleCode ? `<small class="style-code">${p.category} · ${escape(p.styleCode)}</small>` : ""}<h3>${escape(p.name)}</h3>${price}
         </a>${buy}</article>`;
   };
-  const entries = file === "winter.html" ? winterGridHTML(list,renderCard) : list.map(renderCard).join("\n");
+  const entries = season ? seasonalGridHTML(list,renderCard,season) : list.map(renderCard).join("\n");
   const start = '<div class="product-grid" id="' + id + '">';
   const end = '<!-- end ' + id + ' -->';
   let html = read(file);
@@ -98,7 +98,7 @@ function fillGrid(file, id, list) {
   if (a < 0) throw Error("Missing grid in " + file);
   const after = b < 0 ? a + start.length + "</div>".length : b + end.length;
   html = html.slice(0,a) + start + "\n" + entries + "\n      </div>" + end + html.slice(after);
-  if (file === "winter.html") {
+  if (season) {
     const total = list.length;
     const count = total + (total === 1 ? " piece" : " pieces");
     html = html.replace(/<span id="results" role="status">[^<]*<\/span>/, `<span id="results" role="status">${count}</span>`);
@@ -107,10 +107,12 @@ function fillGrid(file, id, list) {
 }
 fillGrid("index.html","featured",products.filter(p=>p.featured));
 fillGrid("shop.html","catalogue",products.slice(0,24));
-if (new Set(winterIds).size !== winterIds.length || winterProducts.length !== winterIds.length) {
-  throw Error("Please check for missing or repeated product IDs in the Winter Collection.");
+for (const [key, season] of Object.entries(seasons)) {
+  if (new Set(season.ids).size !== season.ids.length || season.items.length !== season.ids.length) {
+    throw Error("Please check for missing or repeated product IDs in " + season.name);
+  }
+  fillGrid(key+".html","catalogue",season.items,key);
 }
-fillGrid("winter.html","catalogue",winterProducts);
 for (const category of ["Men","Women","Kids","Footwear","Accessories"]) {
   fillGrid(category.toLowerCase()+".html","catalogue",products.filter(p=>p.category===category));
 }

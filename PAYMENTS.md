@@ -2,7 +2,7 @@
 
 ## Current checkout
 
-The first 102 products have fixed sale discounts of 5% to 20%. The nine winter additions have no product discount. Sweaters are ₹29,999, jackets are ₹49,999 and coats are ₹69,999 before ROYAL10. The store rounds each unit’s saving to the nearest rupee before multiplying by quantity. When entered, **ROYAL10** takes another 10% off the reduced subtotal, rounded once to the nearest rupee. Payment is due in full. Cash on delivery is paused on both the storefront and server. The Razorpay gateway is off until configured. Changes in availability, coupons or prices must be published to the server and storefront together.
+The first 102 products have fixed sale discounts of 5% to 20%. The 45 seasonal styles have no product discount. The latest 36 use ₹9,999 for accessories, ₹19,999 for shoes, ₹29,999 for regular apparel, ₹49,999 for vests, jackets and the parka, and ₹69,999 for the teddy coat before ROYAL10. The store rounds each unit’s saving to the nearest rupee before multiplying by quantity. When entered, **ROYAL10** takes another 10% off the reduced subtotal, rounded once to the nearest rupee. Payment is due in full. Cash on delivery is paused on both the storefront and server. The Razorpay gateway is off until configured. Changes in availability, coupons or prices must be published to the server and storefront together.
 
 1. Add a piece to the bag on [Royal Ranch](https://royalranchluxury.shop/shop.html). Check the size, colour and total.
 2. Select **UPI QR or bank transfer**, enter delivery details and choose **Continue to payment**. Save the order reference and private payment link.
@@ -57,5 +57,5 @@ Order details include delivery information, product options, gift requests and d
 
 - Set the authorised ChatGPT sign-in email in the private Sites environment variable `REVIEW_OWNER_EMAIL`. An empty value locks the owner API. Use the Sites identity headers only on a trusted deployment where the platform controls them. Never trust direct client headers on a self-hosted server.
 - Keep `payments/reviews.mjs` alongside `payments/worker.mjs`. The existing packaging command includes both. Append migration `0002_reviews.sql` and the updated journal to the hosted migrations. Never alter a migration that has already been applied.
-- Test with `node --test tests/payments.cjs tests/reviews.cjs`. Tests run against an in-memory database with simulated orders. Never submit test feedback to production.
+- Test with `node --test tests/payments.cjs tests/reviews.cjs tests/desk.cjs`. Tests run against an in-memory database with simulated orders. Never submit test feedback to production.
 - A review record starts when the owner confirms payment and delivery for an ordered product. Submission requires the matching phone and reference. Moderation changes visibility only. Review data is separate from payment status and never establishes a bank credit.

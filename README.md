@@ -2,7 +2,7 @@
 
 Royal Ranch is a mobile-friendly fashion store for men, women and children in India. It uses plain HTML, CSS and JavaScript. The images and Google Fonts are included, so you can preview the store without installing anything.
 
-The catalogue contains 111 products confirmed in stock at their listed prices. Customers can search and filter products, choose sizes and colours, save favourites and add items to a shopping bag. The browser remembers the bag after a refresh.
+The catalogue contains 147 products confirmed in stock at their listed prices. Customers can search and filter products, choose sizes and colours, save favourites and add items to a shopping bag. The browser remembers the bag after a refresh.
 
 ## Preview the website
 
@@ -16,9 +16,9 @@ Keep the folders together. For a local preview, use one tab and allow browser st
 
 Open the files in a text editor. Save your changes and refresh the browser.
 
-The [Winter Collection](winter.html) includes nine styles with **Buy now** buttons. Each `styleCode` from RR-W01 to RR-W09 still works in search. A customer selects a size, then continues to checkout with their bag or chooses **Add to bag**. Product pages also support direct checkout.
+The [Winter Collection](winter.html) and [Summer Collection](summer.html) include 45 seasonal styles with **Buy now**. Each product has a searchable style code and a permanent numeric product ID. Shoppers select a size where appropriate, then check out or add to their bag.
 
-The collection uses the `winterIds` list in [js/products.js](js/products.js). Each number points to one existing product. To change the order, move its number in that list. Run `node tools/refresh-seo.cjs` to refresh the saved pages for search engines after a catalogue change.
+The two collections use the `winterIds` and `summerIds` lists in [js/products.js](js/products.js). Each number points to one existing product. To change the order, move its number in that list. Run `node tools/refresh-seo.cjs` to refresh the saved pages for search engines after a catalogue change.
 
 | File or folder | What to change |
 | --- | --- |
@@ -33,7 +33,7 @@ The collection uses the `winterIds` list in [js/products.js](js/products.js). Ea
 
 ## How checkout works
 
-All 111 products support full payment on the hosted store. The original 102 have fixed discounts of 5% to 20%. The nine new winter designs use their approved prices without a markdown. Entering **ROYAL10** in the bag takes a further 10% off the sale subtotal. For example, a ₹10,000 piece with 20% off costs ₹8,000, or ₹7,200 with the code. After they enter delivery details the server checks prices and creates a pending order. Buyers can open a UPI app, scan the QR or transfer to the bank account and share the transaction reference. Staff must check the actual bank credit before confirming and dispatching. See the [payment guide](PAYMENTS.md).
+All 147 products support full payment on the hosted store. The original 102 have fixed discounts of 5% to 20%. The 45 seasonal styles use their approved prices without a markdown. Entering **ROYAL10** in the bag takes a further 10% off the sale subtotal. For example, a ₹10,000 piece with 20% off costs ₹8,000, or ₹7,200 with the code. After they enter delivery details the server checks prices and creates a pending order. Buyers can open a UPI app, scan the QR or transfer to the bank account and share the transaction reference. Staff must check the actual bank credit before confirming and dispatching. See the [payment guide](PAYMENTS.md).
 
 Cash on delivery is paused. Razorpay requires separate merchant credentials. Opening the files locally or hosting only static files supports browsing and enquiries. For payments use the [hosted store](https://royalranchluxury.shop/). Never put payment secrets or customer records in the project.
 
@@ -79,3 +79,16 @@ Open [Review management](https://royalranchluxury.shop/review-admin.html) and si
 4. **Sample preview** is an isolated owner-only layout check. Shuffling generates simulated counts and stars in memory. The preview has no publication action and never writes customer feedback.
 
 Review submission, verification and approval require the hosted Worker and D1. Local HTML is a browsing preview. The administrator instructions are in [PAYMENTS.md](PAYMENTS.md).
+
+
+## Store administration
+
+Use [Admin login](https://royalranchluxury.shop/admin) and sign in with the owner’s authorised ChatGPT account. The hosted server checks the signed-in account against the existing REVIEW_OWNER_EMAIL setting on every owner request. Opening the public sign-in page grants no access. Private features require the hosted Worker and database.
+
+- **Home and Growth** compare the chosen 7, 30 or 90 days with the previous equal period, by India date. Visits are estimated sessions. A new browser tab or a 30-minute gap between page loads starts a new visit. Customers can opt out under Privacy. Counts start on publication and may include automated traffic.
+- **Impressions and Customers** shows anonymous browsing counts. Customer records come from order details. Search by name, phone, reference or item, then open a record to see its delivery information.
+- **Orders and Returns, Payments and FBM** share order records. Verify a full bank credit independently before recording it. Returning or cancelling excludes the sale from the chart. A status edit never moves money, books a shipment, issues a refund or sends customer messages. Verified reviews retain their own checks.
+- **mdirect** records WhatsApp, phone and in-store sales manually, one product and size per entry. Avoid re-entering an existing web order. Advertising results are also entered manually.
+- **Listings and Inventory** and **Pricing** show the published catalogue and store internal quantities, cost and target notes. Counts are manual. Use the catalogue publishing steps above to change what shoppers see.
+- **Reports** exports daily and product CSV reports. **Support** stores internal and partner requests. To grant partner access, save a name and sign-in email under **Partner portal**, then share the [partner link](https://royalranchluxury.shop/admin#portal). Partners sign in with that address and can submit and read their own cases. The first sign-in binds access to that account. Revocation blocks further requests.
+- Run `node --test tests/*.cjs` with Node 24 to test locally using temporary data. Keep the hosted migration journal and the Worker in sync with the files under payments.

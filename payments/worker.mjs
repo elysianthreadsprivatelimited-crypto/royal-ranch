@@ -197,6 +197,10 @@ async function payments(request,env,url) {
 export default {
   async fetch(request,env) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/api/store/")) {
+      try { return await storeDesk(request,env,url); }
+      catch { return json({error:"Store service unavailable. Please retry."},503); }
+    }
     if (url.pathname.startsWith("/api/reviews/")) {
       try { return await reviewsAPI(request,env,url); }
       catch { return json({error:"Review service unavailable"},503); }

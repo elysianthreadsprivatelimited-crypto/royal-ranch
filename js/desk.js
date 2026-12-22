@@ -1,0 +1,370 @@
+// Royal Ranch store desk. Authentication and permissions are checked by the
+// Worker for every operation. Never save an order, customer or access key here.
+(() => {
+  "use strict";
+  const $ = q => document.querySelector(q);
+  const gate=$("#gate"), app=$("#desk-app"), view=$("#desk-view"), status=$("#desk-status");
+  const dialog=$("#desk-dialog"), range=$("#range"), nav=$("#sections");
+  const sections = {
+    search:"Search",home:"Home",listings:"Listings and Inventory",pricing:"Pricing",
+    customers:"Impressions and Customers",orders:"Orders and Returns",growth:"Growth",payments:"Payments",
+    reports:"Reports",fbm:"FBM",support:"Support",advertising:"Advertising",mdirect:"mdirect",portal:"Partner portal"
+  };
+  const owner=()=>session?.role==="owner";
+  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const money=n=>"₹"+Number(n).toLocaleString("en-IN",{maximumFractionDigits:2});
+  const num=n=>Number(n||0).toLocaleString("en-IN");
+  const date=n=>new Date(n*1000).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata",day:"numeric",month:"short",year:"numeric"});
+  const sum=(rows,key)=>rows.reduce((n,r)=>n+(r[key]||0),0);
+  const option=(items,value)=>items.map(x=>`<option ${x===value?"selected":""}>${esc(x)}</option>`).join("");
+  const button=(label,attr)=>`<button class="text-link" type="button" ${attr}>${esc(label)}</button>`;
+  const empty=msg=>`<p class="desk-empty">${esc(msg)}</p>`;
+  const table=(heads,rows,placeholder="No records yet.")=>!rows.length?empty(placeholder):
+    `<div class="desk-scroll" tabindex="0"><table><thead><tr>${heads.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map(cols=>`<tr>${cols.map(cell=>`<td>${cell}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  const panel=(title,body,action="")=>`<section class="desk-panel"><header><h2>${esc(title)}</h2>${action}</header>${body}</section>`;
+  const field=(label,name,value="",max=90,required=true)=>`<label>${label}<input name="${name}" value="${esc(value)}" maxlength="${max}" ${required?"required":""}></label>`;
+  const amount=(label,name,value="",min=0,optional=false)=>`<label>${label}<input type="number" min="${min}" max="100000000" step="1" name="${name}" value="${esc(value)}" ${optional?"":"required"}></label>`;
+  const submit=label=>`<button class="btn" type="submit">${label}</button>`;
+  const headings=[["visit","Visits"],["page","Page views"],["impression","Impressions"],["view","Product views"],["click","Product clicks"],["bag","Added to bag"],["orders","Orders"],["confirmed","Paid orders"],["revenue","Sales"]];
+  const sku=p=>`<a class="desk-piece" href="${productInfo(p).path}" target="_blank" rel="noopener"><img src="${esc(p.image)}" loading="lazy" alt="${esc(p.name)}"><span>${esc(p.name)}<small>RR-${p.id} · ${esc(p.category)}</small></span></a>`;
+  let session,section,summary,rows,previous,stats,stock,revision=0,orderList=[],cases=[],partners=[],filter="",offset=0,query="",orderTask=0;
+  const failure=(message,code)=>Object.assign(new Error(message),{status:code});
+  async function api(path,body) {
+    const res=await fetch("/api/store/"+path,{method:body?"POST":"GET",cache:"no-store",credentials:"same-origin",
+      headers:body?{"Content-Type":"application/json"}:{},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(18000)});
+    const result=await res.json().catch(()=>({}));
+    if(!res.ok||!res.headers.get("content-type")?.includes("application/json")) {
+      if([401,403].includes(res.status)) lock(res.status);
+      throw failure(result.error||"Unable to load store records. Please retry.",res.status);
+    }
+    return result;
+  }
+  function gateText(){
+    const partner=location.hash==="#portal";
+    $("#gate h1").textContent=partner?"Partner portal":"Store admin";
+    $("#desk-login").href="/signin-with-chatgpt?return_to="+encodeURIComponent(partner?"/admin#portal":"/admin");
+    gate.querySelectorAll("nav a").forEach(a=>a.setAttribute("aria-current",String(a.hash===(partner?"#portal":"#home"))));
+  }
+  function lock(code){
+    session=summary=stats=stock=rows=previous=null;
+    revision++;orderTask++;
+    orderList=[];cases=[];partners=[];query="";offset=0;
+    dialog.close();dialog.replaceChildren();view.replaceChildren();nav.replaceChildren();
+    app.hidden=true;gate.hidden=false;gateText();
+    $("#gate-note").textContent=code===403?"This account does not have access. Switch accounts or ask the owner for partner access.":
+      code===401?"Use your authorised ChatGPT account.":code===0?"Open the hosted store to sign in.":"Unable to check access. Refresh to retry.";
+    $("#desk-login").hidden=code!==401;
+    $("#desk-switch").hidden=code!==403;
+  }
+  function error(err){if(session) (dialog.open?$("#dialog-error"):status).textContent=err.message||"Please try again.";}
+  async function start(){
+    if(location.protocol==="file:")return lock(0);
+    try{
+      session=await api("session");
+      if(!["owner","partner"].includes(session.role))return lock(403);
+      const keys=owner()?Object.keys(sections):["portal"];
+      nav.innerHTML=keys.map(key=>`<a href="#${key}">${sections[key]}</a>`).join("")+
+        (owner()?'<a href="review-admin.html">Verified reviews</a>':"")+'<a href="index.html">View store</a>';
+      gate.hidden=true;app.hidden=false;
+      await show();
+    }catch(e){if(!session)lock(e.status||503);else error(e);}
+  }
+  function toggle(open){
+    $("#toggle-desk").setAttribute("aria-expanded",String(open));
+    nav.classList.toggle("expanded",open);
+  }
+  $("#toggle-desk").onclick=()=>toggle(!nav.classList.contains("expanded"));
+  window.addEventListener("pagehide",()=>lock(401));
+  window.addEventListener("pageshow",e=>{if(e.persisted)start();});
+  window.addEventListener("hashchange",()=>session?show():gateText());
+  $("#reload").onclick=()=>show(true);range.onchange=()=>show(true);
+  function metrics(keys){
+    return `<div class="desk-metrics">${keys.map(key=>{
+      const label=headings.find(([k])=>k===key)[1],a=sum(rows,key),b=sum(previous,key);
+      const diff=b?((a-b)*100/b).toFixed(1):null;
+      return `<div><small>${label}</small><strong>${key==="revenue"?money(a/100):num(a)}</strong>
+        <small>${diff===null?"No prior total":(a>b?"+":"")+diff+"% vs prior period"}</small></div>`;
+    }).join("")}</div>`;
+  }
+  function chart(key){
+    const top=Math.max(1,...rows.map(r=>r[key]));
+    const label=key==="revenue"?"Confirmed sales":key==="view"?"Product views":"Store visits";
+    const format=n=>key==="revenue"?money(n/100):num(n);
+    return panel(label,`<div class="chart-caption"><span>${rows[0].day}</span><span>Peak ${format(Math.max(...rows.map(r=>r[key])))}</span><span>${rows.at(-1).day}</span></div>
+      <div class="desk-chart" role="img" aria-label="${label}, daily totals. Open reports for the daily data.">
+      ${rows.map(r=>`<i style="height:${100*r[key]/top}%" title="${r.day} · ${format(r[key])}"></i>`).join("")}
+      ${!sum(rows,key)?'<p>No activity recorded in this period</p>':""}</div>`,
+      '<a class="text-link" href="#reports">Daily report</a>');
+  }
+  const notes='<p class="desk-tip">India time. Visits count browser sessions, not individual people. Product impressions count a card once per page when at least half the photo appears. Browser privacy settings can reduce totals.</p>';
+  const salesNote='<p class="desk-tip">Sales use the order date and include confirmed payments only. Cancelled and returned orders are excluded. A request for payment is not a sale.</p>';
+  function performance(limit=products.length){
+    const list=products.filter(p=>stats.has(p.id)).sort((a,b)=>(stats.get(b.id).view||0)-(stats.get(a.id).view||0));
+    return table(["Product","Impressions","Clicks","Views","Added to bag"],list.slice(0,limit).map(p=>{
+      const t=stats.get(p.id);return [sku(p),num(t.impression),num(t.click),num(t.view),num(t.bag)];
+    }),"Product activity will appear here as shoppers browse.");
+  }
+  function dashboard(){
+    const {queue}=summary;
+    const queueLink=(hash,label,total)=>`<a href="#${hash}"><span>${label}</span><strong>${num(total)}</strong></a>`;
+    return metrics(["visit","view","confirmed","revenue"])+
+      `<div class="desk-split">${chart("revenue")}${panel("Needs attention",`<div class="work-queue">
+      ${queueLink("payments","Awaiting payment",queue.pending)}${queueLink("fbm","To pack or ship",queue.pack)}
+      ${queueLink("orders","Return requests",queue.returns)}${queueLink("support","Open support cases",queue.support)}</div>`)}</div>`+
+      panel("Most viewed products",performance(5),'<a href="#customers" class="text-link">All activity</a>')+salesNote;
+  }
+  function listings(q="",pricing=false){
+    const list=products.filter(p=>[p.name,"RR-"+p.id,p.styleCode,p.collection,p.category,p.tags,p.colours.join(" ")].join(" ").toLowerCase().includes(q.toLowerCase().trim()));
+    return table(pricing?["Product","List","Selling","Discount","Unit cost","Target",""]:["Product","Status","Sizes","Recorded units",""],
+      list.map(p=>{
+        const t=stock.get(p.id)||{};
+        const edit=button("Edit notes",`data-stock="${p.id}"`);
+        return pricing?[sku(p),money(p.originalPrice||p.price),money(p.price),p.discountPercent+"%",t.cost==null?"—":money(t.cost),t.target==null?"—":money(t.target),edit]:
+          [sku(p),p.availability==="InStock"?"In stock":"Unavailable",esc(p.sizes.join(", ")),t.quantity??"Uncounted",edit];
+      }),"No products match this search.");
+  }
+  const productBox=()=>panel("Catalogue",`<label>Filter products<input id="product-filter" type="search" placeholder="Name, colour, category or reference"></label>
+    <p class="desk-tip">Recorded units, unit costs and target prices are internal notes. They do not change the online price or availability. Counts are updated manually.</p>
+    <div id="product-list">${listings("",section==="pricing")}</div>`);
+  function orderBox(){
+    const filters=section==="mdirect"?[["direct","Direct sales"]]:section==="fbm"?[["pack","To fulfil"],["returns","Returns"],["","All orders"]]:
+      section==="payments"?[["pending","Awaiting payment"],["paid","Confirmed payments"],["","All orders"]]:
+      [["","All orders"],["returns","Returns"],["pack","To fulfil"],["pending","Awaiting payment"],["paid","Confirmed payments"],["direct","Direct orders"]];
+    if(!filters.some(([key])=>key===filter))filter=filters[0][0];
+    return panel(section==="fbm"?"Fulfilled by merchant":"Order records",`<form id="order-find" class="desk-find">
+      <label>Search orders<input name="q" type="search" value="${esc(query)}" maxlength="90" placeholder="Customer, phone, item or reference"></label>
+      <label>Filter<select name="filter">${filters.map(([key,label])=>`<option value="${key}" ${filter===key?"selected":""}>${label}</option>`).join("")}</select></label>
+      ${submit("Search")}</form><div id="order-results" aria-live="polite"></div>`)+salesNote;
+  }
+  async function orders(){
+    const seq=++orderTask;
+    const target=$("#order-results");
+    if(!target)return;
+    target.textContent="Loading orders…";
+    const data=await api("orders",{q:query,filter,offset});
+    if(seq!==orderTask||!target.isConnected)return;
+    orderList=data.rows;
+    target.innerHTML=table(["Date","Customer","Channel","Value","Payment","Fulfilment","Order"],
+      data.rows.map((o,i)=>[date(o.created_at),esc(o.customer),esc(o.channel),money(o.total_paise/100),
+        o.paid?"Confirmed":"Unconfirmed",esc(o.stage),button("Open "+o.reference.slice(0,8),`data-order="${i}"`)]),
+        "No matching orders.")+`<div class="row">${offset?button("Previous",'data-step="-50"'):""}${data.more?button("Next",'data-step="50"'):""}</div>`;
+  }
+  function openDialog(name,html){
+    dialog.innerHTML=`<div class="row"><h2>${esc(name)}</h2>${button("Close","data-close")}</div><p id="dialog-error" role="alert"></p>${html}`;
+    dialog.showModal();
+  }
+  async function orderDetails(o){
+    const before=revision;
+    const r=await api("order",{source:o.source,reference:o.reference});
+    if(before!==revision)return;
+    const d=r.details;
+    openDialog("Order details",`<p class="desk-ref">${esc(o.reference)}</p>
+      <p>${esc(r.channel)} · ${money(r.total_paise/100)} · ${r.paid?"Confirmed "+date(r.paid):"Payment unconfirmed"}</p>
+      <p><strong>${esc(d.customer)}</strong> ${esc(d.phone)}</p><p>${esc(d.address)}</p>
+      ${d.gift?`<p>Gift wrap · ${esc(d.note)}</p>`:""}
+      ${table(["Product","Size / colour","Qty"],d.items.map(p=>[esc(p.name||"RR-"+p.id),esc(p.size+" · "+p.colour),num(p.qty)]))}
+      ${d.promo?`<p>${esc(d.promo)} · ${money(d.discount)} off</p>`:""}
+      <form id="fulfil" class="desk-form">
+        ${r.paid?"":'<label class="check"><input type="checkbox" name="confirm"> I have independently verified receipt of the full payment.</label>'}
+        <label>Fulfilment stage<select name="stage">${option(["New","Packing","Shipped","Delivered","Return requested","Returned","Cancelled"],r.stage)}</select></label>
+        ${field("Courier","courier",r.courier,60,false)}${field("Tracking number","tracking",r.tracking,100,false)}
+        <label>Shipping or return notes<textarea name="note" maxlength="500">${esc(r.note)}</textarea></label>
+        <small>This records the status only. It does not move money, send messages or book a courier.</small>
+        ${submit("Save order status")}</form>`);
+    $("#fulfil").onsubmit=e=>saveForm(e,"fulfil",d=>({...d,confirm:d.confirm==="on",reference:o.reference,source:o.source,revision:r.revision}));
+  }
+  function directBox(){
+    return panel("Record a direct sale",`<form id="direct" class="desk-form">
+      <label>Channel<select name="channel">${option(["WhatsApp","Phone","In-store"])}</select></label>
+      <label>Product<select name="product">${products.map(p=>`<option value="${p.id}">RR-${p.id} · ${esc(p.name)}</option>`).join("")}</select></label>
+      <label>Size<select name="size"></select></label><label>Colour<select name="colour"></select></label>
+      ${amount("Quantity","qty",1,1)}${amount("Agreed total (₹)","amount","",1)}
+      ${field("Customer or walk-in label","customer")}${field("Phone (optional)","phone","",20,false)}
+      ${field("Address (optional)","address","",480,false)}
+      <small>Record one product and size per entry. Edit the total for an agreed discount. Open the saved record to confirm payment. This does not charge anyone.</small>
+      ${submit("Record direct order")}</form>`);
+  }
+  function attachDirect(){
+    const f=$("#direct"), e=f.elements;
+    const refresh=()=>{e.amount.value=byId.get(+e.product.value).price*Number(e.qty.value);};
+    e.product.onchange=()=>{
+      const p=byId.get(+e.product.value);
+      e.size.innerHTML=option(p.sizes);e.colour.innerHTML=option(p.colours);refresh();
+    };
+    e.product.onchange();e.qty.oninput=refresh;
+    const reference=crypto.randomUUID();
+    f.onsubmit=ev=>saveForm(ev,"direct",d=>({...d,reference,amount:+d.amount,qty:+d.qty,product:+d.product}));
+  }
+  function reportBox(){
+    return panel("Daily store performance",table(["Date",...headings.map(h=>h[1])],rows.slice().reverse().map(r=>[r.day,...headings.map(([k])=>k==="revenue"?money(r[k]/100):num(r[k]))])),
+      button("Download CSV","data-export=days"))+panel("Product activity",performance(),button("Download CSV","data-export=items"))+notes+salesNote;
+  }
+  function download(type){
+    const values=type==="items"?[["ID","Name","Price INR","Impressions","Clicks","Views","Bag additions"],...products.map(p=>{
+      const s=stats.get(p.id)||{};
+      return [p.id,p.name,p.price,s.impression||0,s.click||0,s.view||0,s.bag||0];
+    })]:[["Date (IST)",...headings.map(h=>h[1])],...rows.map(r=>[r.day,...headings.map(([k])=>k==="revenue"?r[k]/100:r[k])])];
+    const csv=values.map(line=>line.map(cell=>'"'+String(cell).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(",")).join("\r\n");
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));
+    a.download="Royal-Ranch-"+type+"-"+rows[0].day+".csv";
+    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  }
+  function adBox(list){
+    return panel("Record an advertising result",`<form id="advertising" class="desk-form">
+      ${field("Campaign","name")}${field("Channel","channel","",60)}
+      ${amount("Spend (₹)","spend")}${amount("Clicks","clicks")}${amount("Attributed revenue (₹)","sales")}${submit("Save result")}</form>
+      <small>Enter each reporting period once. This log is manual and never launches or funds an ad.</small>`)+
+      panel("Campaign log",table(["Recorded","Campaign","Channel","Spend","Clicks","Revenue","Return on spend"],list.map(a=>
+        [date(a.created_at),esc(a.name),esc(a.channel),money(a.spend),num(a.clicks),money(a.sales),a.spend?(a.sales/a.spend).toFixed(2)+"×":"—"])));
+  }
+  function caseBox(list){
+    return panel(owner()?"Log a support case":"Contact Royal Ranch",`<form class="desk-form" id="case">
+      ${field("Subject","subject","",100)}
+      <label>Message<textarea name="message" rows="3" maxlength="1000" required></textarea></label>
+      <small>Keep bank information, passwords and payment codes out of support messages.</small>
+      ${submit(owner()?"Log case":"Send request")}</form>`)+
+      panel(owner()?"Support inbox":"Your requests",list.map((c,i)=>`<article class="desk-case">
+        <small>#${c.id} · ${date(c.created_at)} · ${esc(c.state)} ${owner()?"· "+esc(c.sender):""}</small>
+        <h3>${esc(c.subject)}</h3><p>${esc(c.message)}</p>
+        ${c.reply?`<p class="answer"><strong>Royal Ranch</strong> · ${esc(c.reply)}</p>`:""}
+        ${owner()?button("Update case",`data-reply="${i}"`):""}</article>`).join("")||empty("No requests yet."));
+  }
+  function partnerBox(list){
+    return panel("Partner access",`<p class="desk-tip">Add a partner’s ChatGPT sign-in email, then share the <a class="text-link" href="admin.html#portal">partner login link</a>. No invitation is sent. Partners see only their own requests and replies. Manage replies in Support.</p>
+      <form id="partner" class="desk-form">${field("Partner name","name","",80)}
+        <label>Sign-in email<input name="email" type="email" maxlength="150" required></label>${submit("Grant partner access")}</form>`)+
+      panel("Partner directory",table(["Name","Email","Access","Action"],list.map((p,i)=>
+        [esc(p.name),esc(p.email),p.active?"Active":"Revoked",button(p.active?"Revoke access":"Restore access",`data-access="${i}"`)])));
+  }
+  function render(){
+    switch(section){
+      case "home": return dashboard();
+      case "search":return panel("Search the store",`<label>Search products and orders<input id="product-filter" type="search" placeholder="Product, customer, phone or order reference"></label>
+        <div id="product-list"></div>`)+orderBox();
+      case "listings":case "pricing":return productBox();
+      case "growth":return metrics(["visit","click","confirmed","revenue"])+chart("revenue")+chart("visit")+salesNote+notes;
+      case "customers":return metrics(["visit","page","impression","click","view","bag"])+chart("visit")+notes+panel("Product activity",performance())+
+        panel("Customer records",'<p>Use the order search to look up customers who supplied details at checkout. Anonymous browsing counts are kept separate.</p><a href="#orders" class="text-link">Find a customer</a>');
+      case "orders":case "fbm":case "payments":return orderBox();
+      case "reports":return reportBox();
+      case "mdirect":return directBox()+orderBox();
+    }
+  }
+  async function saveForm(event,route,convert=d=>d){
+    event.preventDefault();
+    const form=event.currentTarget,submitter=event.submitter||form.querySelector("button[type=submit]");
+    if(submitter.disabled)return;
+    const payload=convert(Object.fromEntries(new FormData(form)));
+    submitter.disabled=true;
+    const seq=revision;
+    try{
+      await api(route,payload);
+      if(seq!==revision)return;
+      dialog.close();offset=0;query="";filter="";
+      await show(false,"Saved.");
+    }catch(e){error(e);}
+    finally{submitter.disabled=false;}
+  }
+  async function show(refresh=false,note=""){
+    const seq=++revision;
+    orderTask++;
+    const hash=location.hash.slice(1);
+    section=owner()?(Object.hasOwn(sections,hash)?hash:"home"):"portal";
+    if(!refresh){offset=0;filter="";query="";}
+    toggle(false);dialog.close();dialog.replaceChildren();
+    view.replaceChildren();status.textContent="Loading…";
+    nav.querySelectorAll("a").forEach(a=>a.setAttribute("aria-current",String(a.hash==="#"+section)));
+    $("#desk-title").textContent=sections[section];
+    $("#access-label").textContent=owner()?"Royal Ranch · Owner":"Royal Ranch · Partner";
+    document.title=sections[section]+" | Royal Ranch";
+    $("#range-label").hidden=!["home","customers","growth","reports"].includes(section);
+    try {
+      let html;
+      if(section==="portal" && owner()){
+        const data=await api("partners");if(seq!==revision)return;
+        partners=data.rows;html=partnerBox(partners);
+      } else if(section==="portal" || section==="support"){
+        const data=await api(owner()?"cases":"my-cases");if(seq!==revision)return;
+        cases=data.rows;html=caseBox(cases);
+      } else if(section==="advertising"){
+        const data=await api("advertising");if(seq!==revision)return;
+        html=adBox(data.rows);
+      }else{
+        if(["home","customers","growth","reports","pricing","listings","search"].includes(section)){
+          const data=await api("overview?days="+range.value);if(seq!==revision)return;
+          summary=data;rows=data.timeline.slice(data.days);previous=data.timeline.slice(0,data.days);
+          stock=new Map(data.stock.map(r=>[r.product,r]));stats=new Map();
+          for(const t of data.goods){
+            if(!stats.has(t.product))stats.set(t.product,{});
+            stats.get(t.product)[t.kind]=t.n;
+          }
+        }
+        html=render();
+      }
+      if(seq!==revision)return;
+      view.innerHTML=html;status.textContent=note;
+      if($("#product-filter")){
+        let timer;
+        $("#product-filter").oninput=e=>{
+          const q=e.target.value;
+          $("#product-list").innerHTML=listings(q,section==="pricing");
+          if(section!=="search")return;
+          clearTimeout(timer);
+          timer=setTimeout(()=>{
+            if(seq!==revision)return;
+            $("#order-find").elements.q.value=q;query=q;offset=0;orders().catch(error);
+          },350);
+        };
+      }
+      if($("#case")) $("#case").onsubmit=e=>saveForm(e,"case");
+      if($("#partner")) $("#partner").onsubmit=e=>saveForm(e,"partner",d=>({...d,active:true}));
+      if($("#advertising")) $("#advertising").onsubmit=e=>saveForm(e,"advertising",d=>({...d,spend:+d.spend,clicks:+d.clicks,sales:+d.sales}));
+      if($("#direct"))attachDirect();
+      if($("#order-find")){
+        const form=$("#order-find");
+        form.onsubmit=e=>{
+          e.preventDefault();query=form.elements.q.value;offset=0;filter=form.elements.filter.value;orders().catch(error);
+        };
+        form.elements.filter.onchange=()=>form.requestSubmit();
+        await orders();
+      }
+    }catch(e){if(seq===revision)error(e);}
+  }
+  view.addEventListener("click",async e=>{
+    const btn=e.target.closest("button");
+    if(!btn||btn.type!=="button")return;
+    const d=btn.dataset;
+    try{
+      if(d.step){offset=Math.max(0,offset+Number(d.step));await orders();}
+      if(d.order)await orderDetails(orderList[+d.order]);
+      if(d.export)download(d.export);
+      if(d.stock){
+        const id=Number(d.stock),t=stock.get(id)||{};
+        openDialog(byId.get(id).name,`<form id="stock-form" class="desk-form">
+          ${amount("Units on hand","quantity",t.quantity??"",0,true)}
+          ${amount("Unit cost (₹)","cost",t.cost??"",0,true)}
+          ${amount("Target price (₹)","target",t.target??"",0,true)}
+          <small>Private planning only. Leave a field empty for unknown.</small>${submit("Save notes")}</form>`);
+        $("#stock-form").onsubmit=ev=>saveForm(ev,"stock",data=>({product:id,...Object.fromEntries(Object.entries(data).map(([k,v])=>[k,v===""?null:+v]))}));
+      }
+      if(d.access){
+        const p=partners[+d.access];
+        openDialog("Partner access",`<form id="grant" class="desk-form"><p>${p.active?"Revoke":"Restore"} access for ${esc(p.email)}?</p>${submit("Confirm change")}</form>`);
+        $("#grant").onsubmit=ev=>saveForm(ev,"partner",()=>({email:p.email,name:p.name,active:!p.active}));
+      }
+      if(d.reply){
+        const c=cases[+d.reply];
+        openDialog("Support case "+c.id,`<p>${esc(c.subject)}</p><form class="desk-form" id="reply">
+          <label>Response<textarea name="reply" maxlength="1000" required>${esc(c.reply)}</textarea></label>
+          <label>Status<select name="state">${option(["Open","Closed"],c.state)}</select></label>
+          <small>Partners can read the response to their own request in the portal.</small>${submit("Save response")}</form>`);
+        $("#reply").onsubmit=ev=>saveForm(ev,"reply",data=>({...data,id:c.id}));
+      }
+    }catch(e){error(e);}
+  });
+  dialog.onclick=e=>{if(e.target.closest("[data-close]"))dialog.close();};
+  dialog.onclose=()=>{if(!dialog.open)dialog.replaceChildren();};
+  gateText();start();
+})();

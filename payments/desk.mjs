@@ -1,0 +1,197 @@
+// Store administration runs only inside the hosted Worker. The platform, not
+// a login flag in the browser, supplies the signed-in identity on every request.
+const deskError = (status,error) => json({error},status);
+const indiaDay = ms => new Date(ms + 19800000).toISOString().slice(0,10);
+const deskText = (v,max,min=0) => typeof v==="string" && v.trim().length>=min &&
+  v.length<=max && !/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(v);
+const deskInt = (v,max=100000000,min=0) => Number.isSafeInteger(v) && v>=min && v<=max;
+const workStages = ["New","Packing","Shipped","Delivered","Return requested","Returned","Cancelled"];
+const directChannels = ["WhatsApp","Phone","In-store"];
+const staffRows = async (db,sql,...values) => (await db.prepare(sql).bind(...values).all()).results;
+const writeDesk = (db,sql,...values) => db.prepare(sql).bind(...values).run();
+const deskBad = () => deskError(400,"Check the form and try again.");
+
+// No IPs, personal identifiers, search text or URLs are stored. Never use
+// anonymous measurements as evidence of payment or a real order.
+async function addActivity(db,data) {
+  if (!Array.isArray(data.events) || !data.events.length || data.events.length>24) return deskBad();
+  const day=indiaDay(Date.now()), writes=[];
+  for (const row of data.events) {
+    if (!Array.isArray(row) || row.length!==2) return deskBad();
+    const [kind,id]=row;
+    if (["visit","page"].includes(kind) ? id!==0 :
+      !["impression","click","view","bag"].includes(kind) || !byId.has(id)) return deskBad();
+    writes.push(db.prepare(`INSERT INTO royal_activity(day,kind,product) VALUES(?,?,?)
+      ON CONFLICT(day,kind,product) DO UPDATE SET n=n+1`).bind(day,kind,id));
+  }
+  await db.batch(writes);
+  return json({ok:true});
+}
+
+// Exclude gateway tests and unfinished gateway checkouts. A transfer or
+// manually recorded sale is not paid until the owner has matched the credit.
+const deskOrders = `WITH raw AS (
+  SELECT 'transfer' AS source,reference,created_at,'UPI / bank' AS channel,total_paise,details,NULL AS captured FROM royal_transfers
+  UNION ALL SELECT 'online',reference,created_at,'Razorpay',total_paise,details,captured_at
+    FROM royal_orders WHERE mode='live' AND captured_at IS NOT NULL AND payment_id IS NOT NULL AND delivery_paise=0
+  UNION ALL SELECT 'direct',reference,created_at,channel,total_paise,details,NULL FROM royal_direct
+), ledger AS (
+  SELECT r.*,coalesce(r.captured,f.confirmed_at) AS paid,coalesce(f.stage,'New') AS stage,
+    coalesce(f.revision,0) AS revision,f.courier,f.tracking,f.note
+  FROM raw r LEFT JOIN royal_fulfilment f ON r.reference=f.reference AND r.source=f.source
+) `;
+async function overview(db,url) {
+  const days=Number(url.searchParams.get("days")||30);
+  if (![7,30,90].includes(days)) return deskBad();
+  const now=Date.now(), dates=Array.from({length:days*2},(_,i)=>indiaDay(now-(2*days-i-1)*86400000));
+  const start=Math.floor(Date.parse(dates[0]+"T00:00:00+05:30")/1000);
+  const [traffic,goods,sales,queue,stock,open] = await Promise.all([
+    staffRows(db,"SELECT day,kind,sum(n) AS n FROM royal_activity WHERE day>=? GROUP BY day,kind",dates[0]),
+    staffRows(db,"SELECT product,kind,sum(n) AS n FROM royal_activity WHERE product>0 AND day>=? GROUP BY product,kind",dates[days]),
+    staffRows(db,deskOrders+`SELECT date(created_at,'unixepoch','+330 minutes') AS day, count(*) AS orders,
+      sum(CASE WHEN paid IS NOT NULL AND stage NOT IN ('Returned','Cancelled') THEN 1 ELSE 0 END) AS confirmed,
+      sum(CASE WHEN paid IS NOT NULL AND stage NOT IN ('Returned','Cancelled') THEN total_paise ELSE 0 END) AS revenue
+      FROM ledger WHERE created_at>=? GROUP BY day`,start),
+    db.prepare(deskOrders+`SELECT count(*) AS orders,
+      count(CASE WHEN paid IS NULL AND stage NOT IN ('Cancelled','Returned') THEN 1 END) AS pending,
+      count(CASE WHEN paid IS NOT NULL AND stage IN ('New','Packing') THEN 1 END) AS pack,
+      count(CASE WHEN stage='Return requested' THEN 1 END) AS returns FROM ledger`).first(),
+    staffRows(db,"SELECT * FROM royal_stock_notes WHERE product>?",0),
+    db.prepare("SELECT count(*) AS n FROM royal_cases WHERE state='Open'").first()
+  ]);
+  const timeline=dates.map(day=>({day,visit:0,page:0,impression:0,view:0,click:0,bag:0,orders:0,revenue:0,confirmed:0}));
+  const dayMap=new Map(timeline.map(t=>[t.day,t]));
+  for(const r of traffic) if(dayMap.has(r.day)) dayMap.get(r.day)[r.kind]=r.n;
+  for(const r of sales) if(dayMap.has(r.day)) Object.assign(dayMap.get(r.day),r);
+  return json({days,timeline,goods,stock,queue:{...queue,support:open.n}});
+}
+
+async function listOrders(db,d) {
+  if(!deskText(d.q,90)) return deskBad();
+  const q=(d.q||"").trim().slice(0,90);
+  const offset=Number(d.offset||0);
+  if(!deskInt(offset,10000000)) return deskBad();
+  const filter=d.filter;
+  const where=({direct:"source='direct'",pending:"paid IS NULL AND stage NOT IN ('Cancelled','Returned')",
+    returns:"stage IN ('Return requested','Returned')",pack:"paid IS NOT NULL AND stage IN ('New','Packing','Shipped')",
+    paid:"paid IS NOT NULL"})[filter];
+  const rows=await staffRows(db,deskOrders+`SELECT reference,source,channel,stage,paid,total_paise,created_at,
+    json_extract(details,'$.customer') AS customer FROM ledger
+    WHERE ${typeof where==="string"?where:"1"} AND
+     (instr(lower(reference),lower(?)) OR instr(lower(details),lower(?)) OR instr(lower(channel),lower(?)))
+    ORDER BY created_at DESC,reference DESC LIMIT 51 OFFSET ?`,q,q,q,offset);
+  return json({rows:rows.slice(0,50),more:rows.length>50});
+}
+async function fulfil(db,d,user,save) {
+  if(!referenceOK(d.reference)||!["online","direct","transfer"].includes(d.source))return deskBad();
+  const row=await db.prepare(deskOrders+"SELECT * FROM ledger WHERE source=? AND reference=?")
+    .bind(d.source,d.reference).first();
+  if(!row) return deskError(404,"Order unavailable.");
+  if(!save) return json({...row,details:JSON.parse(row.details)});
+  const {stage,courier,tracking,note,confirm,revision}=d;
+  if(!workStages.includes(stage)||!deskText(courier,60)||!deskText(tracking,100)||!deskText(note,500)||
+    typeof confirm!=="boolean"||!deskInt(revision)|| (confirm && row.source==="online")) return deskBad();
+  if(!row.paid && !confirm && !["New","Cancelled"].includes(stage)) return deskError(400,"Verify payment before dispatch.");
+  if(row.revision!==revision) return deskError(409,"Order changed. Refresh and reopen it.");
+  // Check the old revision on both the insert and the update path. An order
+  // cannot be marked unpaid or automatically refunded by editing delivery.
+  const changed=await writeDesk(db,`INSERT INTO royal_fulfilment
+    (source,reference,stage,courier,tracking,note,confirmed_at,confirmed_by) VALUES(?,?,?,?,?,?,?,?)
+    ON CONFLICT(source,reference) DO UPDATE SET stage=excluded.stage,courier=excluded.courier,
+      tracking=excluded.tracking,note=excluded.note,confirmed_at=coalesce(confirmed_at,excluded.confirmed_at),
+      confirmed_by=coalesce(confirmed_by,excluded.confirmed_by),revision=revision+1,updated_at=unixepoch()
+    WHERE revision=?`,d.source,d.reference,stage,courier.trim(),tracking.trim(),note.trim(),
+    confirm?Math.floor(Date.now()/1000):null,confirm?user:null,revision);
+  return changed.meta.changes?json({ok:true}):deskError(409,"Order changed. Reopen it.");
+}
+async function directSale(db,d) {
+  const p=byId.get(d.product);
+  if(!p||!referenceOK(d.reference)||!directChannels.includes(d.channel)||!deskInt(d.amount,100000000,1)||
+    !deskInt(d.qty,99,1)||!p.sizes.includes(d.size)||!p.colours.includes(d.colour)||
+    !deskText(d.customer,90,1)||!deskText(d.phone,20)||!deskText(d.address,480)) return deskBad();
+  const details={customer:d.customer.trim(),phone:d.phone.trim(),address:d.address.trim(),
+    items:[{id:p.id,name:p.name,qty:d.qty,size:d.size,colour:d.colour}]};
+  const result=await writeDesk(db,`INSERT INTO royal_direct(reference,channel,total_paise,details)
+    VALUES(?,?,?,?) ON CONFLICT(reference) DO NOTHING`,d.reference,d.channel,d.amount*100,JSON.stringify(details));
+  return result.meta.changes?json({ok:true,reference:d.reference}):deskError(409,"Already saved. Check the order list.");
+}
+async function ownerDesk(db,path,url,d,user,email) {
+  switch(path) {
+    case "GET overview":return overview(db,url);
+    case "POST orders":return listOrders(db,d);
+    case "POST order":return fulfil(db,d,user,false);
+    case "POST fulfil":return fulfil(db,d,user,true);
+    case "POST direct":return directSale(db,d);
+    case "POST stock":
+      if(!byId.has(d.product)||![d.quantity,d.cost,d.target].every(n=>n===null||deskInt(n)))return deskBad();
+      await writeDesk(db,`INSERT INTO royal_stock_notes(product,quantity,cost,target) VALUES(?,?,?,?)
+        ON CONFLICT(product) DO UPDATE SET quantity=excluded.quantity,cost=excluded.cost,
+        target=excluded.target,updated_at=unixepoch()`,d.product,d.quantity,d.cost,d.target);
+      break;
+    case "GET advertising":
+      return json({rows:await staffRows(db,"SELECT * FROM royal_ads WHERE id>? ORDER BY id DESC LIMIT 500",0)});
+    case "POST advertising":
+      if(!deskText(d.name,90,1)||!deskText(d.channel,60,1)||![d.spend,d.clicks,d.sales].every(v=>deskInt(v)))return deskBad();
+      await writeDesk(db,"INSERT INTO royal_ads(name,channel,spend,clicks,sales) VALUES(?,?,?,?,?)",
+        d.name,d.channel,d.spend,d.clicks,d.sales);
+      break;
+    case "GET partners":
+      return json({rows:await staffRows(db,"SELECT email,name,active FROM royal_partners WHERE active>=? ORDER BY updated_at DESC LIMIT 500",0)});
+    case "POST partner": {
+      if(!deskText(d.email,150,5)||!/^\S+@[^\s@]+\.[^\s@]+$/.test(d.email)||!deskText(d.name,80,1)||typeof d.active!=="boolean")return deskBad();
+      const address=d.email.trim().toLowerCase();
+      if(address===email)return deskBad();
+      await writeDesk(db,`INSERT INTO royal_partners(email,name,active) VALUES(?,?,?)
+        ON CONFLICT(email) DO UPDATE SET name=excluded.name,active=excluded.active,updated_at=unixepoch()`,
+        address,d.name.trim(),Number(d.active));
+      break;
+    }
+    case "GET cases":
+      return json({rows:await staffRows(db,"SELECT id,created_at,subject,message,reply,sender,state FROM royal_cases WHERE id>? ORDER BY state DESC,id DESC LIMIT 500",0)});
+    case "POST reply":
+      if(!positiveId(d.id)||!deskText(d.reply,1000,1)||!["Open","Closed"].includes(d.state))return deskBad();
+      if(!(await writeDesk(db,"UPDATE royal_cases SET reply=?,state=? WHERE id=?",d.reply.trim(),d.state,d.id)).meta.changes)return deskBad();
+      break;
+    default:return deskError(404,"Unknown admin action.");
+  }
+  return json({ok:true});
+}
+async function storeDesk(request,env,url) {
+  const path=request.method+" "+url.pathname.slice("/api/store/".length);
+  const db=env.DB;
+  let d={};
+  if(request.method==="POST") {
+    if(request.headers.get("Origin")!==url.origin||request.headers.get("content-type")?.split(";")[0]!=="application/json")return deskError(403,"Same-site requests only.");
+    if(Number(request.headers.get("content-length"))>8192)return deskBad();
+    const raw=await request.text();
+    if(raw.length>8192)return deskBad();
+    try{d=JSON.parse(raw);}catch{return deskBad();}
+    if(!d||typeof d!=="object"||Array.isArray(d))return deskBad();
+  }
+  if(path==="POST metrics")return addActivity(db,d);
+  const user=request.headers.get("oai-authenticated-user-id")?.trim();
+  const email=request.headers.get("oai-authenticated-user-email")?.trim().toLowerCase();
+  if(!user||!email)return deskError(401,"Sign in with ChatGPT to continue.");
+  const owner=!reviewOwner(request,env).error;
+  const denied=()=>deskError(403,"This account does not have access. Ask the store owner or switch accounts.");
+  if(!owner){
+    if(!["GET session","GET my-cases","POST case"].includes(path)) return denied();
+    // Bind an approved address to its stable Site account on first sign-in.
+    const access=await db.prepare("SELECT account_id FROM royal_partners WHERE email=? AND active=1").bind(email).first();
+    if(!access)return denied();
+    if(!access.account_id) {
+      const linked=await writeDesk(db,"UPDATE royal_partners SET account_id=? WHERE email=? AND active=1 AND account_id IS NULL",user,email);
+      if(!linked.meta.changes)return denied();
+    }else if(access.account_id!==user)return denied();
+  }
+  if(path==="GET session")return json({role:owner?"owner":"partner",email});
+  if(path==="GET my-cases")return json({rows:await staffRows(db,
+    "SELECT id,created_at,subject,message,reply,state FROM royal_cases WHERE owner_id=? ORDER BY id DESC LIMIT 200",user)});
+  if(path==="POST case"){
+    if(!deskText(d.subject,100,1)||!deskText(d.message,1000,1))return deskBad();
+    await writeDesk(db,"INSERT INTO royal_cases(owner_id,sender,subject,message) VALUES(?,?,?,?)",user,email,d.subject.trim(),d.message.trim());
+    return json({ok:true});
+  }
+  if(!owner)return denied();
+  return ownerDesk(db,path,url,d,user,email);
+}

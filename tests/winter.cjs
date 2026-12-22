@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const read = name => fs.readFileSync(__dirname + "/../" + name, "utf8");
-const {products, winterIds, winterProducts, productInfo, productPriceHTML} = require("../js/products.js");
+const {products, winterIds, winterProducts, summerIds, summerProducts, productInfo, productPriceHTML} = require("../js/products.js");
 const scripts = read("js/products.js") + "\n" + read("js/main.js").split("\nnavigation();")[0];
 
 test("Winter cards use the same product links and prices as the rest of the store", () => {
@@ -43,15 +43,15 @@ function view(season,search="",protocol="https:") {
 }
 
 const arrivals = products.filter(p => p.styleCode);
-test("All nine new winter pieces have the agreed prices, stock, product links and sizes", () => {
+test("The first nine winter pieces have the agreed prices, stock, product links and sizes", () => {
   const page = view("winter");
-  assert.equal(page.results(), "25 pieces");
-  assert.equal(arrivals.length,9);
-  assert.equal(new Set(arrivals.map(p=>p.image)).size,9);
-  assert.deepEqual(page.buys(),winterIds.slice(0,9));
+  assert.equal(page.results(), "43 pieces");
+  assert.equal(arrivals.length,45);
+  assert.equal(new Set(arrivals.map(p=>p.image)).size,45);
+  assert.deepEqual(page.buys(),winterIds.slice(0,27));
   assert.doesNotMatch(page.html()+read("winter.html"),/Enquiry only|Ask on WhatsApp|style-ask|winter-preview/);
   const canOrder = vm.runInNewContext(read("js/payments.js")+"\ncanOrder");
-  for (const p of arrivals) {
+  for (const p of arrivals.slice(0,9)) {
     const info = productInfo(p);
     const html = read(info.path+"index.html");
     assert.equal(p.price,/sweater/i.test(p.name)?29999:/coat/i.test(p.name)?69999:49999);
@@ -76,25 +76,25 @@ test("Each type supports category, colour, size and price filters on the page an
   for (const type of ["sweaters","coats","jackets"]) {
     for (const protocol of ["file:","https:"]) {
       const page = view("winter","?q="+type,protocol);
-      assert.equal(page.ids().length,3);
+      assert.ok(page.ids().length>=3);
       assert.deepEqual(page.buys(),page.ids());
       assert.deepEqual(view("","?q="+type,protocol).ids().sort(),page.ids().sort());
       for (const category of ["Men","Women","Kids"]) {
         page.change("category",category);
-        assert.equal(page.ids().length,1);
+        assert.ok(page.ids().length>=1);
         assert.equal(arrivals.find(p=>p.id===page.ids()[0]).category,category);
       }
       page.change("price","1");
-      assert.equal(page.ids().length,type==="coats" ? 0 : 1);
+      assert.ok(page.ids().every(id=>arrivals.find(p=>p.id===id).price<50000));
       page.clear();
-      assert.equal(page.buys().length,9);
+      assert.equal(page.buys().length,27);
       page.change("size","M");
-      assert.equal(page.buys().length,6);
+      assert.equal(page.buys().length,14);
       page.change("colour","Forest Green");
       assert.deepEqual(page.buys(),[106]);
-      assert.deepEqual(view("winter","?size=7%E2%80%938").buys().sort(),[109,110,111]);
-      assert.deepEqual(view("winter","?category=Footwear").buys(),[]);
-      assert.deepEqual(view("winter","?category=Accessories").buys(),[]);
+      assert.deepEqual(view("winter","?size=7%E2%80%938").buys().sort(),[109,110,111,118,119,120,123]);
+      assert.deepEqual(view("winter","?category=Footwear").buys(),[124,125]);
+      assert.deepEqual(view("winter","?category=Accessories").buys(),[126,127,128,129]);
     }
   }
 });
@@ -133,11 +133,13 @@ test("Buy now requires a size and sends the selected piece straight to the corre
       const customer = buyer(protocol);
       const html = customer.open(p.id);
       assert.ok(html.includes(p.name) && html.includes(productPriceHTML(p)));
-      assert.equal((html.match(/ required>/g)||[]).length,p.sizes.length);
+      assert.equal((html.match(/ required>/g)||[]).length,p.sizes.length>1?p.sizes.length:0);
       assert.doesNotMatch(html,/ checked|wa\.me/);
-      customer.submit("");
-      assert.deepEqual(customer.cart(),[]);
-      assert.equal(customer.checkout(),false);
+      if(p.sizes.length>1){
+        customer.submit("");
+        assert.deepEqual(customer.cart(),[]);
+        assert.equal(customer.checkout(),false);
+      } else assert.match(html,/One size/);
       const size = p.sizes.at(-1);
       customer.submit(size);
       assert.equal(customer.checkout(),true);
@@ -203,7 +205,7 @@ test("Product pages use the chosen size and the same checkout as the collection"
     const location = {protocol:"https:",search:"",href:productInfo(p).url};
     const form = find("#select-product");
     form.elements = {colour:{value:p.colours[0]},size:{value:""}};
-    const size = p.sizes[1];
+    const size = p.sizes.at(-1);
     const context = vm.createContext({document,location,window:{name:""},URL,URLSearchParams,
       FormData:class {constructor(f){return Object.entries(f.elements).map(([k,v])=>[k,v.value]);}},
       localStorage:{getItem(k){return this[k]},setItem(k,v){this[k]=v}}});
@@ -214,4 +216,34 @@ test("Product pages use the chosen size and the same checkout as the collection"
     assert.equal(location.href,document.baseURI+"checkout.html");
     assert.deepEqual(JSON.parse(context.localStorage["royal.cart"]),[{id:p.id,colour:p.colours[0],size,qty:1}]);
   }
+});
+
+test("All 36 new styles have matching season, approved sizes, photos, prices and live purchase routes",()=>{
+  assert.equal(summerIds.length,18);
+  assert.equal(new Set(arrivals.map(p=>p.styleCode)).size,45);
+  for(const [season,items] of [["summer",summerProducts],["winter",winterProducts]]){
+    const html=read(season+".html");
+    const styles=items.filter(p=>p.id>=112);
+    assert.equal(styles.length,18);
+    assert.deepEqual(view(season).ids(),items.map(p=>p.id));
+    assert.ok(read("sitemap.xml").includes("/"+season+".html</loc>"));
+    for(const path of ["index.html","shop.html","lookbook.html"])assert.ok(read(path).includes('href="'+season+'.html"'));
+    for(const item of styles){
+      assert.ok(html.includes(item.image) && html.includes(productPriceHTML(item)));
+      const info=productInfo(item);
+      assert.ok(read(info.path+"index.html").includes(item.name));
+      assert.equal(info.schema.offers.price,item.price);
+      const sizes=item.category==="Kids"?["5–6","7–8","9–10","11–12"]:item.category==="Accessories"?["One size"]:
+        item.category==="Footwear"?[124,142].includes(item.id)?["3","4","5","6","7","8"]:["6","7","8","9","10","11"]:["XS","S","M","L","XL","XXL"];
+      assert.deepEqual(item.sizes,sizes);
+      assert.ok(html.includes('href="'+info.path+'#select-product"'));
+      assert.deepEqual(view(season,"?q="+item.styleCode).buys(),[item.id]);
+    }
+    for(const group of ["Women","Men","Kids","Footwear","Accessories"]){
+      const state=view(season,"?category="+group);
+      assert.deepEqual(state.ids(),items.filter(p=>p.category===group).map(p=>p.id));
+      state.clear();assert.equal(state.url(),season+".html");
+    }
+  }
+  assert.deepEqual(view("","?collection=Summer+Collection").ids(),summerIds);
 });

@@ -145,36 +145,36 @@ small { display:block; font-size:.875rem; line-height:1.5; color:var(--muted) }
 .browse a[aria-current],.browse a:hover { color:var(--bronze); text-decoration:underline; text-underline-offset:5px }
 .page-title .category-intro { max-width:58ch }
 /* The winter banner uses the embroidery detail from the Bel stole. */
-.winter-banner { position:relative; isolation:isolate; background:#18120e; color:var(--ivory); overflow:hidden }
-.winter-banner img,.winter-banner::after { position:absolute; inset:0 0 0 auto; width:75%; height:100%; z-index:-1 }
-.winter-banner img { object-position:50% 74% }
-.winter-banner::after { content:""; background:linear-gradient(90deg,#18120e,#18120ec9 41%,#18120e29) }
-.winter-banner .wrap { padding-block:clamp(1.7rem,3.6vw,4rem) }
-.winter-banner .eyebrow { color:var(--gold); font-size:.68rem; letter-spacing:.24em }
-.winter-banner .eyebrow::before { content:""; width:30px; height:1px; background:currentColor }
-.winter-banner h1 { font-size:clamp(2.35rem,10vw,4.9rem); margin:.45rem 0 .65rem }
-.winter-banner em { color:#f1d29e }
-.winter-shop { padding-top:.45rem }
-.winter-browse { margin:0 0 .45rem; gap:0 clamp(.72rem,3.5vw,2.4rem) }
-.winter-browse a { font-size:clamp(.82rem,3.6vw,1rem) }
-.winter-shop .centre:has(> button[hidden]) { display:none }
+.season-banner { position:relative; isolation:isolate; background:#18120e; color:var(--ivory); overflow:hidden }
+.season-banner img,.season-banner::after { position:absolute; inset:0 0 0 auto; width:75%; height:100%; z-index:-1 }
+.season-banner img { object-position:50% 74% }
+.season-banner::after { content:""; background:linear-gradient(90deg,#18120e,#18120ec9 41%,#18120e29) }
+.season-banner .wrap { padding-block:clamp(1.7rem,3.6vw,4rem) }
+.season-banner .eyebrow { color:var(--gold); font-size:.68rem; letter-spacing:.24em }
+.season-banner .eyebrow::before { content:""; width:30px; height:1px; background:currentColor }
+.season-banner h1 { font-size:clamp(2.35rem,10vw,4.9rem); margin:.45rem 0 .65rem }
+.season-banner em { color:#f1d29e }
+.season-shop { padding-top:.45rem }
+.season-browse { margin:0 0 .45rem; gap:0 clamp(.72rem,3.5vw,2.4rem) }
+.season-browse a { font-size:clamp(.82rem,3.6vw,1rem) }
+.season-shop .centre:has(> button[hidden]) { display:none }
 @media (min-width:640px) {
-  .winter-banner img,.winter-banner::after { width:50% }
-  .winter-banner::after { background:linear-gradient(90deg,#18120e,transparent 82%) }
-  .winter-banner h1 { font-size:clamp(3.2rem,5.7vw,6rem) }
-  .winter-shop { padding-top:1rem }
-  .winter-browse { margin-bottom:1rem }
+  .season-banner img,.season-banner::after { width:50% }
+  .season-banner::after { background:linear-gradient(90deg,#18120e,transparent 82%) }
+  .season-banner h1 { font-size:clamp(3.2rem,5.7vw,6rem) }
+  .season-shop { padding-top:1rem }
+  .season-browse { margin-bottom:1rem }
 }
-.winter-types { display:flex; align-items:center; flex-wrap:wrap; gap:0 1.25rem; color:var(--ivory) }
-.winter-types a { display:flex; min-height:44px; align-items:center; text-decoration:underline; text-underline-offset:.38rem; text-decoration-color:var(--gold) }
-.winter-types a:hover { color:var(--gold) }
-/* The new winter pieces use the same catalogue, bag and checkout as the store. */
-.winter-arrivals,.winter-more { grid-column:1/-1 }
-.winter-arrivals { width:100%; max-width:1160px; margin-inline:auto }
-.winter-arrivals h2,.winter-more { font-size:clamp(1.9rem,3vw,3.1rem) }
-.winter-arrivals > p { margin:.5rem 0 1.35rem; color:var(--muted); text-wrap:pretty }
-.winter-more { border-top:1px solid var(--line); padding-top:2rem; text-align:center }
-.winter-arrivals .card-photo { aspect-ratio:358/461 }
+.season-types { display:flex; align-items:center; flex-wrap:wrap; gap:0 1.25rem; color:var(--ivory) }
+.season-types a { display:flex; min-height:44px; align-items:center; text-decoration:underline; text-underline-offset:.38rem; text-decoration-color:var(--gold) }
+.season-types a:hover { color:var(--gold) }
+/* The seasonal pieces use the same catalogue, bag and checkout as the store. */
+.season-arrivals,.season-more { grid-column:1/-1 }
+.season-arrivals { width:100%; max-width:1160px; margin-inline:auto }
+.season-arrivals h2,.season-more { font-size:clamp(1.9rem,3vw,3.1rem) }
+.season-arrivals > p { margin:.5rem 0 1.35rem; color:var(--muted); text-wrap:pretty }
+.season-more { border-top:1px solid var(--line); padding-top:2rem; text-align:center }
+.season-arrivals .card-photo { aspect-ratio:358/461 }
 .card .style-code { margin:.8rem 0 .3rem; color:var(--bronze); font-size:.75rem; letter-spacing:.08em; text-transform:uppercase }
 .card .style-code + h3 { margin-top:0; margin-bottom:.4rem; font-size:clamp(1.3rem,2vw,2rem) }
 .card:has(.quick-buy) { display:flex; flex-direction:column; min-width:0 }
@@ -190,14 +190,14 @@ small { display:block; font-size:.875rem; line-height:1.5; color:var(--muted) }
 .buy-now { margin:.95rem 0 .35rem; width:100% }
 .buy-now ~ .buy { margin-top:.45rem }
 @media (min-width:620px) {
-  .winter-arrivals .product-grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .season-arrivals .product-grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
 }
 @media (max-width:619px) {
-  .winter-banner .wrap { padding-block:1.25rem .75rem }
-  .winter-banner h1 { margin-bottom:.15rem }
-  .winter-arrivals > p { margin:.25rem 0 1rem }
-  .winter-arrivals .card:last-child:nth-child(odd) { grid-column:1/-1; width:calc((100% - var(--gap))/2); justify-self:center }
-  .winter-arrivals .card:only-child { width:min(100%,358px) }
+  .season-banner .wrap { padding-block:1.25rem .75rem }
+  .season-banner h1 { margin-bottom:.15rem }
+  .season-arrivals > p { margin:.25rem 0 1rem }
+  .season-arrivals .card:last-child:nth-child(odd) { grid-column:1/-1; width:calc((100% - var(--gap))/2); justify-self:center }
+  .season-arrivals .card:only-child { width:min(100%,358px) }
 }
 .sample-note { margin-top:.65rem; color:var(--bronze) }
 .shop-tools { display:grid; grid-template-columns:auto 1fr; gap:0 1rem; border-block:1px solid var(--line) }
@@ -540,7 +540,7 @@ dialog.photo-view { width:min(95vw,860px) }
   .slide-nav { bottom:12px }
   .hero-copy { padding-bottom:5rem }
   .editorials { grid-template-columns:1fr 1fr }
-  .category-grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .category-grid { grid-template-columns:repeat(4,minmax(0,1fr)) }
   .product-grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
   .shop-tools { grid-template-columns:1fr auto auto; gap:1.6rem; padding:.45rem 0 }
   .search-field { grid-column:auto; border:none }
@@ -601,7 +601,7 @@ dialog.photo-view { width:min(95vw,860px) }
 }
 @media (min-width:1000px) {
   .categories { padding-top:3.25vw }
-  .category-grid { grid-template-columns:repeat(6,minmax(0,1fr)) }
+  .category-grid { grid-template-columns:repeat(4,minmax(0,1fr)) }
   .bar { height:100px; gap:1.4rem; padding:0 4vw }
   .bar .logo { width:clamp(132px,11vw,152px) }
   .mobile-tools { display:none }
@@ -627,4 +627,105 @@ dialog.photo-view { width:min(95vw,860px) }
 }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { transition:none!important; animation:none!important }
+}
+
+/* Use the store's actual logo on seasonal catalogue cards and product images. */
+.signed-photo::after { content:""; position:absolute; bottom:0; left:0; pointer-events:none; width:clamp(46px,20%,78px); aspect-ratio:1.72; background:#080705eb url("../images/royal-ranch-logo.svg") center/76% auto no-repeat }
+.season-arrivals .signed-photo,.signed-photo.zoom { aspect-ratio:3/4 }
+.season-arrivals .signed-photo img,.signed-photo.zoom img { object-position:center }
+[data-season="summer"] .season-banner { background:#f4e7cc; color:#291e15 }
+[data-season="summer"] .season-banner img { object-position:50% 50% }
+[data-season="summer"] .season-banner::after { background:linear-gradient(90deg,#f4e7cc,#f4e7ccde 38%,transparent 96%) }
+[data-season="summer"] .season-banner :is(.eyebrow,em,.season-types a:hover) { color:#684616 }
+[data-season="summer"] .season-types { color:#291e15 }
+[data-season="summer"] .season-types a { text-decoration-color:#936d35 }
+@media(min-width:760px) { [data-season="summer"] .season-banner::after { background:linear-gradient(90deg,#f4e7cc,transparent 65%) } }
+@media(min-width:1000px) and (max-width:1150px) { .desktop-menu { gap:1.1vw } .desktop-menu a { letter-spacing:.05em } .bar { gap:.65rem; padding-inline:2.5vw } }
+
+/* 9. Private store desk and partner sign-in */
+.desk { --desk-accent:#865b19; background:#f6f5f1; min-height:100dvh; color:#211e19 }
+#gate { display:grid; min-height:100dvh; background:#11110f; color:var(--ivory) }
+.gate-image { position:relative; min-height:27vh }
+.gate-image img { position:absolute; inset:0; height:100%; object-position:68% 25% }
+.gate-body { width:min(100% - 2.6rem,410px); margin:auto; padding:2.4rem 0; display:flex; flex-direction:column; align-items:start; gap:1rem }
+.desk-logo { width:122px; object-fit:contain }
+.gate-body .desk-logo { width:145px }
+.gate-body h1 { font-size:clamp(2.65rem,5vw,4.35rem); line-height:1 }
+.gate-body p { color:#d6cec3; max-width:38ch }
+.gate-body nav { display:flex; gap:1.5rem; width:100%; border-bottom:1px solid #ffffff2b; margin:1.4rem 0 .75rem }
+.gate-body nav a { display:flex; align-items:center; min-height:46px; color:#d6cec3 }
+.gate-body nav a[aria-current=true] { color:var(--gold); border-bottom:2px solid }
+.gate-body .btn { width:100%; margin:.75rem 0 }
+#desk-app { min-height:100dvh; display:grid; grid-template-columns:minmax(0,1fr); align-content:start }
+#rail { background:var(--black); color:#fcf9f2; padding:.85rem 1rem; display:flex; align-items:center; gap:.7rem; flex-wrap:wrap }
+#rail .desk-logo { width:90px }
+#toggle-desk { margin-left:auto; padding:0 .85rem; border:1px solid #514739 }
+.desk-signout { font-size:.91rem; min-height:44px; display:flex; align-items:center; color:var(--gold); padding:0 .3rem }
+#sections { display:none; order:5; flex-basis:100% }
+#sections.expanded { display:grid }
+#sections a { border-left:2px solid transparent; display:flex; min-height:44px; align-items:center; padding:.55rem .85rem; font-size:.95rem; color:#e3dfd7 }
+#sections a:hover,#sections a[aria-current=true] { color:#f4dba8; background:#2c2820; border-color:#d1ae74 }
+.desk-body { width:100%; max-width:1550px; margin:0 auto; padding:clamp(1rem,3vw,3.5rem); min-width:0 }
+.desk-top { display:flex; justify-content:space-between; align-items:end; flex-wrap:wrap; gap:1.15rem; padding-block:.75rem 1.5rem; border-bottom:1px solid #ccc5b6 }
+.desk-top h1 { font-size:clamp(2.4rem,4.6vw,4rem); margin-top:.25rem }
+#access-label { text-transform:uppercase; letter-spacing:.13em; font-size:.79rem; color:var(--desk-accent) }
+.desk-actions { display:flex; align-items:end; gap:.7rem }
+.desk .btn { min-height:48px; padding:.7rem .95rem; letter-spacing:.085em }
+.desk .text-link { font-size:1rem; text-underline-offset:.25rem }
+.desk-body .text-link,#desk-dialog .text-link { color:#795213 }
+#desk-status:not(:empty),#dialog-error:not(:empty) { padding:.85rem 0; color:#7e461a }
+#desk-view { display:grid; gap:1.1rem; grid-template-columns:minmax(0,1fr); margin:1.4rem 0 3rem }
+.desk-metrics,.desk-split { display:grid; gap:.75rem; grid-template-columns:repeat(2,minmax(0,1fr)) }
+.desk-metrics > div,.desk-panel { padding:clamp(.85rem,1.75vw,1.6rem); background:#fff; border:1px solid #e6e1d9; min-width:0 }
+.desk-metrics > div:first-child { background:#211e19; color:white; border-color:#211e19 }
+.desk-metrics > div:first-child small { color:#ead0a0 }
+.desk-metrics strong { display:block; font:500 clamp(1.28rem,2.6vw,2.5rem)/1.17 var(--title); font-variant-numeric:lining-nums tabular-nums; margin:.85rem 0 .45rem; overflow-wrap:anywhere }
+.desk-metrics small { font-size:.87rem }
+.desk-split { grid-template-columns:minmax(0,1fr) }
+.desk-panel header { display:flex; justify-content:space-between; gap:.6rem; flex-wrap:wrap; align-items:center; margin-bottom:1.1rem }
+.desk-panel h2,#desk-dialog h2 { font-size:clamp(1.7rem,2.5vw,2.4rem) }
+.desk-empty { padding:1.45rem .5rem; color:var(--muted); border-top:1px solid var(--line); text-align:center }
+.desk-tip { color:var(--muted); margin-block:.8rem; font-size:.97rem; max-width:90ch }
+.work-queue a { display:flex; justify-content:space-between; align-items:center; min-height:48px; border-top:1px solid #e9e4dc }
+.work-queue strong { color:var(--desk-accent) }
+.chart-caption { display:flex; gap:.4rem; justify-content:space-between; color:var(--muted); font-size:.82rem; flex-wrap:wrap }
+.desk-chart { display:flex; align-items:flex-end; position:relative; height:165px; background:repeating-linear-gradient(0deg,#e6e1d9 0 1px,transparent 1px 25%); gap:clamp(1px,.25vw,5px); margin:1rem 0 .5rem; border-bottom:1px solid var(--line) }
+.desk-chart i { flex:1; background:#97703b; max-height:100% }
+.desk-chart i:hover { background:#221f1a }
+.desk-chart p { position:absolute; inset:0; background:white; display:grid; text-align:center; place-content:center; color:var(--muted) }
+.desk-scroll { width:100%; overflow:auto; max-height:68vh; margin:.8rem 0 }
+.desk table { border-collapse:collapse; width:100%; white-space:nowrap; font-size:.94rem; font-variant-numeric:tabular-nums }
+.desk th,.desk td { padding:.75rem .9rem; border:0; border-bottom:1px solid #ece8e0; text-align:left; font-weight:400 }
+.desk th { background:#f5f2eb; position:sticky; top:0; font-weight:500 }
+.desk-piece { display:flex; gap:.7rem; align-items:center; white-space:normal; min-width:192px }
+.desk-piece img { width:44px; height:56px; object-fit:cover }
+.desk-piece small { margin-top:.25rem }
+.desk :is(input,select,textarea):not([type=checkbox]) { background-color:white; border-color:#c4bfb5; color:#191815 }
+.desk-form,.desk-find { display:grid; gap:1rem; grid-template-columns:minmax(0,1fr); margin:1rem 0; align-items:end }
+.desk-form label,.desk-find label { min-width:0 }
+.desk-form textarea { resize:vertical; min-height:85px }
+#desk-dialog { width:min(93vw,595px); overflow-wrap:anywhere; padding:clamp(1rem,3vw,2rem) }
+#desk-dialog p { margin:.7rem 0 }
+#desk-dialog .desk-ref { font-size:.93rem; color:var(--muted) }
+.desk-case { overflow-wrap:anywhere; border-top:1px solid var(--line); padding:1.2rem 0 }
+.desk-case h3 { margin:.5rem 0 }
+.desk-case .answer { padding:.9rem; margin-top:1rem; background:var(--paper); border-left:2px solid var(--gold) }
+@media(min-width:700px) {
+  #gate { grid-template-columns:1fr 1fr }
+  .gate-body { width:min(77%,410px) }
+  .desk-metrics { grid-template-columns:repeat(4,minmax(0,1fr)) }
+  .desk-metrics:has(>div:nth-child(6)) { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .desk-panel .desk-form { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .desk-panel .desk-form :is(small,label:has(textarea)) { grid-column:1/-1 }
+  .desk-find { grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto }
+}
+@media(min-width:960px) {
+  #desk-app { grid-template-columns:245px minmax(0,1fr) }
+  #rail { position:sticky; top:0; height:100dvh; overflow:auto; align-self:start; flex-wrap:nowrap; flex-direction:column; align-items:stretch; padding:1.5rem .85rem }
+  #rail .desk-logo { width:123px; margin:0 auto 1rem }
+  #toggle-desk { display:none }
+  #sections { display:grid; order:0; flex-basis:auto }
+  #sections a { font-size:.93rem }
+  .desk-signout { margin-top:auto; padding-left:1rem; flex:none }
+  .desk-split { grid-template-columns:minmax(0,1.75fr) minmax(260px,1fr) }
 }

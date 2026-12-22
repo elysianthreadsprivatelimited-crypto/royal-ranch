@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Store Admin &amp; Partner Login | Royal Ranch</title>
+  <meta name="description" content="Sign in to Royal Ranch to manage store operations or access the private partner portal.">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#141310">
+  <meta property="og:title" content="Royal Ranch | Store access">
+  <meta property="og:description" content="Private sign-in for the store owner and approved partners.">
+  <meta property="og:image" content="https://royalranchluxury.shop/images/share/rr-112.jpg">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://royalranchluxury.shop/admin">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Royal Ranch | Store access">
+  <meta name="twitter:description" content="Private sign-in for the store owner and approved partners.">
+  <meta name="twitter:image" content="https://royalranchluxury.shop/images/share/rr-112.jpg">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/products.js" defer></script>
+  <script src="js/desk.js" defer></script>
+</head>
+<body class="desk">
+  <main id="gate">
+    <div class="gate-image"><img src="images/palace-small.webp" alt="Royal Ranch fashion campaign in a palace courtyard"></div>
+    <div class="gate-body">
+      <a href="index.html"><img src="images/royal-ranch-logo.svg" class="desk-logo" alt="Royal Ranch home"></a>
+      <nav aria-label="Access type"><a href="#home">Admin login</a><a href="#portal">Partner portal</a></nav>
+      <h1>Store access</h1>
+      <p id="gate-note" role="status">Checking your access…</p>
+      <a id="desk-login" class="btn gold" target="_top" href="/signin-with-chatgpt?return_to=%2Fadmin" hidden>Sign in with ChatGPT</a>
+      <a id="desk-switch" class="text-link" target="_top" href="/signout-with-chatgpt?return_to=%2Fadmin" hidden>Switch accounts</a>
+      <a href="index.html" class="text-link">Return to the store</a>
+      <noscript>Enable JavaScript to sign in.</noscript>
+    </div>
+  </main>
+  <div id="desk-app" hidden>
+    <aside id="rail">
+      <a href="index.html"><img src="images/royal-ranch-logo.svg" class="desk-logo" alt="Royal Ranch home"></a>
+      <button id="toggle-desk" type="button" aria-controls="sections" aria-expanded="false">Menu</button>
+      <nav id="sections" aria-label="Store sections"></nav>
+      <a class="desk-signout" target="_top" href="/signout-with-chatgpt?return_to=%2Fadmin">Sign out</a>
+    </aside>
+    <main class="desk-body">
+      <header class="desk-top">
+        <div><small id="access-label"></small><h1 id="desk-title" tabindex="-1"></h1></div>
+        <div class="desk-actions"><label id="range-label">Period<select id="range"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></label>
+          <button id="reload" class="btn outline">Refresh</button></div>
+      </header>
+      <div id="desk-status" role="status"></div>
+      <div id="desk-view"></div>
+    </main>
+  </div>
+  <dialog id="desk-dialog"></dialog>
+</body>
+</html>
