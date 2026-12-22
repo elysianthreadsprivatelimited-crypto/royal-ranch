@@ -90,6 +90,8 @@ let giftNote = "";
 
 // Inline line icons scale cleanly on phones and work off-line.
 const symbols = {
+  house:'<path d="M3 10 12 3l9 7v11h-7v-7h-4v7H3Z"/>',
+  grid:'<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/>',
   facebook:'<path fill="currentColor" stroke="none" d="M14 22v-9h3.1l.5-3.6H14V7.1c0-1 .4-1.8 1.9-1.8H18V2.1L15 2c-3.2 0-5 1.9-5 5.1v2.3H7V13h3v9z"/>',
   instagram:'<rect x="2.5" y="2.5" width="19" height="19" rx="5.5" stroke-width="2"/><circle cx="12" cy="12" r="4.5" stroke-width="2"/><circle cx="17.7" cy="6.3" r="1.25" stroke="none" fill="currentColor"/>',
   linkedin:'<g fill="currentColor" stroke="none"><circle cx="4.5" cy="4.5" r="2.25"/><path d="M2.5 8.5h4v13h-4zM9 8.5h3.9v1.8A4.4 4.4 0 0 1 17 8.2c3.8 0 4.8 2.4 4.8 6.1v7.2h-4.1v-6.7c0-1.8-.3-3.2-2.2-3.2-2 0-2.4 1.6-2.4 3.2v6.7H9z"/></g>',
@@ -241,6 +243,7 @@ function footer() {
     <div id="client-care"><h3>Client care</h3><a href="contact.html">Contact Us</a>
       <a href="contact.html?topic=appointment">Private Appointments</a><a href="size-guide.html">Size Guide</a>
       <a href="tracking.html">Track an Order</a><a href="faq.html">FAQ</a>
+      <a class="iphone-help" href="iphone.html">Add to iPhone Home Screen</a>
       <nav id="social" aria-labelledby="social-heading">
         <h4 id="social-heading">Social</h4>
         ${Object.entries(STORE.social).map(([name, url]) =>
@@ -267,6 +270,26 @@ function footer() {
     e.preventDefault();
     openWhatsApp("Please subscribe " + e.target.elements.email.value.trim() + " to Royal Ranch collection emails.", e.target);
   };
+}
+// Installed web apps have no regular browser toolbar. Only the standalone
+// window gets this navigation. The existing store controls remain available.
+function homeScreenNavigation() {
+  const installed = window.navigator?.standalone === true ||
+    window.matchMedia?.("(display-mode: standalone)").matches;
+  if (!installed || directFile) return;
+  const tabs = [
+    ["index","Home","house"],["shop","Shop","grid"],["wishlist","Saved","heart"],
+    ["cart","Bag","bag"],["account","Account","person"]
+  ];
+  const current = page === "product" ? "shop" : page;
+  const nav = document.createElement("nav");
+  nav.className = "rr-tabs";
+  nav.setAttribute("aria-label", "App navigation");
+  nav.innerHTML = tabs.map(([route,title,art]) =>
+    `<a href="${route}.html" ${current===route?'aria-current="page"':""}>${icon(art)}${title}</a>`
+  ).join("");
+  document.body.classList.add("rr-app");
+  document.body.append(nav);
 }
 function updateBadges() {
   const count = cart.reduce((sum, item) => sum + item.qty, 0);
@@ -1445,6 +1468,7 @@ function storeMeasurements() {
 
 navigation();
 footer();
+homeScreenNavigation();
 syncState();
 $$("[data-icon]").forEach(el => el.innerHTML = icon(el.dataset.icon));
 if (page === "index") home();

@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "Royal Ranch",
+  "short_name": "Royal Ranch",
+  "description": "Shop Royal Ranch fashion, save favourites and follow your orders.",
+  "lang": "en-IN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fcfaf5",
+  "theme_color": "#141310",
+  "icons": [
+    { "src": "images/touch-icon.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "images/royal-ranch-app.png", "type": "image/png", "sizes": "512x512", "purpose": "any maskable" }
+  ]
+}
