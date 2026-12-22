@@ -64,3 +64,14 @@ Each product has its own share link, such as `https://royalranchluxury.shop/prod
 5. Test a published product in the [Rich Results Test](https://search.google.com/test/rich-results). A verified product includes an offer in INR with its availability. Sample pages have basic Product data only. They are excluded from search and do not qualify for product price results.
 
 For a domain change, update the main address in the top-level HTML files and `storeURL` in [js/products.js](js/products.js), then refresh the saved pages. Always update the original files instead of editing generated pages in `products/` by hand.
+
+## Verified purchase reviews
+
+Open [Review management](https://royalranchluxury.shop/review-admin.html) and sign in with your authorised ChatGPT account. The production server checks the allowlisted account on every private request.
+
+1. In **Verify orders**, look up the full checkout reference. Check the date, amount, last four phone digits and items. Confirm the settled payment and actual delivery in your own records. For bank transfers match the UTR and the credit. A request alone does not prove payment.
+2. Check the confirmation for the delivered product and select **Enable buyer review**. This grants review access only. It does not change payment or shipping records. A buyer can use **Write a review** on the product page with the reference and original phone number.
+3. In **Reviews**, check the pending comments. Publish genuine feedback regardless of star value. Use **Hide review** for personal details, spam or abuse. You can hide published reviews and restore hidden ones. Each decision updates the visible count and average on the next page load.
+4. **Sample preview** is an isolated owner-only layout check. Shuffling generates simulated counts and stars in memory. The preview has no publication action and never writes customer feedback.
+
+Review submission, verification and approval require the hosted Worker and D1. Local HTML is a browsing preview. The administrator instructions are in [PAYMENTS.md](PAYMENTS.md).

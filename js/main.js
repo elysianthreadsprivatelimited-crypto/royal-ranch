@@ -274,6 +274,131 @@ function updateBadges() {
 }
 
 
+// Ratings come only from approved purchases on this store's server.
+const verifiedRatings = new Map();
+async function reviewRequest(route, body) {
+  const res = await fetch("/api/reviews/" + route, {
+    method:body ? "POST" : "GET", cache:"no-store", credentials:"same-origin",
+    headers:body ? {"Content-Type":"application/json"} : {},
+    body:body ? JSON.stringify(body) : undefined
+  });
+  let data;
+  try { data = await res.json(); } catch { throw Error("Reviews are unavailable. Please try again later."); }
+  if (!res.ok) {
+    const error = Error(data.error || "Reviews are unavailable. Please try again later.");
+    error.status = res.status;
+    throw error;
+  }
+  return data;
+}
+function ratingMarkup(id) {
+  const rating = verifiedRatings.get(id);
+  if (!rating) return "";
+  const {average,count} = rating;
+  return `<span class="rating-strip"><span aria-hidden="true">★</span> ${average.toFixed(1)}<span class="sr-only"> out of 5</span> · ${count} verified ${count===1?"review":"reviews"}</span>`;
+}
+async function loadRatings() {
+  if (directFile || !["shop","index","product","wishlist","account"].includes(page)) return;
+  try {
+    const {ratings} = await reviewRequest("summary");
+    verifiedRatings.clear();
+    for (const row of ratings) verifiedRatings.set(row.product_id,row);
+    $$("[data-rating]").forEach(el => { el.innerHTML = ratingMarkup(Number(el.dataset.rating)); });
+    const link = $("#rating-jump");
+    if (link) link.hidden = !link.textContent;
+  } catch {
+    // A review outage must never block browsing or purchases.
+  }
+}
+function reviewSection(p) {
+  if (!productInfo(p).verified) return "";
+  const online = directFile ? new URL(productInfo(p).url).href : "";
+  const choices = [1,2,3,4,5].map(n=>`<label><input required type="radio" name="stars" value="${n}" aria-label="${n} ${n===1?"star":"stars"}"><span aria-hidden="true">★</span></label>`).join("");
+  return `<section class="buyer-reviews" id="buyer-reviews" aria-labelledby="reviews-title">
+    <div><p class="eyebrow">Verified purchases</p><h2 id="reviews-title" tabindex="-1">Customer reviews</h2>
+      <div data-rating="${p.id}">${ratingMarkup(p.id)}</div>
+      <p class="review-intro">Bought this piece? You can review it once the boutique confirms payment and delivery.</p>
+      ${directFile ? `<a class="btn" href="${online}">Open the live product</a>` : `<button class="btn" id="write-review" type="button">Write a review</button>`}
+    </div>
+    <div>
+      <div id="review-list" aria-live="polite"></div>
+      <p id="review-load-status" role="status">${directFile ? "Visit the live shop to see verified reviews." : "Loading reviews…"}</p>
+      <button class="text-link plain" type="button" id="review-next" hidden>More reviews</button>
+    </div>
+    <template id="review-template">
+      <form class="stack" id="review-form" autocomplete="off">
+        <strong>${escapeHTML(p.name)}</strong>
+        <fieldset><legend>Your rating</legend>
+          <div class="review-stars">${choices}<output id="chosen-stars" aria-live="polite"></output></div>
+        </fieldset>
+        <label>Review<textarea required name="comment" minlength="5" maxlength="1000" rows="4" placeholder="How did it fit? What did you like or dislike?"></textarea></label>
+        <small>Leave out personal details, order numbers and links. Your comment and stars will be public if approved.</small>
+        <label>Order reference<input name="reference" maxlength="38" autocapitalize="off" spellcheck="false" required placeholder="Reference from checkout"></label>
+        <label>Phone used at checkout<input type="tel" name="phone" required maxlength="20" autocomplete="tel"></label>
+        <small>We use these two details privately to check your purchase. <a href="privacy.html#reviews">Review privacy</a></small>
+        <label class="check"><input type="checkbox" name="consent" required>I bought this item and agree to anonymous publication of my rating and comment.</label>
+        <button class="btn" type="submit">Submit for approval</button>
+        <p class="review-feedback" role="status" tabindex="-1"></p>
+      </form>
+    </template>
+  </section>`;
+}
+function productReviews(id) {
+  if (!$("#write-review")) return;
+  const next = $("#review-next"), status = $("#review-load-status"), list = $("#review-list");
+  let cursor = null;
+  async function load() {
+    next.disabled = true;
+    try {
+      const data = await reviewRequest("list?product=" + id + (cursor ? "&before=" + cursor : ""));
+      list.insertAdjacentHTML("beforeend",data.reviews.map(r=>`<article class="buyer-comment">
+        <strong>Verified purchase</strong><span class="review-score" aria-label="${r.stars} out of 5 stars">${"★".repeat(r.stars)}${"☆".repeat(5-r.stars)}</span>
+        <p>${escapeHTML(r.comment)}</p></article>`).join(""));
+      status.textContent = list.childElementCount ? "" : "No verified reviews yet.";
+      cursor = data.next;
+      next.hidden = !cursor;
+      next.textContent = "More reviews";
+    } catch {
+      status.textContent = "Reviews couldn’t load. Please try again.";
+      next.hidden = false;
+      next.textContent = "Retry";
+    } finally { next.disabled = false; }
+  }
+  next.onclick = load;
+  load();
+  $("#rating-jump").onclick = () => $("#reviews-title").focus();
+  $("#write-review").onclick = () => {
+    modal("Write a review",$("#review-template").innerHTML,"review-dialog");
+    const form = $("#review-form"), fields = form.elements;
+    const feedback = $(".review-feedback",form), send = $("button[type=submit]",form);
+    form.onchange = () => {
+      const value = Number(fields.stars.value);
+      $("#chosen-stars",form).textContent = value ? value + " / 5" : "";
+      $$(".review-stars input",form).forEach(input=>input.nextElementSibling.classList.toggle("lit",Number(input.value)<=value));
+    };
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (send.disabled) return;
+      send.disabled = true;
+      feedback.textContent = "Checking your purchase…";
+      try {
+        await reviewRequest("submit", {product:id, stars:Number(fields.stars.value),
+          comment:fields.comment.value.trim(), reference:fields.reference.value.trim(),
+          phone:fields.phone.value.trim(), consent:fields.consent.checked});
+        if (!form.isConnected) return;
+        form.reset();
+        form.innerHTML = '<p role="status" tabindex="-1">Thank you. Your review is awaiting approval. It will stay private until the boutique publishes it.</p><button class="btn" type="button">Done</button>';
+        $("button",form).onclick = () => $("#dialog").close();
+        $("p",form).focus();
+      } catch (error) {
+        feedback.textContent = error.message;
+        send.disabled = false;
+        feedback.focus();
+      }
+    };
+  };
+}
+
 // Product tiles and wishlist
 function itemImage(p, priority = false) {
   const loading = priority ? 'fetchpriority="high"' : 'loading="lazy"';
@@ -291,6 +416,7 @@ function cards(list) {
       ${productInfo(p).verified
         ? productPriceHTML(p)
         : `<span data-nosnippet>${money(p.price)} · Sample</span>`}
+      <span data-rating="${p.id}">${ratingMarkup(p.id)}</span>
     </a>${heart(p)}</article>`).join("");
 }
 function empty(title, message) {
@@ -481,7 +607,9 @@ function productPage() {
       <button class="zoom" aria-label="Zoom product photo">${itemImage(p, true)}<span>${icon("zoom")}</span></button>
       <div class="product-info">
         <a class="eyebrow" href="shop.html?collection=${encodeURIComponent(p.collection)}">${p.collection}</a>
-        <h1>${escapeHTML(p.name)}</h1><p class="price">${productPriceHTML(p)}</p><p>${escapeHTML(p.description)}</p>
+        <h1>${escapeHTML(p.name)}</h1>
+        <button id="rating-jump" class="plain text-link" type="button" data-rating="${p.id}" hidden></button>
+        <p class="price">${productPriceHTML(p)}</p><p>${escapeHTML(p.description)}</p>
         <small class="sample-note">${info.verified ? {InStock:"In stock", OutOfStock:"Out of stock", PreOrder:"Available for pre-order"}[p.availability] : "Sample design and price · For preview only"}</small>
         <small>AI illustration. Ask a stylist for photos of the actual piece.</small>
         <form id="select-product">
@@ -494,12 +622,12 @@ function productPage() {
         </form>
         <details><summary>Shipping &amp; returns</summary><p>Share your PIN code for a delivery estimate and confirm return eligibility before payment. <a href="shipping.html">Shipping</a> · <a href="returns.html">Return information</a></p></details>
         <details><summary>Product &amp; authenticity</summary><p>Reference RR-${p.id}. This is an illustrative image. Ask our team for the label, materials, origin and any applicable certificates for the piece.</p></details>
-        <details><summary>Verified reviews (${p.reviews?.length || 0})</summary>${p.reviews?.length ?
-        p.reviews.map(r => `<p>${escapeHTML(r.text)} · ${escapeHTML(r.name)}</p>`).join("") : "<p>No verified reviews for this piece yet.</p>"}</details>
       </div>
     </section>
+    ${reviewSection(p)}
     <section class="section"><h2 class="ornament">You May Also Like</h2><div class="product-grid">${cards(related)}</div></section>
     ${previous.length ? `<section class="section"><h2 class="ornament">Recently Viewed</h2><div class="product-grid">${cards(previous.slice(0,4).map(productById))}</div></section>` : ""}`;
+  if (info.verified && !directFile) productReviews(p.id);
   $(".zoom").onclick = () => modal(p.name, itemImage(p), "photo-view");
   $("#size-chart").onclick = () => modal("Size Guide", sizeGuide());
   const form = $("#select-product");
@@ -1175,6 +1303,7 @@ if (page === "pay") transferPage();
 if (page === "contact") contact();
 if (page === "tracking") tracking();
 if (page === "size-guide") $("#sizes").innerHTML = sizeGuide();
+loadRatings();
 
 // Back navigation and other tabs may bring back a cached page.
 function refresh() {

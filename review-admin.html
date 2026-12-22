@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Review Management | Royal Ranch India</title>
+  <meta name="description" content="Private Royal Ranch workspace for purchase verification, customer review decisions and simulated layout previews.">
+  <meta name="robots" content="noindex,follow">
+  <meta name="theme-color" content="#141310">
+  <link rel="canonical" href="https://royalranchluxury.shop/review-admin.html">
+  <meta property="og:site_name" content="Royal Ranch">
+  <meta property="og:locale" content="en_IN">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Review Management | Royal Ranch India">
+  <meta property="og:description" content="Private Royal Ranch workspace for purchase verification, customer review decisions and simulated layout previews.">
+  <meta property="og:url" content="https://royalranchluxury.shop/review-admin.html">
+  <meta property="og:image" content="https://royalranchluxury.shop/images/share-2.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A black top-handle handbag with gold jewellery and an evening bag">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Review Management | Royal Ranch India">
+  <meta name="twitter:description" content="Private Royal Ranch workspace for purchase verification, customer review decisions and simulated layout previews.">
+  <meta name="twitter:image" content="https://royalranchluxury.shop/images/share-2.jpg">
+  <meta name="twitter:image:alt" content="A black top-handle handbag with gold jewellery and an evening bag">
+  <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="images/touch-icon.png">
+  <link rel="preload" href="fonts/garamond.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="js/products.js"></script>
+  <script defer src="js/main.js"></script>
+  <meta name="referrer" content="same-origin">
+  <script defer src="js/review-admin.js"></script>
+</head>
+<body data-page="review-admin">
+  <a class="skip" href="#content">Skip to content</a>
+  <!-- The shared navigation and footer are in js/main.js. -->
+  <header id="masthead"></header>
+  <main id="content">
+    <div class="wrap page review-admin">
+      <header class="page-title"><p class="eyebrow">Royal Ranch · Owner access</p><h1>Review management</h1></header>
+      <section id="owner-login" class="panel stack narrow centre" aria-label="Owner access">
+        <p id="login-message" role="status">Checking your account…</p>
+        <a class="btn" id="review-signin" href="/signin-with-chatgpt?return_to=%2Freview-admin.html" target="_top" hidden>Sign in with ChatGPT</a>
+        <a class="text-link" id="switch-user" href="/signout-with-chatgpt?return_to=%2Freview-admin.html" target="_top" hidden>Sign out and switch accounts</a>
+      </section>
+      <div id="moderation" hidden>
+        <div class="review-tools">
+          <button type="button" data-tab="queue" aria-pressed="true">Reviews</button>
+          <button type="button" data-tab="verify" aria-pressed="false">Verify orders</button>
+          <button type="button" data-tab="demo" aria-pressed="false">Sample preview</button>
+          <a class="text-link" target="_top" href="/signout-with-chatgpt?return_to=%2Freview-admin.html">Sign out</a>
+        </div>
+        <section id="queue" class="stack">
+          <div class="row review-heading"><h2>Customer reviews</h2><button class="text-link" id="refresh-reviews">Refresh</button></div>
+          <p>Check for private information, spam and abuse. Apply the same rules to positive and negative feedback. Only approved reviews count towards product ratings.</p>
+          <label>Show reviews<select id="queue-state"><option value="pending">Awaiting approval</option><option value="approved">Published</option><option value="hidden">Hidden</option></select></label>
+          <p id="queue-note" role="status"></p>
+          <div id="queue-list"></div>
+          <button id="queue-next" class="text-link" hidden>Load more reviews</button>
+        </section>
+        <section class="stack" id="verify" hidden>
+          <h2>Verify a purchase</h2>
+          <p>Find the order using the reference from checkout. Enable reviews only for pieces you have confirmed as paid in full and delivered.</p>
+          <form id="order-lookup" class="stack" autocomplete="off">
+            <label>Order reference<input name="reference" required maxlength="38" spellcheck="false" autocapitalize="off" placeholder="Paste the full order reference"></label>
+            <button class="btn">Find order</button>
+          </form>
+          <p id="lookup-note" role="status"></p>
+          <div id="lookup-items"></div>
+        </section>
+        <section class="stack" id="demo" hidden>
+          <h2>Sample preview</h2>
+          <p class="enquiry-note"><strong>Simulated feedback · Private preview</strong><br>These example ratings and counts are for layout checks only. They disappear when you reload and never enter the approval queue or the public shop.</p>
+          <div class="sample-controls">
+            <label>Show pieces
+              <select id="sample-group">
+                <option value="all">All products</option>
+                <option value="rated">With sample ratings</option>
+                <option value="counted">With sample review counts</option>
+                <option value="unrated">Without ratings</option>
+              </select>
+            </label>
+            <button class="btn outline" id="shuffle-samples">Shuffle sample ratings</button>
+          </div>
+          <p id="demo-note" role="status"></p>
+          <div id="demo-grid" class="product-grid"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <footer id="footer">
+    <nav class="wrap links" aria-label="Store links">
+      <a href="index.html">Home</a><a href="shop.html">Shop</a><a href="lookbook.html">Lookbook</a>
+      <a href="about.html">About</a><a href="contact.html">Contact</a><a href="size-guide.html">Size guide</a>
+      <a href="faq.html">FAQ</a><a href="shipping.html">Shipping</a><a href="returns.html">Returns</a>
+      <a href="privacy.html">Privacy</a><a href="terms.html">Terms</a>
+    </nav>
+  </footer>
+  <noscript>Please turn on JavaScript to shop the collection.</noscript>
+</body>
+</html>

@@ -209,6 +209,57 @@ summary::after { content:"+"; font-size:1.35rem }
 details[open] summary::after { content:"−" }
 details p { color:var(--muted); padding-bottom:1.25rem }
 
+/* Verified feedback and the private moderation desk */
+.buyer-reviews { border-block:1px solid var(--line); padding-block:clamp(2rem,4vw,4rem); display:grid; gap:1.6rem; margin-top:2.5rem }
+.buyer-reviews > div { min-width:0 }
+.buyer-reviews h2,.review-admin h2 { font-size:clamp(2rem,3vw,3rem) }
+.buyer-reviews .eyebrow { margin-bottom:.55rem }
+.review-intro { margin:.9rem 0 1.3rem; max-width:40ch; color:var(--muted) }
+#review-load-status { color:var(--muted) }
+.rating-strip { display:inline-block; font-size:.93rem; margin-top:.45rem; color:var(--bronze) }
+#rating-jump .rating-strip { margin-top:0 }
+.buyer-comment { padding-block:1.15rem; overflow-wrap:anywhere }
+.buyer-comment + .buyer-comment { border-top:1px solid var(--line) }
+.buyer-comment p { white-space:pre-wrap; margin:.5rem 0 .85rem }
+.review-score { display:block; color:var(--bronze); letter-spacing:.08em; font-size:1.15rem }
+.review-stars { display:flex; align-items:center; flex-wrap:wrap }
+.review-stars label { position:relative; display:block; width:44px; height:46px }
+.review-stars input { position:absolute; inset:0; height:100%; min-height:44px; margin:0; opacity:0; cursor:pointer }
+.review-stars span { display:grid; place-items:center; width:100%; height:100%; font:2rem/1 Arial,sans-serif; color:#b8ae9b }
+.review-stars span.lit,.review-stars label:hover span { color:var(--bronze) }
+.review-stars input:focus-visible + span { outline:2px solid var(--bronze) }
+.review-stars output { padding-left:.45rem; font-weight:500 }
+.review-dialog fieldset { margin:0 }
+.review-dialog textarea,.review-dialog input:not([type=checkbox]),.review-admin input,.review-admin select { font-size:1rem }
+.review-dialog .row { position:sticky; top:0; z-index:2; background:var(--ivory) }
+.review-dialog .check { align-items:flex-start; padding:.8rem 0; min-height:0 }
+.review-dialog .check input,.review-admin .check input { margin:.18rem 0 0; flex:none }
+.review-feedback { color:#7d351e }
+.review-feedback:empty,.review-admin [role=status]:empty { display:none }
+.review-admin { max-width:1100px }
+.review-admin .page-title h1 { font-size:clamp(2.5rem,5.2vw,4.3rem) }
+.review-tools { display:flex; gap:.4rem 1.4rem; align-items:center; flex-wrap:wrap; border-block:1px solid var(--line); padding:.5rem 0; margin-bottom:2.2rem }
+.review-tools button { border-bottom:2px solid transparent }
+.review-tools button[aria-pressed=true] { color:var(--bronze); border-bottom-color:currentColor }
+.review-tools a { margin-left:auto }
+.review-admin :is(#queue,#verify) { max-width:740px; margin:auto }
+.review-admin .review-heading { flex-wrap:wrap }
+#queue-state { max-width:20rem }
+.review-admin [role=status] { color:var(--bronze) }
+.review-admin #owner-login { margin-inline:auto }
+.review-admin .line-actions { gap:.75rem }
+.review-admin .suggestion { padding:0 0 1rem; margin-bottom:.5rem }
+.review-admin .check { padding:.65rem 0; border:0 }
+.sample-controls { display:flex; align-items:end; flex-wrap:wrap; gap:1rem }
+.sample-controls label { flex:1; min-width:min(100%,16rem) }
+.demo-rating { display:flex; align-items:center; flex-wrap:wrap; gap:.18rem .5rem; padding:.35rem 0; margin-top:.4rem; color:#79531b }
+.demo-rating > span:first-child { color:var(--ivory); background:#79531b; font-size:.75rem; padding:.1rem .35rem; letter-spacing:.05em; text-transform:uppercase }
+.sample-stars { position:relative; color:#c7beaf; font:1.05rem/1 Arial,sans-serif; letter-spacing:0 }
+.sample-stars span { position:absolute; inset:0; overflow:hidden; white-space:nowrap; color:var(--bronze) }
+@media (min-width:760px) {
+  .buyer-reviews { grid-template-columns:minmax(0,.85fr) minmax(0,1fr); gap:7vw }
+}
+
 /* 5. Shopping bag, checkout and customer forms */
 .columns { display:grid; gap:2.5rem; max-width:1160px; margin:auto }
 .columns > * { min-width:0 }

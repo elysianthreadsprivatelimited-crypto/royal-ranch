@@ -52,3 +52,10 @@ Order details include delivery information, product options, gift requests and d
 - For a hosted update, copy public storefront files into `dist/client/`. Run `node tools/payment-server.cjs > dist/server/index.js` from the source folder after creating the output directory. This combines the catalogue, shared rules and Worker using plain JavaScript. Copy the numbered SQL files and `payments/meta/` journal into `dist/drizzle/`. Keep the original Site ID and database binding. Never reapply an installed migration or copy private configuration into the client directory.
 - For each Razorpay order the server recalculates the total, creates an INR order and verifies the signature and captured payment. A signed webhook also reconciles payments if the buyer closes the tab. Check pending payments in the Dashboard before asking anyone to retry.
 - See [Razorpay Standard Checkout](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/), [payment lookup](https://razorpay.com/docs/api/payments/fetch-with-id/) and [webhook verification](https://razorpay.com/docs/webhooks/validate-test/).
+
+## Review administration
+
+- Set the authorised ChatGPT sign-in email in the private Sites environment variable `REVIEW_OWNER_EMAIL`. An empty value locks the owner API. Use the Sites identity headers only on a trusted deployment where the platform controls them. Never trust direct client headers on a self-hosted server.
+- Keep `payments/reviews.mjs` alongside `payments/worker.mjs`. The existing packaging command includes both. Append migration `0002_reviews.sql` and the updated journal to the hosted migrations. Never alter a migration that has already been applied.
+- Test with `node --test tests/payments.cjs tests/reviews.cjs`. Tests run against an in-memory database with simulated orders. Never submit test feedback to production.
+- A review record starts when the owner confirms payment and delivery for an ordered product. Submission requires the matching phone and reference. Moderation changes visibility only. Review data is separate from payment status and never establishes a bank credit.

@@ -15,6 +15,13 @@
       "when": 1797828521000,
       "tag": "0001_transfers",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797859921317,
+      "tag": "0002_reviews",
+      "breakpoints": true
     }
   ]
 }

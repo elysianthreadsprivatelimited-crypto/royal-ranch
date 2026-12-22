@@ -4,7 +4,7 @@
 // Discounts were randomly assigned once. Keep them fixed across shoppers and refreshes.
 // The first colour is the one shown in the photo.
 // Change "newArrival" and "featured" to choose the homepage and New Arrivals items.
-// Add verified feedback only, for example reviews: [{ name: "Initials", text: "Customer's words" }].
+// Approved feedback is fetched from the hosted review service. Keep reviews out of this file.
 const products = [
   {
     id: 1, verified: true, availability: "InStock", name: "Rana Goldwork Bandhgala", price: 189999, discountPercent: 18,
