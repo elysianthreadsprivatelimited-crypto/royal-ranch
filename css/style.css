@@ -168,35 +168,36 @@ small { display:block; font-size:.875rem; line-height:1.5; color:var(--muted) }
 .winter-types { display:flex; align-items:center; flex-wrap:wrap; gap:0 1.25rem; color:var(--ivory) }
 .winter-types a { display:flex; min-height:44px; align-items:center; text-decoration:underline; text-underline-offset:.38rem; text-decoration-color:var(--gold) }
 .winter-types a:hover { color:var(--gold) }
-/* Price and stock are unconfirmed for these illustrated styles. */
-.winter-requests { max-width:1160px; margin:0 auto 2.5rem }
-.winter-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0 1.25rem }
-.winter-heading a { color:#765018 }
-.winter-requests > p { margin:.5rem 0 1.45rem; color:var(--muted); text-wrap:pretty }
-.winter-styles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.75rem var(--gap) }
-.winter-style { display:flex; flex-direction:column; min-width:0 }
-.style-photo { display:block; background:var(--paper); overflow:hidden; cursor:zoom-in }
-.style-photo img { aspect-ratio:358/461; transition:transform .45s ease }
-.style-photo:hover img { transform:scale(1.035) }
-.winter-style small { margin:.8rem 0 .3rem; color:var(--bronze); font-size:.78rem; letter-spacing:.09em; text-transform:uppercase }
-.winter-style h3 { font-size:clamp(1.35rem,2vw,2rem); margin-bottom:.5rem }
-.winter-style p { font-size:.9rem; color:var(--muted); margin:auto 0 .65rem }
-.style-ask { display:flex; justify-content:center; align-items:center; text-align:center; padding:.65rem .2rem; font-size:1rem; line-height:1.25; min-height:46px; background:var(--black); color:var(--ivory) }
-.style-ask:hover { background:#503919 }
-.winter-heading h2,#priced-winter { font-size:clamp(1.95rem,3vw,3.1rem) }
-#priced-winter { border-top:1px solid var(--line); padding:2rem 0 1.4rem; text-align:center }
-.style-detail h2 { font-size:1.8rem }
-.style-detail img { max-height:42dvh; object-fit:contain; background:var(--paper) }
-.style-detail :is(small,p) { margin:.8rem 0 }
+/* The new winter pieces use the same catalogue, bag and checkout as the store. */
+.winter-arrivals,.winter-more { grid-column:1/-1 }
+.winter-arrivals { width:100%; max-width:1160px; margin-inline:auto }
+.winter-arrivals h2,.winter-more { font-size:clamp(1.9rem,3vw,3.1rem) }
+.winter-arrivals > p { margin:.5rem 0 1.35rem; color:var(--muted); text-wrap:pretty }
+.winter-more { border-top:1px solid var(--line); padding-top:2rem; text-align:center }
+.winter-arrivals .card-photo { aspect-ratio:358/461 }
+.card .style-code { margin:.8rem 0 .3rem; color:var(--bronze); font-size:.75rem; letter-spacing:.08em; text-transform:uppercase }
+.card .style-code + h3 { margin-top:0; margin-bottom:.4rem; font-size:clamp(1.3rem,2vw,2rem) }
+.card:has(.quick-buy) { display:flex; flex-direction:column; min-width:0 }
+.card:has(.quick-buy) > a:first-child { display:flex; flex-direction:column; flex:1; padding-bottom:.75rem }
+.card:has(.quick-buy) h3 + span { margin-top:auto; font-weight:500; font-size:1.05rem }
+.quick-buy { min-height:46px; padding:.65rem .25rem }
+.quick-order .row { margin-bottom:0 }
+.quick-order fieldset { margin-top:1rem }
+.quick-order .choices input { margin:0 }
+.quick-order p { margin-top:.65rem; color:var(--muted); font-size:.95rem }
+.quick-order .stack { gap:.65rem; margin-top:1rem }
+.quick-order .btn { padding-inline:.45rem }
+.buy-now { margin:.95rem 0 .35rem; width:100% }
+.buy-now ~ .buy { margin-top:.45rem }
 @media (min-width:620px) {
-  .winter-styles { grid-template-columns:repeat(3,minmax(0,1fr)); row-gap:2.5rem }
+  .winter-arrivals .product-grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
 }
 @media (max-width:619px) {
   .winter-banner .wrap { padding-block:1.25rem .75rem }
   .winter-banner h1 { margin-bottom:.15rem }
-  .winter-heading h2 { font-size:1.8rem }
-  .winter-requests > p { margin:.25rem 0 1rem }
-  .winter-style:last-child:nth-child(odd) { grid-column:1/-1; width:calc((100% - var(--gap))/2); justify-self:center }
+  .winter-arrivals > p { margin:.25rem 0 1rem }
+  .winter-arrivals .card:last-child:nth-child(odd) { grid-column:1/-1; width:calc((100% - var(--gap))/2); justify-self:center }
+  .winter-arrivals .card:only-child { width:min(100%,358px) }
 }
 .sample-note { margin-top:.65rem; color:var(--bronze) }
 .shop-tools { display:grid; grid-template-columns:auto 1fr; gap:0 1rem; border-block:1px solid var(--line) }

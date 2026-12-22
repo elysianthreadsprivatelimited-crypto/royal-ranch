@@ -618,67 +618,80 @@ const products = [
     colours: ["Black"], sizes: ["One size"],
     description: "Gold vines and embroidered blossoms wind along a black silk border.", newArrival: false, featured: false
   },
+  {
+    id: 103, verified: true, availability: "InStock", name: "Ivory Cable-Knit Sweater", price: 29999, discountPercent: 0,
+    category: "Women", collection: "Winter Collection", image: "images/winter/rr-w01.webp", shareImage: "images/share/rr-103.jpg",
+    styleCode: "RR-W01", tags: "sweaters jumper pullover knitwear", colours: ["Ivory"], sizes: ["XS","S","M","L","XL","XXL"],
+    description: "A cream crew neck with braided knit panels and ribbed cuffs.", newArrival: true, featured: false
+  },
+  {
+    id: 104, verified: true, availability: "InStock", name: "Camel Belted Coat", price: 69999, discountPercent: 0,
+    category: "Women", collection: "Winter Collection", image: "images/winter/rr-w02.webp", shareImage: "images/share/rr-104.jpg",
+    styleCode: "RR-W02", tags: "coats long coat wrap", colours: ["Camel"], sizes: ["XS","S","M","L","XL","XXL"],
+    description: "A camel coat with a tie belt, deep lapels and side pockets.", newArrival: true, featured: false
+  },
+  {
+    id: 105, verified: true, availability: "InStock", name: "Burgundy Puffer Jacket", price: 49999, discountPercent: 0,
+    category: "Women", collection: "Winter Collection", image: "images/winter/rr-w03.webp", shareImage: "images/share/rr-105.jpg",
+    styleCode: "RR-W03", tags: "jackets puffer", colours: ["Burgundy"], sizes: ["XS","S","M","L","XL","XXL"],
+    description: "A wine red quilted jacket with a high collar and a centre zip.", newArrival: true, featured: false
+  },
+  {
+    id: 106, verified: true, availability: "InStock", name: "Forest Ribbed Sweater", price: 29999, discountPercent: 0,
+    category: "Men", collection: "Winter Collection", image: "images/winter/rr-w04.webp", shareImage: "images/share/rr-106.jpg",
+    styleCode: "RR-W04", tags: "sweaters jumper pullover knitwear", colours: ["Forest Green"], sizes: ["XS","S","M","L","XL","XXL"],
+    description: "A forest green turtleneck with vertical ribbing and a folded collar.", newArrival: true, featured: false
+  },
+  {
+    id: 107, verified: true, availability: "InStock", name: "Charcoal Overcoat", price: 69999, discountPercent: 0,
+    category: "Men", collection: "Winter Collection", image: "images/winter/rr-w05.webp", shareImage: "images/share/rr-107.jpg",
+    styleCode: "RR-W05", tags: "coats overcoats long coat", colours: ["Charcoal"], sizes: ["XS","S","M","L","XL","XXL"],
+    description: "A long double-breasted coat with wide lapels and dark buttons.", newArrival: true, featured: false
+  },
+  {
+    id: 108, verified: true, availability: "InStock", name: "Cognac Flight Jacket", price: 49999, discountPercent: 0,
+    category: "Men", collection: "Winter Collection", image: "images/winter/rr-w06.webp", shareImage: "images/share/rr-108.jpg",
+    styleCode: "RR-W06", tags: "jackets bomber aviator", colours: ["Cognac"], sizes: ["XS","S","M","L","XL","XXL"],
+    description: "A brown flight jacket with a contrasting cream collar and zip front.", newArrival: true, featured: false
+  },
+  {
+    id: 109, verified: true, availability: "InStock", name: "Rust Cable-Knit Sweater", price: 29999, discountPercent: 0,
+    category: "Kids", collection: "Winter Collection", image: "images/winter/rr-w07.webp", shareImage: "images/share/rr-109.jpg",
+    styleCode: "RR-W07", tags: "sweaters jumper pullover knitwear boys", colours: ["Rust"], sizes: ["5–6","7–8","9–10","11–12"],
+    description: "A rust orange crew neck with braided panels and a ribbed hem.", newArrival: true, featured: false
+  },
+  {
+    id: 110, verified: true, availability: "InStock", name: "Ruby Button Coat", price: 69999, discountPercent: 0,
+    category: "Kids", collection: "Winter Collection", image: "images/winter/rr-w08.webp", shareImage: "images/share/rr-110.jpg",
+    styleCode: "RR-W08", tags: "coats girls double-breasted", colours: ["Red"], sizes: ["5–6","7–8","9–10","11–12"],
+    description: "A red flared coat with a rounded collar and two rows of black buttons.", newArrival: true, featured: false
+  },
+  {
+    id: 111, verified: true, availability: "InStock", name: "Navy Hooded Jacket", price: 49999, discountPercent: 0,
+    category: "Kids", collection: "Winter Collection", image: "images/winter/rr-w09.webp", shareImage: "images/share/rr-111.jpg",
+    styleCode: "RR-W09", tags: "jackets puffer boys", colours: ["Navy"], sizes: ["5–6","7–8","9–10","11–12"],
+    description: "A navy puffer with a hood, a zip front and horizontal quilting.", newArrival: true, featured: false
+  },
 ].map(applyProductDiscount);
 
 // Change this list of existing product IDs to curate the Winter Collection.
 // Keep each ID once. Prices, variants and stock come from the original item.
-const winterIds = [6, 96, 26, 19, 88, 102, 17, 53, 8, 67, 4, 45, 5, 7, 98, 89];
+const winterIds = [103, 107, 111, 104, 106, 110, 105, 109, 108, 6, 96, 26, 19, 88, 102, 17, 53, 8, 67, 4, 45, 5, 7, 98, 89];
 const winterProducts = winterIds.map(id => products.find(item => item.id === id)).filter(Boolean);
 
-// Illustrated styles awaiting the boutique's price and stock confirmation.
-// These references have no sellable product ID, price, size or stock status.
-// Keep them separate from products so the payment server cannot accept them.
-const winterEnquiries = [
-  {code:"RR-W01", category:"Women", name:"Ivory Cable-Knit Sweater", colour:"Ivory",
-    detail:"A cream crew neck with braided knit panels and ribbed cuffs.", tags:"sweaters jumper pullover knitwear"},
-  {code:"RR-W05", category:"Men", name:"Charcoal Overcoat", colour:"Charcoal",
-    detail:"A long double-breasted coat with wide lapels and dark buttons.", tags:"coats overcoats long coat"},
-  {code:"RR-W09", category:"Kids", name:"Navy Hooded Jacket", colour:"Navy",
-    detail:"A navy puffer with a hood, a zip front and horizontal quilting.", tags:"jackets puffer boys"},
-  {code:"RR-W02", category:"Women", name:"Camel Belted Coat", colour:"Camel",
-    detail:"A camel coat with a tie belt, deep lapels and side pockets.", tags:"coats long coat wrap"},
-  {code:"RR-W04", category:"Men", name:"Forest Ribbed Sweater", colour:"Forest Green",
-    detail:"A forest green turtleneck with vertical ribbing and a folded collar.", tags:"sweaters jumper pullover knitwear"},
-  {code:"RR-W08", category:"Kids", name:"Ruby Button Coat", colour:"Red",
-    detail:"A red flared coat with a rounded collar and two rows of black buttons.", tags:"coats girls double-breasted"},
-  {code:"RR-W03", category:"Women", name:"Burgundy Puffer Jacket", colour:"Burgundy",
-    detail:"A wine red quilted jacket with a high collar and a centre zip.", tags:"jackets puffer"},
-  {code:"RR-W07", category:"Kids", name:"Rust Cable-Knit Sweater", colour:"Rust",
-    detail:"A rust orange crew neck with braided panels and a ribbed hem.", tags:"sweaters jumper pullover knitwear boys"},
-  {code:"RR-W06", category:"Men", name:"Cognac Flight Jacket", colour:"Cognac",
-    detail:"A brown flight jacket with a contrasting cream collar and zip front.", tags:"jackets bomber aviator"}
-].map(style => ({...style, image:"images/winter/" + style.code.toLowerCase() + ".webp"}));
-
-function winterEnquiryURL(style, number) {
-  const message = "Hello Royal Ranch, I’m interested in the " + style.name + " (" + style.code + ", " +
-    style.category + "). Could you confirm availability, price and sizes and share an actual photo? " +
-    storeURL + "winter.html?q=" + style.code;
-  return "https://wa.me/" + number.replace(/\D/g, "") + "?text=" + encodeURIComponent(message);
-}
-
-// Both the saved Winter page and live search use this same set of enquiry cards.
-function winterEnquiryHTML(styles, number, pricedCount) {
-  if (!styles.length) return "";
-  const text = value => String(value).replaceAll("&","&amp;").replaceAll("<","&lt;")
-    .replaceAll(">","&gt;").replaceAll('"',"&quot;");
-  const entries = styles.map((style,i) => {
-    const name = text(style.name), code = text(style.code), image = text(style.image);
-    return `<article class="winter-style" data-style="${code}">
-        <a class="style-photo" href="${image}" aria-label="View ${name}" target="_blank" rel="noopener">
-          <img src="${image}" width="358" height="461" alt="AI illustration of the ${name}. ${text(style.detail)}" ${i>1?'loading="lazy" ':''}decoding="async">
-        </a>
-        <small>${text(style.category)} · ${code}</small>
-        <h3>${name}</h3>
-        <p>Enquiry only</p>
-        <a class="style-ask" target="_blank" rel="noopener noreferrer" href="${text(winterEnquiryURL(style,number))}" aria-label="Ask about ${name} on WhatsApp">Ask on WhatsApp</a>
-      </article>`;
-  });
-  return `<section class="winter-requests" aria-labelledby="winter-heading">
-      <div class="winter-heading"><h2 id="winter-heading">New winter styles</h2>
-      ${pricedCount ? '<a class="text-link" href="#priced-winter">Shop priced pieces (' + pricedCount + ')</a>' : ''}</div>
-      <p>These are AI illustrations. Ask on WhatsApp for actual photos, prices, sizes and availability.</p>
-      <div class="winter-styles">${entries.join("\n      ")}</div>
-    </section>${pricedCount ? '<h2 id="priced-winter" tabindex="-1">Shop priced pieces</h2>' : ''}`;
+// Keep the nine featured pieces together on the default Winter page. A price
+// sort uses the normal grid so prices stay in order across the entire result.
+function winterGridHTML(list, renderCard) {
+  const firstOther = list.findIndex(p => !p.styleCode);
+  const count = firstOther < 0 ? list.length : firstOther;
+  if (!count) return list.map(renderCard).join("\n");
+  const more = list.slice(count);
+  return `<section class="winter-arrivals" aria-labelledby="winter-heading">
+    <h2 id="winter-heading">New winter styles</h2>
+    <p>Choose a size to buy online. Product images are AI illustrations.</p>
+    <div class="product-grid">${list.slice(0,count).map(renderCard).join("\n")}</div>
+  </section>${more.length ? '<h2 class="winter-more">More winter pieces</h2>' : ""}
+  ${more.map((p,i)=>renderCard(p,i+count)).join("\n")}`;
 }
 
 // The storefront, static pages and server all use price as the current selling price.
@@ -754,4 +767,4 @@ function productInfo(p) {
 }
 
 // The optional catalogue refresh utility reads the same data as the store.
-if (typeof module !== "undefined") module.exports = {products, productInfo, productPriceHTML, storeURL, winterIds, winterProducts, winterEnquiries, winterEnquiryHTML, winterEnquiryURL};
+if (typeof module !== "undefined") module.exports = {products, productInfo, productPriceHTML, storeURL, winterIds, winterProducts, winterGridHTML};

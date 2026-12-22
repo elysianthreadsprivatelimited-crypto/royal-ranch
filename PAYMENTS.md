@@ -2,7 +2,7 @@
 
 ## Current checkout
 
-All 102 products have fixed sale discounts of 5% to 20%. The store rounds each unit’s saving to the nearest rupee before multiplying by quantity. When entered, **ROYAL10** takes another 10% off the reduced subtotal, rounded once to the nearest rupee. Payment is due in full. Cash on delivery is paused on both the storefront and server. The Razorpay gateway is off until configured. Changes in availability, coupons or prices must be published to the server and storefront together.
+The first 102 products have fixed sale discounts of 5% to 20%. The nine winter additions have no product discount. Sweaters are ₹29,999, jackets are ₹49,999 and coats are ₹69,999 before ROYAL10. The store rounds each unit’s saving to the nearest rupee before multiplying by quantity. When entered, **ROYAL10** takes another 10% off the reduced subtotal, rounded once to the nearest rupee. Payment is due in full. Cash on delivery is paused on both the storefront and server. The Razorpay gateway is off until configured. Changes in availability, coupons or prices must be published to the server and storefront together.
 
 1. Add a piece to the bag on [Royal Ranch](https://royalranchluxury.shop/shop.html). Check the size, colour and total.
 2. Select **UPI QR or bank transfer**, enter delivery details and choose **Continue to payment**. Save the order reference and private payment link.

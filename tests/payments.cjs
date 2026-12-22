@@ -74,8 +74,14 @@ async function main() {
     assert.equal((await call("order",body,{})).status,503);
     assert.equal((await call("order",body,{...env,RAZORPAY_WEBHOOK_SECRET:""})).status,503);
   });
-  await test("All catalogue prices include one fixed markdown before any coupon",()=>{
+  await test("Original sale prices stay fixed and new winter items use their approved prices",()=>{
     for (const item of actual.products) {
+      if (item.id > 102) {
+        assert.equal(item.discountPercent,0);
+        assert.equal(item.originalPrice,undefined);
+        assert.equal(item.price,[29999,69999,49999][(item.id - 103) % 3]);
+        continue;
+      }
       assert.ok(Number.isInteger(item.discountPercent) && item.discountPercent >= 5 && item.discountPercent <= 20);
       assert.ok(Number.isSafeInteger(item.originalPrice) && item.originalPrice > item.price);
       assert.equal(item.price, item.originalPrice - Math.round(item.originalPrice * item.discountPercent / 100));
@@ -103,7 +109,7 @@ async function main() {
     assert.deepEqual(await config.json(),{mode:"off",transfer:true,qr:true});
     assert.equal(actual.paymentPlan(29999,"cod"),null);
     assert.equal(actual.paymentPlan(50000,"cod"),null);
-    assert.equal(actual.products.length,102);
+    assert.equal(actual.products.length,111);
     // Discard these synthetic orders after the test. Nothing leaves the in-memory database.
     db.exec("SAVEPOINT storetest");
     try {
@@ -124,7 +130,7 @@ async function main() {
           const saved = JSON.parse(record.details);
           assert.equal(saved.items[0].price,item.price);
           assert.equal(saved.items[0].originalPrice,item.originalPrice);
-          assert.equal(saved.productSavings,item.originalPrice-item.price);
+          assert.equal(saved.productSavings,(item.originalPrice ?? item.price)-item.price);
           assert.equal(saved.discount,item.price-expectedTotal);
           const link = await (await post("link",{key:data.reference})).json();
           assert.equal(link.now,order.now);

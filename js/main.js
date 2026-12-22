@@ -210,12 +210,8 @@ function showSearch() {
   };
   input.focus();
   input.oninput = () => {
-    const previews = input.value.trim() ? winterEnquiries.filter(s => matchesWinterStyle(s,input.value)).slice(0,3) : [];
-    const hits = products.filter(p => matchesSearch(p, input.value)).slice(0,4-previews.length);
-    const suggestions = previews.map(s => `<a class="suggestion" href="winter.html?q=${encodeURIComponent(s.code)}">
-      <img src="${escapeHTML(s.image)}" alt="${escapeHTML(s.detail)}">
-      <span>${escapeHTML(s.name)}<small>${s.category} · Enquiry only</small></span></a>`).join("");
-    $("#suggestions").innerHTML = suggestions + hits.map(p => `<a class="suggestion" href="${productLink(p)}">
+    const hits = products.filter(p => matchesSearch(p, input.value)).slice(0,4);
+    $("#suggestions").innerHTML = hits.map(p => `<a class="suggestion" href="${productLink(p)}">
         ${itemImage(p)}<span>${p.name}<small>${productPriceHTML(p)}</small></span></a>`).join("") || "<p>No matching pieces. Try another name or colour.</p>";
   };
   input.oninput();
@@ -414,17 +410,60 @@ function heart(p) {
   const active = saved.includes(p.id);
   return `<button type="button" class="icon-btn favourite" data-save="${p.id}" aria-pressed="${active}" aria-label="Wishlist, ${escapeHTML(p.name)}">${icon("heart")}</button>`;
 }
-function cards(list) {
-  return list.map(p => `<article class="card">
+function canBuyNow(p) {
+  return p?.styleCode && productInfo(p).verified && p.availability === "InStock";
+}
+function card(p) {
+  const style = p.styleCode ? `<small class="style-code">${p.category} · ${escapeHTML(p.styleCode)}</small>` : "";
+  const action = canBuyNow(p) ?
+    `<button class="btn quick-buy" type="button" data-buy="${p.id}" aria-label="Buy ${escapeHTML(p.name)} now" aria-haspopup="dialog">Buy now</button>` : "";
+  return `<article class="card">
     <a href="${productLink(p)}">
       <div class="card-photo">${itemImage(p)}</div>
-      <h3>${escapeHTML(p.name)}</h3>
+      ${style}<h3>${escapeHTML(p.name)}</h3>
       ${productInfo(p).verified
         ? productPriceHTML(p)
         : `<span data-nosnippet>${money(p.price)} · Sample</span>`}
       <span data-rating="${p.id}">${ratingMarkup(p.id)}</span>
-    </a>${heart(p)}</article>`).join("");
+    </a>${heart(p)}${action}</article>`;
 }
+function cards(list) {
+  return list.map(card).join("");
+}
+
+// Buy now skips the bag page, but keeps the rest of the shopper's bag intact.
+// Every checkout still uses the same product IDs and server-checked prices.
+document.addEventListener("click", event => {
+  const button = event.target.closest("[data-buy]");
+  if (!button) return;
+  const p = productById(button.dataset.buy);
+  if (!canBuyNow(p)) return;
+  modal("Choose your size", `
+    <a class="suggestion" href="${productLink(p)}">${itemImage(p)}
+      <div><strong>${escapeHTML(p.name)}</strong><small>${p.category} · ${escapeHTML(p.colours[0])}</small>
+      ${productPriceHTML(p)}</div>
+    </a>
+    <form id="quick-order">
+      <fieldset><legend>${p.category === "Kids" ? "Size in years" : "Size"}</legend>
+        <div class="choices">${variants("size",p.sizes,true)}</div>
+      </fieldset>
+      <small>AI illustration · <a href="${productLink(p)}">View product details</a></small>
+      ${cart.length ? "<p>Your other bag items will also be included at checkout.</p>" : ""}
+      <div class="stack">
+        <button class="btn" type="submit" value="checkout">Continue to checkout</button>
+        <button class="btn outline" type="submit" value="bag">Add to bag</button>
+      </div>
+    </form>`, "quick-order");
+  const form = $("#quick-order");
+  form.onsubmit = e => {
+    e.preventDefault();
+    const size = form.elements.size.value;
+    if (!p.sizes.includes(size)) return;
+    $("#dialog").close();
+    addSelection(p, p.colours[0], size, e.submitter?.value === "checkout");
+  };
+});
+
 function empty(title, message) {
   return `<section class="empty"><h2>${title}</h2><p>${message}</p><a class="btn" href="shop.html">Explore the shop</a></section>`;
 }
@@ -488,37 +527,10 @@ function home() {
 // Shop filters can be combined and shared in a URL.
 function matchesSearch(item, search) {
   const season = winterIds.includes(item.id) ? "winter collection winterwear" : "";
-  const text = [item.name, item.category, item.collection, season, ...item.colours, item.description].join(" ").toLowerCase();
-  return search.trim().toLowerCase().split(/\s+/).every(word => text.includes(word));
-}
-function matchesWinterStyle(style, search) {
-  const words = [style.name, style.detail, style.category, style.colour, style.code, style.tags,
-    "winter collection winterwear"].join(" ").toLowerCase();
+  const text = [item.name, item.category, item.collection, season, item.styleCode, item.tags,
+    "RR-" + item.id, ...item.colours, item.description].join(" ").toLowerCase();
   return search.trim().toLowerCase().replace(/[’']s\b/g,"").split(/\s+/)
-    .every(word => word === "men" ? style.category === "Men" : words.includes(word));
-}
-function showWinterStyles(styles, pricedCount) {
-  let preview = $("#winter-preview");
-  if (!preview && !styles.length) return;
-  if (!preview) {
-    preview = document.createElement("div");
-    preview.id = "winter-preview";
-    $("#catalogue").before(preview);
-  }
-  preview.innerHTML = winterEnquiryHTML(styles, STORE.whatsapp, pricedCount);
-  preview.hidden = !styles.length;
-  preview.onclick = event => {
-    const photo = event.target.closest(".style-photo");
-    if (!photo || event.metaKey || event.ctrlKey || event.shiftKey) return;
-    const s = styles.find(item=>item.code === photo.closest("[data-style]").dataset.style);
-    if (!s) return;
-    event.preventDefault();
-    modal(escapeHTML(s.name), `<img src="${escapeHTML(s.image)}" alt="${escapeHTML(s.detail)}">
-      <small>${s.category} · ${s.code} · AI illustration</small>
-      <p>${escapeHTML(s.detail)}</p>
-      <p>Enquiry only. Ask for the price, sizes, availability and actual photos.</p>
-      <a class="style-ask" href="${escapeHTML(winterEnquiryURL(s,STORE.whatsapp))}" target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a>`, "style-detail");
-  };
+    .every(word => word === "men" ? item.category === "Men" : text.includes(word));
 }
 function shop() {
   const originalTitle = document.title;
@@ -533,14 +545,12 @@ function shop() {
     items.forEach(item => fields[field].add(new Option(item, item)));
   }
   options("category","All categories",categories);
-  const collections = unique(catalogue.map(p => p.collection));
+  const collections = unique(catalogue.map(p => p.collection)).filter(name => name !== "Winter Collection");
   if (!winter) collections.unshift("Winter Collection");
   options("collection","All collections",["New Arrivals",...collections]);
-  const colourOptions = catalogue.flatMap(p => p.colours);
-  if (winter) colourOptions.push(...winterEnquiries.map(s=>s.colour));
-  options("colour","All colours",unique(colourOptions).sort());
+  options("colour","All colours",unique(catalogue.flatMap(p => p.colours)).sort());
   options("size","All sizes",unique(catalogue.flatMap(p => p.sizes)));
-  const limit = 24;
+  const limit = winter ? winterProducts.length : 24;
   // Category pages link to every design, including those below the first 24.
   let shown = initialCategory ? Math.max(limit, products.filter(p => p.category === initialCategory).length) : limit;
   function render() {
@@ -548,11 +558,6 @@ function shop() {
     for (const [key, field] of Object.entries(fields)) if (field.value) state.set(key,field.value);
     const {q = "", category, collection, colour, size, price, sort} = Object.fromEntries(state);
     const seasonalFilter = collection === "Winter Collection";
-    // Styles without prices or confirmed sizes never enter price or size results.
-    const showStyles = (winter || seasonalFilter || q.trim()) && !price && !size &&
-      (!collection || seasonalFilter || collection === "New Arrivals");
-    const styles = showStyles ? winterEnquiries.filter(s => matchesWinterStyle(s,q) &&
-      (!category || category === s.category) && (!colour || colour === s.colour)) : [];
     const matches = (seasonalFilter ? winterProducts : catalogue).filter(p => {
       const tier = p.price < 50000 ? 1 : p.price < 100000 ? 2 : p.price < 300000 ? 3 : 4;
       return matchesSearch(p, q) && (!category || p.category === category)
@@ -575,12 +580,12 @@ function shop() {
       if (current) a.setAttribute("aria-current","page");
       else a.removeAttribute("aria-current");
     });
-    showWinterStyles(styles, matches.length);
-    $("#catalogue").innerHTML = cards(matches.slice(0, shown)) || (styles.length ? "" :
-      '<p class="no-results">No matching pieces. Try a different filter or clear your search.</p>');
-    const count = matches.length + styles.length;
+    const visible = matches.slice(0, seasonalFilter ? matches.length : shown);
+    const html = winter && !sort ? winterGridHTML(visible, card) : cards(visible);
+    $("#catalogue").innerHTML = html || '<p class="no-results">No matching pieces. Try a different filter or clear your search.</p>';
+    const count = matches.length;
     $("#results").textContent = count + (count === 1 ? " piece" : " pieces");
-    $("#more").hidden = matches.length <= shown;
+    $("#more").hidden = matches.length <= visible.length;
     $("#reset-filters").hidden = !state.toString();
     const active = [category,collection,colour,size,price].filter(Boolean).length;
     $("#filter-toggle").innerHTML = icon("filter") + " Filters" + (active ? " (" + active + ")" : "");
@@ -615,6 +620,11 @@ function sizeGuide() {
     ${["XS","S","M","L","XL","XXL"].map((size, i) => `<tr><th>${size}</th><td>${34+i*2}–${35+i*2}</td><td>${30+i*2}–${31+i*2}</td></tr>`).join("")}</tbody></table>
     <h3>Kids</h3><p>Each size is an age range in years. Please share the child’s height for a more precise fit.</p>
     <h3>Footwear &amp; accessories</h3><p>Shoes use Indian / UK sizes. Belts use waist size in inches. For one-size items, ask us for dimensions.</p>`;
+}
+// Require an explicit size selection for the new winter clothing.
+function variants(field, list, requireChoice = false) {
+  return list.map((option,i) =>
+    `<label><input type="radio" name="${field}" value="${escapeHTML(option)}" ${requireChoice ? "required" : i === 0 ? "checked" : ""}><span>${escapeHTML(option)}</span></label>`).join("");
 }
 function productPage() {
   const p = productById(document.body.dataset.productId ?? params.get("id") ?? 1);
@@ -651,15 +661,14 @@ function productPage() {
   const previous = recent.filter(id => id !== p.id);
   recent = [p.id, ...previous].slice(0,8);
   save("recent", recent);
-  const related = products.filter(q => q.category === p.category && q.id !== p.id).slice(0,4);
-  const variants = (field, list) => list.map((option,i) =>
-    `<label><input type="radio" name="${field}" value="${option}" ${i === 0 ? "checked" : ""}><span>${option}</span></label>`).join("");
+  const related = products.filter(q => q.category === p.category && q.id !== p.id);
+  if (p.styleCode) related.sort((a,b) => Number(!!b.styleCode) - Number(!!a.styleCode));
   area.innerHTML = `
     <nav class="crumb"><a href="shop.html">Shop</a> / <a href="${categoryLink(p.category)}">${p.category}</a> / ${escapeHTML(p.name)}</nav>
     <section class="product-main">
       <button class="zoom" aria-label="Zoom product photo">${itemImage(p, true)}<span>${icon("zoom")}</span></button>
       <div class="product-info">
-        <a class="eyebrow" href="shop.html?collection=${encodeURIComponent(p.collection)}">${p.collection}</a>
+        <a class="eyebrow" href="${p.styleCode ? "winter.html" : "shop.html?collection=" + encodeURIComponent(p.collection)}">${p.collection}</a>
         <h1>${escapeHTML(p.name)}</h1>
         <button id="rating-jump" class="plain text-link" type="button" data-rating="${p.id}" hidden></button>
         <p class="price">${productPriceHTML(p)}</p><p>${escapeHTML(p.description)}</p>
@@ -669,7 +678,9 @@ function productPage() {
           <fieldset><legend>Colour</legend><div class="choices">${variants("colour", p.colours)}</div></fieldset>
           <small>Shown in ${p.colours[0]}. Ask for current photos before ordering.</small>
           <div class="row"><span>Size</span><button type="button" class="text-link" id="size-chart">Size guide</button></div>
-          <div class="choices" role="group" aria-label="Select size">${variants("size",p.sizes)}</div>
+          <div class="choices" role="group" aria-label="Select size">${variants("size",p.sizes,!!p.styleCode)}</div>
+          ${canBuyNow(p) ? `<button class="btn buy-now" type="submit" value="checkout">Buy now</button>
+            ${cart.length ? "<small>Checkout includes all items in your bag.</small>" : ""}` : ""}
           <div class="buy"><button class="btn" type="submit">${icon("bag")} Add to bag</button>${heart(p)}</div>
           <a target="_blank" rel="noopener noreferrer" class="btn outline" id="ask">${icon("whatsapp")} Ask a stylist</a>
         </form>
@@ -678,7 +689,7 @@ function productPage() {
       </div>
     </section>
     ${reviewSection(p)}
-    <section class="section"><h2 class="ornament">You May Also Like</h2><div class="product-grid">${cards(related)}</div></section>
+    <section class="section"><h2 class="ornament">You May Also Like</h2><div class="product-grid">${cards(related.slice(0,4))}</div></section>
     ${previous.length ? `<section class="section"><h2 class="ornament">Recently Viewed</h2><div class="product-grid">${cards(previous.slice(0,4).map(productById))}</div></section>` : ""}`;
   if (info.verified && !directFile) productReviews(p.id);
   $(".zoom").onclick = () => modal(p.name, itemImage(p), "photo-view");
@@ -690,7 +701,8 @@ function productPage() {
     buy.disabled = true;
   }
   form.onchange = () => {
-    $("#ask").href = waLink("I’m interested in " + p.name + " (RR-" + p.id + "), " + form.elements.colour.value + ", size " + form.elements.size.value + ". Can you confirm the fit and availability?");
+    const sizeNote = form.elements.size.value ? ", size " + form.elements.size.value : "";
+    $("#ask").href = waLink("I’m interested in " + p.name + " (RR-" + p.id + "), " + form.elements.colour.value + sizeNote + ". Can you confirm the fit and availability?");
     $(".floating").href = $("#ask").href;
   };
   form.onchange();
@@ -698,16 +710,30 @@ function productPage() {
     e.preventDefault();
     if (info.verified && p.availability === "OutOfStock") return toast("This piece is out of stock.");
     const {colour, size} = Object.fromEntries(new FormData(form));
-    const match = cart.find(row => row.id === p.id && row.size === size && row.colour === colour);
-    if (match?.qty === 99) return toast("Maximum of 99 per selection.");
-    if (match) match.qty++;
-    else cart.push({id:p.id,colour,size,qty:1});
-    saveCart();
-    modal("Added to your bag", `<div class="suggestion">${itemImage(p)}<div>${p.name}<small>${colour} · ${size}</small>${productPriceHTML(p)}</div></div>
-      <div class="stack"><a class="btn" href="cart.html">View bag</a><a class="btn outline" href="shop.html">Continue shopping</a></div>`);
+    addSelection(p, colour, size, e.submitter?.value === "checkout");
   };
 }
 
+function addSelection(p, colour, size, checkoutNow) {
+  if (!p.colours.includes(colour) || !p.sizes.includes(size)) return toast("Please choose a valid colour and size.");
+  if (checkoutNow && !canBuyNow(p)) return toast("This piece is unavailable.");
+  const match = cart.find(row => row.id === p.id && row.size === size && row.colour === colour);
+  if (match?.qty === 99) return toast("Maximum of 99 per selection.");
+  if (match) match.qty++;
+  else cart.push({id:p.id,colour,size,qty:1});
+  saveCart();
+  if (checkoutNow) {
+    if (JSON.stringify(loadCart()) !== JSON.stringify(cart)) {
+      cart = loadCart();
+      updateBadges();
+      return toast("Enable browser storage to continue to checkout.");
+    }
+    location.href = new URL("checkout.html",document.baseURI).href;
+    return;
+  }
+  modal("Added to your bag", `<div class="suggestion">${itemImage(p)}<div>${p.name}<small>${colour} · ${size}</small>${productPriceHTML(p)}</div></div>
+    <div class="stack"><a class="btn" href="cart.html">View bag</a><a class="btn outline" href="shop.html">Continue shopping</a></div>`);
+}
 
 // Cart and checkout share one total calculation. Discounts round to whole rupees.
 function saveCart() {
@@ -752,7 +778,7 @@ function summary(isBag) {
       "Full payment is required before dispatch."}</p>
     <p class="pay-cod">For personal shopping, choose WhatsApp concierge at checkout.</p>` : ""}
     ${!canOrder(cart,products) ? "<small>Preview only · Payments are disabled for this bag.</small>" : ""}
-    ${isBag ? '<a class="btn" href="checkout.html">Proceed to checkout</a>' : '<a class="text-link" href="cart.html">Edit shopping bag</a>'}
+    ${isBag ? '<a class="btn" href="checkout.html">Proceed to checkout</a>' : '<a class="text-link" href="cart.html">Edit bag or apply a discount code</a>'}
   </div>`;
 }
 function renderBag() {

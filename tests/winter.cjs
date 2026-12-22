@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const read = name => fs.readFileSync(__dirname + "/../" + name, "utf8");
-const {products, winterIds, winterProducts, productInfo, productPriceHTML, winterEnquiries} = require("../js/products.js");
+const {products, winterIds, winterProducts, productInfo, productPriceHTML} = require("../js/products.js");
 const scripts = read("js/products.js") + "\n" + read("js/main.js").split("\nnavigation();")[0];
 
 test("Winter cards use the same product links and prices as the rest of the store", () => {
@@ -33,63 +33,134 @@ function view(season,search="",protocol="https:") {
   vm.runInNewContext(scripts + "\nshop();",context);
   return {
     ids:()=>Array.from(find("#catalogue").innerHTML.matchAll(/data-save="(\d+)"/g),m=>Number(m[1])),
-    preview:()=>find("#winter-preview").innerHTML || "",
-    styles:()=>Array.from((find("#winter-preview").innerHTML||"").matchAll(/data-style="([^"]+)"/g),m=>m[1]),
+    html:()=>find("#catalogue").innerHTML,
+    buys:()=>Array.from(find("#catalogue").innerHTML.matchAll(/data-buy="(\d+)"/g),m=>Number(m[1])),
+    more:()=>find("#more").onclick(),
     results:()=>find("#results").textContent,
     url:()=>url, clear:()=>find("#reset-filters").onclick(),
     change(key,value) { const field=find("#"+key); field.value=value; field.oninput(); }
   };
 }
 
-test("Each enquiry has a unique image, a matching WhatsApp draft and no way to pay", () => {
+const arrivals = products.filter(p => p.styleCode);
+test("All nine new winter pieces have the agreed prices, stock, product links and sizes", () => {
   const page = view("winter");
   assert.equal(page.results(), "25 pieces");
-  assert.equal(new Set(page.styles()).size,9);
-  assert.equal(new Set(winterEnquiries.map(s=>s.image)).size,9);
-  assert.ok(read("winter.html").includes(page.preview()));
-  assert.doesNotMatch(page.preview(), /₹|data-save=|checkout|cart\.html|Add to bag|InStock/i);
+  assert.equal(arrivals.length,9);
+  assert.equal(new Set(arrivals.map(p=>p.image)).size,9);
+  assert.deepEqual(page.buys(),winterIds.slice(0,9));
+  assert.doesNotMatch(page.html()+read("winter.html"),/Enquiry only|Ask on WhatsApp|style-ask|winter-preview/);
   const canOrder = vm.runInNewContext(read("js/payments.js")+"\ncanOrder");
-  for (const style of winterEnquiries) {
-    const entry = page.preview().split('data-style="'+style.code+'">')[1].split("</article>")[0];
-    assert.match(entry,/AI illustration/);
-    assert.match(entry,/Enquiry only/);
-    assert.ok(entry.includes(style.image) && readBinary(style.image).length>1000);
-    const link = new URL(entry.match(/href="(https:\/\/wa\.me\/[^"]+)"/)[1]);
-    assert.equal(link.origin+link.pathname,"https://wa.me/919973010775");
-    const draft = link.searchParams.get("text");
-    assert.ok(draft.includes(style.code) && draft.includes(style.name) && draft.includes(style.category));
-    assert.match(draft,/availability, price and sizes/);
-    const url = new URL(draft.split(" ").pop());
-    assert.deepEqual(view("winter",url.search).styles(),[style.code]);
-    assert.equal(canOrder([{id:style.code,qty:1}],products),false);
-    assert.equal(style.price,undefined);
+  for (const p of arrivals) {
+    const info = productInfo(p);
+    const html = read(info.path+"index.html");
+    assert.equal(p.price,/sweater/i.test(p.name)?29999:/coat/i.test(p.name)?69999:49999);
+    assert.equal(info.schema.offers.price,p.price);
+    assert.equal(info.schema.offers.availability,"https://schema.org/InStock");
+    assert.ok(html.includes(p.name) && html.includes(info.shareImage));
+    assert.ok(read("sitemap.xml").includes(info.url));
+    assert.deepEqual(p.sizes, p.category === "Kids" ? ["5–6","7–8","9–10","11–12"] : ["XS","S","M","L","XL","XXL"]);
+    for (const size of p.sizes) {
+      assert.ok(canOrder([{id:p.id,colour:p.colours[0],qty:1,size}],products));
+    }
+    assert.equal(canOrder([{id:p.id,colour:p.colours[0],qty:1,size:""}],products),false);
+    assert.deepEqual(view("winter","?q="+p.styleCode).ids(),[p.id]);
+    for (const path of [p.image,p.shareImage]) assert.ok(fs.statSync(__dirname+"/../"+path).size > 1000);
+    const fallback = read("winter.html");
+    assert.ok(fallback.includes('href="'+info.path+'#select-product"'));
+    assert.ok(fallback.includes(p.styleCode));
   }
-  function readBinary(name) { return fs.readFileSync(__dirname+"/../"+name); }
 });
 
-test("Each winter type has three styles and supports category, search and price filters",()=>{
+test("Each type supports category, colour, size and price filters on the page and in the shop",()=>{
   for (const type of ["sweaters","coats","jackets"]) {
     for (const protocol of ["file:","https:"]) {
       const page = view("winter","?q="+type,protocol);
-      assert.equal(page.styles().length,3);
-      assert.deepEqual(page.ids(),[]);
-      assert.deepEqual(view("","?q="+type,protocol).styles(),page.styles());
+      assert.equal(page.ids().length,3);
+      assert.deepEqual(page.buys(),page.ids());
+      assert.deepEqual(view("","?q="+type,protocol).ids().sort(),page.ids().sort());
       for (const category of ["Men","Women","Kids"]) {
         page.change("category",category);
-        assert.equal(page.styles().length,1);
-        assert.equal(winterEnquiries.find(s=>s.code===page.styles()[0]).category,category);
+        assert.equal(page.ids().length,1);
+        assert.equal(arrivals.find(p=>p.id===page.ids()[0]).category,category);
       }
       page.change("price","1");
-      assert.deepEqual(page.styles(),[]);
+      assert.equal(page.ids().length,type==="coats" ? 0 : 1);
       page.clear();
-      assert.equal(page.styles().length,9);
+      assert.equal(page.buys().length,9);
       page.change("size","M");
-      assert.deepEqual(page.styles(),[]);
+      assert.equal(page.buys().length,6);
+      page.change("colour","Forest Green");
+      assert.deepEqual(page.buys(),[106]);
+      assert.deepEqual(view("winter","?size=7%E2%80%938").buys().sort(),[109,110,111]);
+      assert.deepEqual(view("winter","?category=Footwear").buys(),[]);
+      assert.deepEqual(view("winter","?category=Accessories").buys(),[]);
     }
   }
-  assert.deepEqual(view("winter","?category=Footwear").styles(),[]);
-  assert.deepEqual(view("winter","?category=Accessories").styles(),[]);
-  assert.deepEqual(view("","").styles(),[]);
+});
+
+// Run the actual click and submit handlers with a small DOM and real storage semantics.
+function buyer(protocol,cart=[]) {
+  const listeners = [], nodes = {}, storage = new Map([["royal.cart",JSON.stringify(cart)]]);
+  const find = key => nodes[key] ??= {querySelector:find, setAttribute(){}, showModal(){}, close(){}};
+  const base = protocol === "file:" ? "file:///preview/" : "https://royalranchluxury.shop/";
+  const document = {baseURI:base+"winter.html",body:{dataset:{page:"shop"}},querySelector:find,
+    querySelectorAll:()=>[],addEventListener(name,fn){if (name==="click") listeners.push(fn);}};
+  const location = {protocol,search:"",href:document.baseURI};
+  const context = vm.createContext({document,location,window:{name:""},URL,URLSearchParams,
+    localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}});
+  vm.runInContext(read("js/payments.js")+"\n"+scripts,context);
+  return {
+    open(id) {
+      const event={target:{closest:sel=>sel==="[data-buy]"?{dataset:{buy:String(id)}}:null}};
+      for (const fn of listeners) fn(event);
+      return find("#dialog").innerHTML;
+    },
+    submit(size,value="checkout") {
+      const form = find("#quick-order");
+      form.elements = {size:{value:size}};
+      form.onsubmit({preventDefault(){},submitter:{value}});
+    },
+    cart:()=>JSON.parse(vm.runInContext("JSON.stringify(loadCart())",context)),
+    html:()=>vm.runInContext("summary(false)",context),
+    checkout:()=>location.href===base+"checkout.html",
+    evaluate:code=>vm.runInContext(code,context)
+  };
+}
+test("Buy now requires a size and sends the selected piece straight to the correct checkout",()=>{
+  for (const protocol of ["https:","file:"]) {
+    for (const p of arrivals) {
+      const customer = buyer(protocol);
+      const html = customer.open(p.id);
+      assert.ok(html.includes(p.name) && html.includes(productPriceHTML(p)));
+      assert.equal((html.match(/ required>/g)||[]).length,p.sizes.length);
+      assert.doesNotMatch(html,/ checked|wa\.me/);
+      customer.submit("");
+      assert.deepEqual(customer.cart(),[]);
+      assert.equal(customer.checkout(),false);
+      const size = p.sizes.at(-1);
+      customer.submit(size);
+      assert.equal(customer.checkout(),true);
+      assert.deepEqual(customer.cart(),[{id:p.id,qty:1,colour:p.colours[0],size}]);
+      assert.match(customer.html(),/Edit bag/);
+      assert.doesNotMatch(customer.html(),/Preview only/);
+      assert.ok(customer.html().includes(p.name));
+      assert.equal(customer.evaluate('promo="ROYAL10"; totals().total'),p.price-Math.round(p.price/10));
+    }
+  }
+});
+test("Quick shopping preserves previous items, merges a repeated size and blocks unavailable items",()=>{
+  const original = {id:1,qty:1,colour:"Black",size:"L"};
+  const customer = buyer("https:",[original]);
+  assert.ok(customer.open(103).includes("other bag items"));
+  customer.submit("S","bag");
+  assert.equal(customer.checkout(),false);
+  customer.open(103);
+  customer.submit("S");
+  assert.deepEqual(customer.cart(),[original,{id:103,colour:"Ivory",size:"S",qty:2}]);
+  assert.ok(customer.checkout());
+  assert.equal(customer.evaluate('productById(103).availability="OutOfStock"; card(productById(103)).includes("data-buy")'),false);
+  assert.equal(customer.evaluate('productById(104).verified=false; card(productById(104)).includes("data-buy")'),false);
 });
 
 test("Clearing filters keeps winter shoppers in the collection across all five categories", () => {
@@ -117,6 +188,30 @@ test("Search, sorting and the main collection selector work online and locally",
     assert.deepEqual(page.ids(),winterIds);
     assert.deepEqual(view("","?collection=Winter+Collection",protocol).ids(),winterIds);
     const search = view("","?q=winter",protocol);
+    search.more();
     assert.deepEqual(search.ids().sort(),[...winterIds].sort());
+  }
+});
+
+// The product detail page loads in a subfolder with a site-root base URL.
+test("Product pages use the chosen size and the same checkout as the collection",()=>{
+  for (const p of arrivals) {
+    const nodes = {};
+    const find = key => nodes[key] ??= {querySelector:find,setAttribute(){},isConnected:true};
+    const document = {baseURI:"https://royalranchluxury.shop/",body:{dataset:{page:"product",productId:String(p.id)}},
+      querySelector:find,querySelectorAll:()=>[],addEventListener(){}};
+    const location = {protocol:"https:",search:"",href:productInfo(p).url};
+    const form = find("#select-product");
+    form.elements = {colour:{value:p.colours[0]},size:{value:""}};
+    const size = p.sizes[1];
+    const context = vm.createContext({document,location,window:{name:""},URL,URLSearchParams,
+      FormData:class {constructor(f){return Object.entries(f.elements).map(([k,v])=>[k,v.value]);}},
+      localStorage:{getItem(k){return this[k]},setItem(k,v){this[k]=v}}});
+    vm.runInContext(scripts+"\nproductReviews=()=>{}; productPage();",context);
+    assert.match(find("#product-view").innerHTML,/class="btn buy-now" type="submit" value="checkout">Buy now/);
+    form.elements.size.value = size;
+    form.onsubmit({preventDefault(){},submitter:{value:"checkout"}});
+    assert.equal(location.href,document.baseURI+"checkout.html");
+    assert.deepEqual(JSON.parse(context.localStorage["royal.cart"]),[{id:p.id,colour:p.colours[0],size,qty:1}]);
   }
 });

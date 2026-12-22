@@ -3,7 +3,7 @@
 // Uses only Node's built-in file functions. No packages or build step for hosting.
 const fs = require("node:fs");
 const path = require("node:path");
-const { products, productInfo, productPriceHTML, storeURL, winterIds, winterProducts, winterEnquiries, winterEnquiryHTML } = require("../js/products.js");
+const { products, productInfo, productPriceHTML, storeURL, winterIds, winterProducts, winterGridHTML } = require("../js/products.js");
 const root = path.resolve(__dirname, "..");
 const read = name => fs.readFileSync(path.join(root, name), "utf8");
 const write = (name, contents) => fs.writeFileSync(path.join(root, name), contents);
@@ -75,17 +75,21 @@ for (const p of products) {
 
 // Include real links in the initial markup for visitors and search engines.
 function fillGrid(file, id, list) {
-  const entries = list.map((p,i) => {
+  const renderCard = (p,i) => {
     const info = productInfo(p);
     const load = id === "featured" || i > 3 ? ' loading="lazy"' : "";
     const price = info.verified
       ? productPriceHTML(p)
       : `<span data-nosnippet>${money(p.price)} · Sample</span>`;
+    const buy = p.styleCode && info.verified && p.availability === "InStock"
+      ? `<a href="${info.path}#select-product" class="btn quick-buy" aria-label="Buy ${escape(p.name)} now">Buy now</a>`
+      : "";
     return `        <article class="card"><a href="${info.path}">
           <div class="card-photo"><img src="${escape(p.image)}" alt="${escape(info.alt)}"${load} decoding="async"></div>
-          <h3>${escape(p.name)}</h3>${price}
-        </a></article>`;
-  }).join("\n");
+          ${p.styleCode ? `<small class="style-code">${p.category} · ${escape(p.styleCode)}</small>` : ""}<h3>${escape(p.name)}</h3>${price}
+        </a>${buy}</article>`;
+  };
+  const entries = file === "winter.html" ? winterGridHTML(list,renderCard) : list.map(renderCard).join("\n");
   const start = '<div class="product-grid" id="' + id + '">';
   const end = '<!-- end ' + id + ' -->';
   let html = read(file);
@@ -95,18 +99,7 @@ function fillGrid(file, id, list) {
   const after = b < 0 ? a + start.length + "</div>".length : b + end.length;
   html = html.slice(0,a) + start + "\n" + entries + "\n      </div>" + end + html.slice(after);
   if (file === "winter.html") {
-    const number = read("js/main.js").match(/whatsapp:\s*"(\d+)"/)?.[1];
-    const codes = new Set();
-    for (const style of winterEnquiries) {
-      if (!number || codes.has(style.code) || !fs.existsSync(path.join(root,style.image))) {
-        throw Error("Check WhatsApp, reference and image for " + style.code);
-      }
-      codes.add(style.code);
-    }
-    const preview = winterEnquiryHTML(winterEnquiries,number,list.length);
-    html = html.replace(/<div id="winter-preview">[\s\S]*?<!-- end winter-preview -->/,
-      () => '<div id="winter-preview">' + preview + '</div><!-- end winter-preview -->');
-    const total = list.length + winterEnquiries.length;
+    const total = list.length;
     const count = total + (total === 1 ? " piece" : " pieces");
     html = html.replace(/<span id="results" role="status">[^<]*<\/span>/, `<span id="results" role="status">${count}</span>`);
   }

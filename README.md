@@ -2,7 +2,7 @@
 
 Royal Ranch is a mobile-friendly fashion store for men, women and children in India. It uses plain HTML, CSS and JavaScript. The images and Google Fonts are included, so you can preview the store without installing anything.
 
-The catalogue contains 102 products confirmed in stock at their listed prices. Customers can search and filter products, choose sizes and colours, save favourites and add items to a shopping bag. The browser remembers the bag after a refresh.
+The catalogue contains 111 products confirmed in stock at their listed prices. Customers can search and filter products, choose sizes and colours, save favourites and add items to a shopping bag. The browser remembers the bag after a refresh.
 
 ## Preview the website
 
@@ -16,9 +16,9 @@ Keep the folders together. For a local preview, use one tab and allow browser st
 
 Open the files in a text editor. Save your changes and refresh the browser.
 
-The [Winter Collection](winter.html) includes nine illustrated designs in `winterEnquiries`. These open WhatsApp and have no sellable product IDs. When a design is confirmed, create a regular product with its actual price, photos, sizes and availability, remove the enquiry entry and add its new ID to `winterIds`.
+The [Winter Collection](winter.html) includes nine styles with **Buy now** buttons. Each `styleCode` from RR-W01 to RR-W09 still works in search. A customer selects a size, then continues to checkout with their bag or chooses **Add to bag**. Product pages also support direct checkout.
 
-The section for priced pieces uses the `winterIds` list in [js/products.js](js/products.js). Each number points to one existing product. To change the order, move its number in that list. Run `node tools/refresh-seo.cjs` to refresh the saved pages for search engines after a catalogue change.
+The collection uses the `winterIds` list in [js/products.js](js/products.js). Each number points to one existing product. To change the order, move its number in that list. Run `node tools/refresh-seo.cjs` to refresh the saved pages for search engines after a catalogue change.
 
 | File or folder | What to change |
 | --- | --- |
@@ -33,7 +33,7 @@ The section for priced pieces uses the `winterIds` list in [js/products.js](js/p
 
 ## How checkout works
 
-All 102 listed products are enabled for full payment on the hosted store. Each product has a fixed 5% to 20% discount. Entering **ROYAL10** in the bag takes a further 10% off the sale subtotal. For example, a ₹10,000 piece with 20% off costs ₹8,000, or ₹7,200 with the code. After they enter delivery details the server checks prices and creates a pending order. Buyers can open a UPI app, scan the QR or transfer to the bank account and share the transaction reference. Staff must check the actual bank credit before confirming and dispatching. See the [payment guide](PAYMENTS.md).
+All 111 products support full payment on the hosted store. The original 102 have fixed discounts of 5% to 20%. The nine new winter designs use their approved prices without a markdown. Entering **ROYAL10** in the bag takes a further 10% off the sale subtotal. For example, a ₹10,000 piece with 20% off costs ₹8,000, or ₹7,200 with the code. After they enter delivery details the server checks prices and creates a pending order. Buyers can open a UPI app, scan the QR or transfer to the bank account and share the transaction reference. Staff must check the actual bank credit before confirming and dispatching. See the [payment guide](PAYMENTS.md).
 
 Cash on delivery is paused. Razorpay requires separate merchant credentials. Opening the files locally or hosting only static files supports browsing and enquiries. For payments use the [hosted store](https://royalranchluxury.shop/). Never put payment secrets or customer records in the project.
 
