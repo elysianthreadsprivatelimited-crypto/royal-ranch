@@ -151,3 +151,66 @@ test("Browser batches anonymous first-visit, view, impression and click counts, 
   assert.equal(sent.some(e=>e[0]==="visit"),false);
   sent.length=0;vm.runInNewContext(code,{...context,read:()=>true});listeners.pagehide();assert.equal(sent.length,0);
 });
+
+test("Customer identity is server-bound. Guest orders and admin notes stay private, and deletion unlinks only the caller.",async()=>{
+  const shop={...env,ROYAL_BANK:JSON.stringify({enabled:true,account:"1234567890",ifsc:"TEST0000001",payee:"Test",name:"Bank",branch:"City"})};
+  const customer=async (actor,body,site=origin)=>{
+    const res=await (await worker).fetch(new Request(origin+"/api/customer/"+(body?"delete":"orders"),{
+      headers:{...actor,origin:site,"content-type":"application/json"},method:body?"POST":"GET",body:body?JSON.stringify(body):undefined}),shop);
+    assert.equal(res.headers.get("cache-control"),"no-store");
+    return [res.status,await res.json()];
+  };
+  const buy=async actor=>{
+    const reference=crypto.randomUUID();
+    const response=await (await worker).fetch(new Request(origin+"/api/payments/transfer",{
+      method:"POST",headers:{...actor,origin,"content-type":"application/json"},
+      body:JSON.stringify({reference,customerKey:"fake",mode:"transfer",cart:[{id:1,qty:1,colour:"Black",size:"S"}],
+        method:"transfer",promo:"ROYAL10",expectedTotal:140219,customer:"Example",phone:"9876543210",address:"Private address",gift:false,note:""})
+    }),shop);
+    assert.equal(response.status,200);
+    return reference;
+  };
+  const alice=who("alice","test@example.test"), other=who("someone","test@example.test");
+  const ref=await buy(alice), second=await buy(other);
+  await buy({});
+  assert.equal((await customer({}))[0],401);
+  db.prepare("INSERT INTO royal_fulfilment (source,reference,stage,note,confirmed_at,tracking) VALUES ('transfer',?,'Shipped','Secret message',12345,'ABC1')").run(ref);
+  const [status,res]=await customer(alice);
+  assert.equal(status,200);
+  assert.deepEqual(res.orders.map(o=>[o.reference,o.paid,o.stage,o.tracking]),[[ref,1,"Shipped","ABC1"]]);
+  assert.doesNotMatch(JSON.stringify(res),/Secret message|Private address|9876543210|customerKey|details/);
+  assert.equal((await customer(alice,{confirm:"unlink"},"https://elsewhere.test"))[0],403);
+  assert.equal((await customer(alice,{confirm:"no"}))[0],400);
+  assert.equal((await customer(alice,{confirm:"unlink"}))[0],200);
+  assert.deepEqual((await customer(alice))[1].orders,[]);
+  assert.deepEqual((await customer(other))[1].orders.map(o=>[o.reference,o.paid]),[[second,0]]);
+  assert.equal(JSON.parse(db.prepare("SELECT details FROM royal_transfers WHERE reference=?").get(ref).details).customerKey,undefined);
+  assert.equal((await request("session",null,alice)).status,403);
+});
+
+test("Mobile bag handoff validates merchandise, ignores client prices, requires confirmation, and preserves a previous bag on cancel",async()=>{
+  const products=require("../"+browser+"js/products.js").products;
+  for(const tamper of ["","bad size","unknown","duplicate","invalid","cancel"]) {
+    const line={id:1,size:"XS",colour:"Black",qty:1,price:2};
+    if(tamper==="bad size")line.size="fake";
+    if(tamper==="unknown")line.id=200;
+    if(tamper==="invalid")line.qty=-1;
+    const payload={lines:tamper==="duplicate"?[line,line]:[line],offer:true};
+    const state={cart:[{id:6}]},nodes={};
+    const $=id=>nodes[id]??={};
+    const location={hash:"#bag="+encodeURIComponent(JSON.stringify(payload)),replace:s=>location.at=s};
+    const context={products,$,directFile:true,location,window:{addEventListener:()=>{}},sessionStorage:{removeItem(){},setItem(){}},history:{replaceState(){}},
+      money:String,escapeHTML:String,productById:id=>products.find(p=>p.id===id),save:(k,v)=>state[k]=v,read:k=>state[k],loadCart:()=>state.cart,confirm:()=>tamper!=="cancel"};
+    vm.runInNewContext(read(browser+"js/payments.js")+"\n"+read(browser+"js/account.js"),context);
+    assert.equal(state.cart[0].id,6);
+    if(tamper===""||tamper==="cancel"){
+      assert.match($("#app-selection").innerHTML,/140219/);
+      $("#app-confirm").onclick();
+      if(tamper==="cancel"){assert.equal(state.cart[0].id,6);continue;}
+      assert.equal(state.cart[0].price,undefined);
+      assert.equal(state.cart[0].id,1);
+      assert.equal(state.promo,"ROYAL10");
+      assert.equal(location.at,"checkout.html");
+    }else assert.equal(nodes["#app-confirm"],undefined);
+  }
+});

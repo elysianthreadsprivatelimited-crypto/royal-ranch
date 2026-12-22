@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My Account &amp; Recently Viewed Styles | Royal Ranch India</title>
-  <meta name="description" content="Revisit Royal Ranch pieces you viewed in this browser. Open your wishlist, check your shopping bag or request help with an existing order.">
+  <meta name="description" content="Sign in to view your Royal Ranch India orders and delivery updates, browse your wishlist or request private styling.">
   <meta name="robots" content="noindex,follow">
   <meta name="theme-color" content="#141310">
   <link rel="canonical" href="https://royalranchluxury.shop/account.html">
@@ -12,7 +12,7 @@
   <meta property="og:locale" content="en_IN">
   <meta property="og:type" content="website">
   <meta property="og:title" content="My Account &amp; Recently Viewed Styles | Royal Ranch India">
-  <meta property="og:description" content="Revisit Royal Ranch pieces you viewed in this browser. Open your wishlist, check your shopping bag or request help with an existing order.">
+  <meta property="og:description" content="Sign in to view your Royal Ranch India orders and delivery updates, browse your wishlist or request private styling.">
   <meta property="og:url" content="https://royalranchluxury.shop/account.html">
   <meta property="og:image" content="https://royalranchluxury.shop/images/royal-ranch.jpg">
   <meta property="og:image:type" content="image/jpeg">
@@ -21,7 +21,7 @@
   <meta property="og:image:alt" content="A couple in a black and gold bandhgala and saree at sunset">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="My Account &amp; Recently Viewed Styles | Royal Ranch India">
-  <meta name="twitter:description" content="Revisit Royal Ranch pieces you viewed in this browser. Open your wishlist, check your shopping bag or request help with an existing order.">
+  <meta name="twitter:description" content="Sign in to view your Royal Ranch India orders and delivery updates, browse your wishlist or request private styling.">
   <meta name="twitter:image" content="https://royalranchluxury.shop/images/royal-ranch.jpg">
   <meta name="twitter:image:alt" content="A couple in a black and gold bandhgala and saree at sunset">
   <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
@@ -30,7 +30,9 @@
   <link rel="preload" href="fonts/garamond.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
   <script defer src="js/products.js"></script>
+  <script defer src="js/payments.js"></script>
   <script defer src="js/main.js"></script>
+  <script defer src="js/account.js"></script>
 </head>
 <body data-page="account">
   <a class="skip" href="#content">Skip to content</a>
@@ -38,7 +40,11 @@
   <header id="masthead"></header>
   <main id="content">
     <div class="wrap page">
-      <header class="page-title"><h1>My Account</h1><p>Your selections are private to this browser. No sign-in is needed.</p></header>
+      <header class="page-title"><h1>My Account</h1><p><span id="account-intro">Sign in to see your Royal Ranch orders, or continue as a guest.</span></p></header>
+      <div class="client-space">
+        <section id="client-login" aria-live="polite"><p>Checking your sign-in…</p></section>
+        <section id="app-selection" hidden aria-labelledby="app-heading"></section>
+      </div>
       <nav class="links"><a href="wishlist.html">My wishlist</a><a href="cart.html">Shopping bag</a><a href="tracking.html">Track an order</a><a href="contact.html?topic=appointment">Private appointments</a><a href="admin.html">Admin login</a><a href="admin.html#portal">Partner portal</a></nav>
       <section class="section"><h2 class="ornament">Recently Viewed</h2><div id="recent"></div></section>
       <div class="centre"><button class="text-link" id="clear-history">Clear recently viewed</button></div>

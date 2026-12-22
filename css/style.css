@@ -729,3 +729,17 @@ dialog.photo-view { width:min(95vw,860px) }
   .desk-signout { margin-top:auto; padding-left:1rem; flex:none }
   .desk-split { grid-template-columns:minmax(0,1.75fr) minmax(260px,1fr) }
 }
+
+/* Customer sign-in, order history and the bag sent by the mobile apps. */
+.client-space { max-width:690px; margin:0 auto 2rem; overflow-wrap:anywhere }
+.client-space section { padding:clamp(1rem,4vw,2rem); margin-bottom:1.5rem; border:1px solid #dcd2bf; background:#fffdf9 }
+.client-space h2 { font-size:clamp(1.8rem,5vw,2.45rem); margin-bottom:.7rem }
+.client-space small { display:block; color:#665a4a; font-size:.94rem }
+.client-space .btn { margin:.9rem 0; width:100% }
+.client-space .text-link { min-height:44px; display:inline-flex; align-items:center }
+.client-space article { border-top:1px solid #e1dacf; padding:1rem 0 }
+.client-space strong { font-weight:550 }
+.client-space article img { width:68px; height:86px; object-fit:cover; flex:none }
+.client-line { display:flex; align-items:center; gap:1rem }
+.client-space details { border-top:1px solid #dcd2bf; margin-top:1rem }
+.client-space summary { cursor:pointer; padding:1rem 0 }

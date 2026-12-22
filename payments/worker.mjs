@@ -74,7 +74,7 @@ async function transferRequest(env, reference, total, details) {
 }
 
 // Use only trusted catalogue prices. The client total is a stale-price check.
-async function createOrder(env, data, mode, transfer = false) {
+async function createOrder(env, data, mode, transfer = false, customerKey) {
   const {cart, promo, method, consent, reference, customer, phone, address, gift, note} = data;
   if (transfer !== (method === "transfer")) return reject();
   const validText = (s,min,max) => typeof s === "string" && s.trim().length >= min && s.length <= max;
@@ -92,7 +92,7 @@ async function createOrder(env, data, mode, transfer = false) {
     const {name,price,originalPrice,discountPercent} = products.find(p => p.id === id);
     return {id,name,price,originalPrice,discountPercent,colour,size,qty};
   });
-  const details = JSON.stringify({items,subtotal,productSavings,discount,promo,customer,phone,address,gift,note:gift ? note : ""});
+  const details = JSON.stringify({items,subtotal,productSavings,discount,promo,customer,phone,address,gift,note:gift ? note : "",customerKey});
   if (transfer) return transferRequest(env,reference,total,details);
   const db = env.DB;
   // Reserve the reference before contacting Razorpay. Concurrent retries use one order.
@@ -190,13 +190,17 @@ async function payments(request,env,url) {
   try { data = JSON.parse(new TextDecoder().decode(raw)); } catch { return reject(); }
   if (!data || typeof data !== "object") return reject();
   if (route === "link") return paymentLink(env,data);
-  if (route === "transfer") return createOrder(env,data,"transfer",true);
-  return route === "order" ? createOrder(env,data,mode) : verifyCheckout(env,data);
+  if (route === "transfer") return createOrder(env,data,"transfer",true,await customerKey(request));
+  return route === "order" ? createOrder(env,data,mode,false,await customerKey(request)) : verifyCheckout(env,data);
 }
 
 export default {
   async fetch(request,env) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/api/customer/")) {
+      try { return await customerAccount(request,env,url); }
+      catch { return json({error:"Account service unavailable."},503); }
+    }
     if (url.pathname.startsWith("/api/store/")) {
       try { return await storeDesk(request,env,url); }
       catch { return json({error:"Store service unavailable. Please retry."},503); }
