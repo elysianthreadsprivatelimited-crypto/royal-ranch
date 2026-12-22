@@ -48,13 +48,13 @@ test("The first nine winter pieces have the agreed prices, stock, product links 
   assert.equal(page.results(), "43 pieces");
   assert.equal(arrivals.length,45);
   assert.equal(new Set(arrivals.map(p=>p.image)).size,45);
-  assert.deepEqual(page.buys(),winterIds.slice(0,27));
+  assert.deepEqual(page.buys(),winterIds);
   assert.doesNotMatch(page.html()+read("winter.html"),/Enquiry only|Ask on WhatsApp|style-ask|winter-preview/);
   const canOrder = vm.runInNewContext(read("js/payments.js")+"\ncanOrder");
   for (const p of arrivals.slice(0,9)) {
     const info = productInfo(p);
     const html = read(info.path+"index.html");
-    assert.equal(p.price,/sweater/i.test(p.name)?29999:/coat/i.test(p.name)?69999:49999);
+    assert.equal(p.originalPrice,/sweater/i.test(p.name)?29999:/coat/i.test(p.name)?69999:49999);
     assert.equal(info.schema.offers.price,p.price);
     assert.equal(info.schema.offers.availability,"https://schema.org/InStock");
     assert.ok(html.includes(p.name) && html.includes(info.shareImage));
@@ -87,14 +87,15 @@ test("Each type supports category, colour, size and price filters on the page an
       page.change("price","1");
       assert.ok(page.ids().every(id=>arrivals.find(p=>p.id===id).price<50000));
       page.clear();
-      assert.equal(page.buys().length,27);
+      assert.deepEqual(page.buys(),winterIds);
       page.change("size","M");
-      assert.equal(page.buys().length,14);
+      assert.deepEqual(page.buys(),winterProducts.filter(p=>p.sizes.includes("M")).map(p=>p.id));
       page.change("colour","Forest Green");
       assert.deepEqual(page.buys(),[106]);
-      assert.deepEqual(view("winter","?size=7%E2%80%938").buys().sort(),[109,110,111,118,119,120,123]);
-      assert.deepEqual(view("winter","?category=Footwear").buys(),[124,125]);
-      assert.deepEqual(view("winter","?category=Accessories").buys(),[126,127,128,129]);
+      assert.deepEqual(view("winter","?size=7%E2%80%938").buys(),winterProducts.filter(p=>p.sizes.includes("7–8")).map(p=>p.id));
+      for(const category of ["Footwear","Accessories"]) {
+        assert.deepEqual(view("winter","?category="+category).buys(),winterProducts.filter(p=>p.category===category).map(p=>p.id));
+      }
     }
   }
 });
@@ -116,9 +117,9 @@ function buyer(protocol,cart=[]) {
       for (const fn of listeners) fn(event);
       return find("#dialog").innerHTML;
     },
-    submit(size,value="checkout") {
+    submit(size,value="checkout",colour="") {
       const form = find("#quick-order");
-      form.elements = {size:{value:size}};
+      form.elements = {size:{value:size},colour:{value:colour}};
       form.onsubmit({preventDefault(){},submitter:{value}});
     },
     cart:()=>JSON.parse(vm.runInContext("JSON.stringify(loadCart())",context)),
@@ -129,25 +130,31 @@ function buyer(protocol,cart=[]) {
 }
 test("Buy now requires a size and sends the selected piece straight to the correct checkout",()=>{
   for (const protocol of ["https:","file:"]) {
-    for (const p of arrivals) {
+    for (const p of products) {
       const customer = buyer(protocol);
       const html = customer.open(p.id);
       assert.ok(html.includes(p.name) && html.includes(productPriceHTML(p)));
       assert.equal((html.match(/ required>/g)||[]).length,p.sizes.length>1?p.sizes.length:0);
-      assert.doesNotMatch(html,/ checked|wa\.me/);
+      assert.doesNotMatch(html,/name="size"[^>]+ checked|wa\.me/);
+      if (p.colours.length>1) {
+        assert.match(html,/name="colour"/);
+        assert.equal((html.match(/name="colour"/g)||[]).length,p.colours.length);
+        customer.submit(p.sizes[0],"checkout","invalid");
+        assert.deepEqual(customer.cart(),[]);
+      }
       if(p.sizes.length>1){
         customer.submit("");
         assert.deepEqual(customer.cart(),[]);
         assert.equal(customer.checkout(),false);
       } else assert.match(html,/One size/);
       const size = p.sizes.at(-1);
-      customer.submit(size);
+      customer.submit(size,"checkout",p.colours.at(-1));
       assert.equal(customer.checkout(),true);
-      assert.deepEqual(customer.cart(),[{id:p.id,qty:1,colour:p.colours[0],size}]);
+      assert.deepEqual(customer.cart(),[{id:p.id,qty:1,colour:p.colours.at(-1),size}]);
       assert.match(customer.html(),/Edit bag/);
       assert.doesNotMatch(customer.html(),/Preview only/);
       assert.ok(customer.html().includes(p.name));
-      assert.equal(customer.evaluate('promo="ROYAL10"; totals().total'),p.price-Math.round(p.price/10));
+      assert.equal(customer.evaluate('promo="ROYAL10"; totals().total'),Math.max(Math.ceil(70*p.originalPrice/100),p.price-Math.round(p.price/10)));
     }
   }
 });
@@ -197,7 +204,7 @@ test("Search, sorting and the main collection selector work online and locally",
 
 // The product detail page loads in a subfolder with a site-root base URL.
 test("Product pages use the chosen size and the same checkout as the collection",()=>{
-  for (const p of arrivals) {
+  for (const p of products) {
     const nodes = {};
     const find = key => nodes[key] ??= {querySelector:find,setAttribute(){},isConnected:true};
     const document = {baseURI:"https://royalranchluxury.shop/",body:{dataset:{page:"product",productId:String(p.id)}},
@@ -246,4 +253,41 @@ test("All 36 new styles have matching season, approved sizes, photos, prices and
     }
   }
   assert.deepEqual(view("","?collection=Summer+Collection").ids(),summerIds);
+});
+
+test("Every catalogue tile links to the correct Buy now options with the same sale price as checkout",()=>{
+  const shop = view("","");
+  for (let n=0;n<7;n++) shop.more();
+  assert.deepEqual(shop.buys(),products.map(item=>item.id));
+  for(const name of ["index","shop","winter","summer","women","men","kids","accessories","footwear"]){
+    const html=read(name+".html");
+    const cards=[...html.matchAll(/<article class="card"><a href="products\/rr-(\d+)\/">([\s\S]*?)<\/article>/g)];
+    assert.ok(cards.length>0);
+    for(const [,id,markup] of cards){
+      const item=products.find(p=>p.id===Number(id));
+      assert.ok(markup.includes('href="'+productInfo(item).path+'#select-product"'));
+      assert.ok(markup.includes(productPriceHTML(item)));
+    }
+  }
+  const buyerPage=buyer("https:");
+  for(const p of products) {
+    const card=buyerPage.evaluate("card(productById("+p.id+"))");
+    assert.ok(card.includes('data-buy="'+p.id+'"'));
+    assert.ok(card.includes(productPriceHTML(p)));
+    const html=read(productInfo(p).path+"index.html");
+    const offer=JSON.parse(html.match(/<script id="product-schema" type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]).offers;
+    assert.equal(offer.price,p.price);
+    assert.equal(offer.priceSpecification.price,p.originalPrice);
+    assert.ok(html.includes(productPriceHTML(p)));
+  }
+});
+
+test("A customer already at the sale limit can see and remove a zero-value coupon",()=>{
+  const p=products.find(p=>p.discountPercent===30);
+  const customer=buyer("https:",[{id:p.id,colour:p.colours[0],size:p.sizes[0],qty:1}]);
+  const summary=customer.evaluate('promo="ROYAL10"; summary(true)');
+  assert.match(summary,/already at the 30% limit/);
+  assert.match(summary,/id="remove-code"/);
+  assert.doesNotMatch(summary,/−₹0/);
+  assert.equal(customer.evaluate("totals().total"),p.price);
 });

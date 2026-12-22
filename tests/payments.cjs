@@ -74,20 +74,24 @@ async function main() {
     assert.equal((await call("order",body,{})).status,503);
     assert.equal((await call("order",body,{...env,RAZORPAY_WEBHOOK_SECRET:""})).status,503);
   });
-  await test("Original sale prices stay fixed and seasonal items use their approved prices",()=>{
+  await test("All 147 original prices have a fixed 5–30% discount and the seasonal list prices are preserved",()=>{
     for (const item of actual.products) {
       if (item.id > 102) {
-        assert.equal(item.discountPercent,0);
-        assert.equal(item.originalPrice,undefined);
         const price = item.id<=111 ? [29999,69999,49999][(item.id - 103) % 3]
           : item.category==="Footwear" ? 19999 : item.category==="Accessories" ? 9999
           : /Parka|Vest|Jacket/.test(item.name) ? 49999 : /Coat/.test(item.name) ? 69999 : 29999;
-        assert.equal(item.price,price);
-        continue;
+        assert.equal(item.originalPrice,price);
       }
-      assert.ok(Number.isInteger(item.discountPercent) && item.discountPercent >= 5 && item.discountPercent <= 20);
+      assert.ok(Number.isInteger(item.discountPercent) && item.discountPercent >= 5 && item.discountPercent <= 30);
       assert.ok(Number.isSafeInteger(item.originalPrice) && item.originalPrice > item.price);
-      assert.equal(item.price, item.originalPrice - Math.round(item.originalPrice * item.discountPercent / 100));
+      const minimum = Math.ceil(70 * item.originalPrice / 100);
+      assert.equal(item.price, Math.max(minimum,item.originalPrice - Math.round(item.originalPrice * item.discountPercent / 100)));
+      for(const qty of [1,2,7,99]) {
+        const cart = [{id:item.id,qty}];
+        const bag = actual.bagTotals(cart,"ROYAL10",actual.products);
+        assert.equal(bag.total,Math.max(minimum*qty,item.price*qty-Math.round(item.price*qty/10)));
+        assert.ok((bag.productSavings+bag.discount)*100 <= 30*qty*item.originalPrice);
+      }
     }
     const catalogue = [
       {id:1,originalPrice:10000,price:8000},
@@ -99,6 +103,18 @@ async function main() {
       {subtotal:18450,productSavings:4050,discount:1845,total:16605});
     assert.equal(actual.bagTotals([line],"ROYAL10",catalogue).total,7200);
     assert.equal(actual.bagTotals([line],"",catalogue).total,8000);
+  });
+  await test("ROYAL10 caps savings on each product in mixed bags and cannot reduce a fully discounted item",()=>{
+    const stock = [
+      {id:1,originalPrice:10000,price:9500},
+      {id:2,originalPrice:10000,price:7500},
+      {id:3,originalPrice:9999,price:7000}
+    ];
+    const mixed = [{id:1,qty:1},{id:2,qty:2},{id:3,qty:1}];
+    assert.deepEqual(actual.bagTotals(mixed,"ROYAL10",stock),
+      {subtotal:31500,productSavings:8499,discount:1950,total:29550});
+    assert.equal(actual.bagTotals([{id:3,qty:1}],"ROYAL10",stock).discount,0);
+    assert.equal(actual.bagTotals(mixed,"",stock).total,31500);
   });
   await test("Published catalogue accepts full bank payment requests only and keeps ROYAL10",async()=>{
     const settings = {enabled:true,name:"Example Bank",payee:"Test merchant",branch:"Test branch",
@@ -120,7 +136,7 @@ async function main() {
         const cart = [{id:item.id,qty:1,colour:item.colours[0],size:item.sizes[0]}];
         assert.equal(actual.canOrder(cart,actual.products),true);
         for(const promo of ["","ROYAL10"]){
-          const expectedTotal = item.price - (promo ? Math.round(item.price / 10) : 0);
+          const expectedTotal = Math.max(Math.ceil(item.originalPrice*70/100), item.price - (promo ? Math.round(item.price / 10) : 0));
           const data = {...body,mode:"transfer",method:"transfer",consent:false,reference:crypto.randomUUID(),cart,promo,expectedTotal};
           const response = await post("transfer",data);
           assert.equal(response.status,200);
@@ -133,6 +149,11 @@ async function main() {
           const saved = JSON.parse(record.details);
           assert.equal(saved.items[0].price,item.price);
           assert.equal(saved.items[0].originalPrice,item.originalPrice);
+          assert.equal(saved.items[0].discountPercent,item.discountPercent);
+          if (promo && item.discountPercent === 30) {
+            const over = {...data,reference:crypto.randomUUID(),expectedTotal:item.price-Math.round(item.price/10)};
+            assert.equal((await post("transfer",over)).status,400);
+          }
           assert.equal(saved.productSavings,(item.originalPrice ?? item.price)-item.price);
           assert.equal(saved.discount,item.price-expectedTotal);
           const link = await (await post("link",{key:data.reference})).json();

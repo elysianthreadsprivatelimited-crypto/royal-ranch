@@ -17,7 +17,7 @@ const STORE = {
     LinkedIn: "https://www.linkedin.com/in/ayush-kumar-sharma-456253329/",
     X: "https://x.com/ElysianLimited"
   },
-  offer: "Private styling appointments available"
+  offer: "5%–30% off every style"
 };
 
 // Helpers shared by every page. No server, importing or setup is needed.
@@ -179,7 +179,7 @@ function navigation() {
   current = seasons[document.body.dataset.season]?.name || current;
   const menu = links.map(([text, url]) => `<a href="${url}" ${current === text ? 'aria-current="page"' : ""}>${text}</a>`).join("");
   $("#masthead").innerHTML = `
-    <div class="announcement"><a href="contact.html?topic=appointment">${escapeHTML(STORE.offer)}</a></div>
+    <div class="announcement"><a href="shop.html">${escapeHTML(STORE.offer)}</a></div>
     <div class="bar">
       <div class="mobile-tools">
         <button class="icon-btn" id="menu" aria-label="Open menu">${icon("menu")}</button>
@@ -435,7 +435,8 @@ function heart(p) {
   return `<button type="button" class="icon-btn favourite" data-save="${p.id}" aria-pressed="${active}" aria-label="Wishlist, ${escapeHTML(p.name)}">${icon("heart")}</button>`;
 }
 function canBuyNow(p) {
-  return p?.styleCode && productInfo(p).verified && p.availability === "InStock";
+  return !!p && productInfo(p).verified && p.availability === "InStock" &&
+    p.colours.length > 0 && p.sizes.length > 0;
 }
 function card(p) {
   const style = p.styleCode ? `<small class="style-code">${p.category} · ${escapeHTML(p.styleCode)}</small>` : "";
@@ -463,13 +464,17 @@ document.addEventListener("click", event => {
   const p = productById(button.dataset.buy);
   if (!canBuyNow(p)) return;
   const single = p.sizes.length === 1;
+  const multiColour = p.colours.length > 1;
   const label = p.category === "Kids" ? "Size in years" : p.category === "Footwear" ? "Size (India / UK)" : "Size";
   modal(single ? "Review your selection" : "Choose your size", `
     <a class="suggestion" href="${productLink(p)}">${itemImage(p)}
-      <div><strong>${escapeHTML(p.name)}</strong><small>${p.category} · ${escapeHTML(p.colours[0])}</small>
+      <div><strong>${escapeHTML(p.name)}</strong><small>${p.category} · Shown in ${escapeHTML(p.colours[0])}</small>
       ${productPriceHTML(p)}</div>
     </a>
     <form id="quick-order">
+      ${multiColour ? `<fieldset><legend>Colour</legend>
+        <div class="choices">${variants("colour",p.colours)}</div>
+      </fieldset>` : ""}
       ${single ? `<p>${escapeHTML(p.sizes[0])}</p>` : `<fieldset><legend>${label}</legend>
         <div class="choices">${variants("size",p.sizes,true)}</div>
       </fieldset>`}
@@ -484,9 +489,10 @@ document.addEventListener("click", event => {
   form.onsubmit = e => {
     e.preventDefault();
     const size = single ? p.sizes[0] : form.elements.size.value;
-    if (!p.sizes.includes(size)) return;
+    const colour = multiColour ? form.elements.colour.value : p.colours[0];
+    if (!p.sizes.includes(size) || !p.colours.includes(colour)) return;
     $("#dialog").close();
-    addSelection(p, p.colours[0], size, e.submitter?.value === "checkout");
+    addSelection(p, colour, size, e.submitter?.value === "checkout");
   };
 });
 
@@ -707,7 +713,7 @@ function productPage() {
           <fieldset><legend>Colour</legend><div class="choices">${variants("colour", p.colours)}</div></fieldset>
           <small>Shown in ${p.colours[0]}. Ask for current photos before ordering.</small>
           <div class="row"><span>${p.category === "Footwear" ? "Size (India / UK)" : p.category === "Kids" ? "Size in years" : "Size"}</span><button type="button" class="text-link" id="size-chart">Size guide</button></div>
-          <div class="choices" role="group" aria-label="Select size">${variants("size",p.sizes,!!p.styleCode && p.sizes.length > 1)}</div>
+          <div class="choices" role="group" aria-label="Select size">${variants("size",p.sizes,p.sizes.length > 1)}</div>
           ${canBuyNow(p) ? `<button class="btn buy-now" type="submit" value="checkout">Buy now</button>
             ${cart.length ? "<small>Checkout includes all items in your bag.</small>" : ""}` : ""}
           <div class="buy"><button class="btn" type="submit">${icon("bag")} Add to bag</button>${heart(p)}</div>
@@ -786,6 +792,7 @@ function lineInfo(line) {
 }
 function summary(isBag) {
   const {subtotal, productSavings, discount, total} = totals();
+  const codeApplied = Object.hasOwn(COUPONS,promo);
   const codPlan = paymentPlan(total,"cod");
   const lines = cart.map(line => {
     const p = productById(line.id);
@@ -798,8 +805,9 @@ function summary(isBag) {
     ${productSavings ? `<div class="row"><span>Original subtotal</span><span>${money(subtotal + productSavings)}</span></div>
     <div class="row savings"><span>Product discounts</span><span>−${money(productSavings)}</span></div>` : ""}
     <div class="row"><span>${productSavings ? "Sale subtotal" : "Subtotal"}</span><span>${money(subtotal)}</span></div>
-    ${discount ? `<div class="row"><span>${escapeHTML(promo)} ${isBag ? '<button id="remove-code" class="text-link">Remove</button>' : ""}</span><span>−${money(discount)}</span></div>` : ""}
-    ${isBag && !discount ? `<form class="inline" id="promo"><input name="code" placeholder="Discount code" aria-label="Discount code" required maxlength="32"><button>Apply</button></form><small role="alert" id="promo-error"></small>` : ""}
+    ${codeApplied ? `<div class="row"><span>${escapeHTML(promo)} ${isBag ? '<button id="remove-code" class="text-link">Remove</button>' : ""}</span><span>${discount ? "−" : ""}${money(discount)}</span></div>` : ""}
+    ${isBag || codeApplied ? `<small>${codeApplied && !discount ? "Every item is already at the 30% limit. No further discount applies." : "ROYAL10 gives up to 10% extra off sale prices. Total savings are limited to 30% per item."}</small>` : ""}
+    ${isBag && !codeApplied ? `<form class="inline" id="promo"><input name="code" placeholder="Discount code" aria-label="Discount code" required maxlength="32"><button>Apply</button></form><small role="alert" id="promo-error"></small>` : ""}
     <div class="row total"><span>Total</span><strong>${money(total)}</strong></div>
     ${productSavings ? `<p class="savings">You save ${money(productSavings + discount)}</p>` : ""}
     ${isBag ? `<p class="pay-hint"><strong>Choose a payment method at checkout.</strong></p>

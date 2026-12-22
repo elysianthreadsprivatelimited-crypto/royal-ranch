@@ -201,7 +201,7 @@ test("Mobile bag handoff validates merchandise, ignores client prices, requires 
     const location={hash:"#bag="+encodeURIComponent(JSON.stringify(payload)),replace:s=>location.at=s};
     const context={products,$,directFile:true,location,window:{addEventListener:()=>{}},sessionStorage:{removeItem(){},setItem(){}},history:{replaceState(){}},
       money:String,escapeHTML:String,productById:id=>products.find(p=>p.id===id),save:(k,v)=>state[k]=v,read:k=>state[k],loadCart:()=>state.cart,confirm:()=>tamper!=="cancel"};
-    vm.runInNewContext(read(browser+"js/payments.js")+"\n"+read(browser+"js/account.js"),context);
+    vm.runInNewContext(read(browser+"js/products.js")+"\n"+read(browser+"js/payments.js")+"\n"+read(browser+"js/account.js"),context);
     assert.equal(state.cart[0].id,6);
     if(tamper===""||tamper==="cancel"){
       assert.match($("#app-selection").innerHTML,/140219/);

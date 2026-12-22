@@ -81,7 +81,7 @@ function fillGrid(file, id, list, season) {
     const price = info.verified
       ? productPriceHTML(p)
       : `<span data-nosnippet>${money(p.price)} · Sample</span>`;
-    const buy = p.styleCode && info.verified && p.availability === "InStock"
+    const buy = info.verified && p.availability === "InStock" && p.sizes.length && p.colours.length
       ? `<a href="${info.path}#select-product" class="btn quick-buy" aria-label="Buy ${escape(p.name)} now">Buy now</a>`
       : "";
     return `        <article class="card"><a href="${info.path}">

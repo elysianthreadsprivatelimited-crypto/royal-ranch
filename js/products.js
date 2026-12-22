@@ -1,10 +1,16 @@
 // Live catalogue. Update availability when an item sells out, then republish the site and payment server.
 // Edit each block here to change the store. Use a unique, permanent id.
-// Enter the original price in whole rupees. Set discountPercent to 5–20, or 0 to end a sale.
+// Enter the original price in whole rupees. Set discountPercent to 5–30, or 0 to end a sale.
 // Discounts were randomly assigned once. Keep them fixed across shoppers and refreshes.
 // The first colour is the one shown in the photo.
 // Change "newArrival" and "featured" to choose the homepage and New Arrivals items.
 // Approved feedback is fetched from the hosted review service. Keep reviews out of this file.
+// This limit applies per piece, even when a customer adds a coupon.
+// Round the maximum saving down so a whole-rupee price never exceeds the limit.
+const SALE_LIMIT = 30;
+function maxSaving(original) {
+  return Math.floor(original * SALE_LIMIT / 100);
+}
 const products = [
   {
     id: 1, verified: true, availability: "InStock", name: "Rana Goldwork Bandhgala", price: 189999, discountPercent: 18,
@@ -79,7 +85,7 @@ const products = [
     description: "A pale double-breasted jacket with contrasting buttons and a dark bow tie.", newArrival: true, featured: false
   },
   {
-    id: 13, verified: true, availability: "InStock", name: "Neel Silk Sherwani", price: 165999, discountPercent: 13,
+    id: 13, verified: true, availability: "InStock", name: "Neel Silk Sherwani", price: 165999, discountPercent: 21,
     category: "Men", collection: "The Wedding Edit", image: "images/men-3.webp", shareImage: "images/share/rr-13.jpg",
     colours: ["Blue","Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A tonal woven pattern catches the light along the high neckline.", newArrival: true, featured: false
@@ -91,7 +97,7 @@ const products = [
     description: "A full green skirt and a fitted bodice are scattered with tiny gold details.", newArrival: true, featured: false
   },
   {
-    id: 15, verified: true, availability: "InStock", name: "Buta Pocket Square", price: 29999, discountPercent: 10,
+    id: 15, verified: true, availability: "InStock", name: "Buta Pocket Square", price: 29999, discountPercent: 21,
     category: "Accessories", collection: "Finishing Touches", image: "images/accessories-3.webp", shareImage: "images/share/rr-15.jpg",
     colours: ["Burgundy"], sizes: ["One size"],
     description: "A fine gold vine winds across a wine-coloured pocket square.", newArrival: true, featured: false
@@ -103,7 +109,7 @@ const products = [
     description: "A burnished finish with a single strap and a square buckle.", newArrival: true, featured: false
   },
   {
-    id: 17, verified: true, availability: "InStock", name: "Aadi Bandhgala", price: 49999, discountPercent: 5,
+    id: 17, verified: true, availability: "InStock", name: "Aadi Bandhgala", price: 49999, discountPercent: 27,
     category: "Kids", collection: "Little Royals", image: "images/kids-3.webp", shareImage: "images/share/rr-17.jpg",
     colours: ["Navy","Ivory"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "A smart stand collar with gold buttons and a neat pocket square.", newArrival: true, featured: false
@@ -139,7 +145,7 @@ const products = [
     description: "Fine ankle straps and slender high heels with a metallic finish.", newArrival: false, featured: false
   },
   {
-    id: 23, verified: true, availability: "InStock", name: "Pari Festive Gown", price: 53999, discountPercent: 9,
+    id: 23, verified: true, availability: "InStock", name: "Pari Festive Gown", price: 53999, discountPercent: 26,
     category: "Kids", collection: "Little Royals", image: "images/kids-4.webp", shareImage: "images/share/rr-23.jpg",
     colours: ["Green","Ivory"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "Floral details decorate a long green gown with a flared skirt.", newArrival: false, featured: false
@@ -205,7 +211,7 @@ const products = [
     description: "A structured work bag with twin straps, a top handle and brass-toned hardware.", newArrival: false, featured: false
   },
   {
-    id: 34, verified: true, availability: "InStock", name: "Genda Bridal Juttis", price: 49999, discountPercent: 7,
+    id: 34, verified: true, availability: "InStock", name: "Genda Bridal Juttis", price: 49999, discountPercent: 25,
     category: "Footwear", collection: "Finishing Touches", image: "images/shoes-6.webp", shareImage: "images/share/rr-34.jpg",
     colours: ["Red"], sizes: ["3","4","5","6","7","8"],
     description: "Fine gold embroidery covers a deep red base with a softly pointed toe.", newArrival: false, featured: false
@@ -223,7 +229,7 @@ const products = [
     description: "All-over tonal embroidery and a band collar on a dark evening kurta.", newArrival: false, featured: true
   },
   {
-    id: 37, verified: true, availability: "InStock", name: "Arman Dinner Suit", price: 169999, discountPercent: 8,
+    id: 37, verified: true, availability: "InStock", name: "Arman Dinner Suit", price: 169999, discountPercent: 30,
     category: "Men", collection: "The Royal Edit", image: "images/men-7.webp", shareImage: "images/share/rr-37.jpg",
     colours: ["Black","Ivory"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A satin lapel and single button draw a clean line across a crisp white shirt.", newArrival: false, featured: false
@@ -247,7 +253,7 @@ const products = [
     description: "Deep blue slip-ons finished with visible pale stitching.", newArrival: false, featured: false
   },
   {
-    id: 41, verified: true, availability: "InStock", name: "Raj Junior Tuxedo", price: 51999, discountPercent: 19,
+    id: 41, verified: true, availability: "InStock", name: "Raj Junior Tuxedo", price: 51999, discountPercent: 30,
     category: "Kids", collection: "Little Royals", image: "images/kids-7.webp", shareImage: "images/share/rr-41.jpg",
     colours: ["Black","Ivory"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "A miniature dinner suit with satin lapels and a bow tie.", newArrival: false, featured: false
@@ -283,7 +289,7 @@ const products = [
     description: "A pointed evening heel with pale embroidered embellishments.", newArrival: false, featured: false
   },
   {
-    id: 47, verified: true, availability: "InStock", name: "Asha Festive Dress", price: 68999, discountPercent: 12,
+    id: 47, verified: true, availability: "InStock", name: "Asha Festive Dress", price: 68999, discountPercent: 22,
     category: "Kids", collection: "Little Royals", image: "images/kids-8.webp", shareImage: "images/share/rr-47.jpg",
     colours: ["Ivory","Blush"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "A layered festive dress with a soft gold border and delicate sleeves.", newArrival: false, featured: false
@@ -301,7 +307,7 @@ const products = [
     description: "An all-over brocade motif gives this wedding coat a sculpted profile.", newArrival: false, featured: false
   },
   {
-    id: 50, verified: true, availability: "InStock", name: "Meera Banarasi Saree", price: 169999, discountPercent: 20,
+    id: 50, verified: true, availability: "InStock", name: "Meera Banarasi Saree", price: 169999, discountPercent: 23,
     category: "Women", collection: "The Wedding Edit", image: "images/women-9.webp", shareImage: "images/share/rr-50.jpg",
     colours: ["Green","Black"], sizes: ["One size"],
     description: "Gold motifs run through a deep green drape with a broad woven border.", newArrival: false, featured: false
@@ -349,7 +355,7 @@ const products = [
     description: "A small ivory evening clutch with gold sprigs and a top clasp.", newArrival: false, featured: false
   },
   {
-    id: 58, verified: true, availability: "InStock", name: "Bagh Garden Juttis", price: 41999, discountPercent: 9,
+    id: 58, verified: true, availability: "InStock", name: "Bagh Garden Juttis", price: 41999, discountPercent: 23,
     category: "Footwear", collection: "Finishing Touches", image: "images/shoes-10.webp", shareImage: "images/share/rr-58.jpg",
     colours: ["Emerald"], sizes: ["3","4","5","6","7","8"],
     description: "Gold floral vines cover a deep green flat.", newArrival: false, featured: false
@@ -373,7 +379,7 @@ const products = [
     description: "Fine threadwork and a soft green weave for a daytime celebration.", newArrival: false, featured: false
   },
   {
-    id: 62, verified: true, availability: "InStock", name: "Sona Cocktail Dress", price: 149999, discountPercent: 11,
+    id: 62, verified: true, availability: "InStock", name: "Sona Cocktail Dress", price: 149999, discountPercent: 28,
     category: "Women", collection: "The Royal Edit", image: "images/women-11.webp", shareImage: "images/share/rr-62.jpg",
     colours: ["Gold","Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A shimmering fitted dress with trailing detail and a softly curved hem.", newArrival: false, featured: false
@@ -397,7 +403,7 @@ const products = [
     description: "A festive coat with a neat button front and pale trousers.", newArrival: false, featured: false
   },
   {
-    id: 66, verified: true, availability: "InStock", name: "Nargis Anarkali", price: 229999, discountPercent: 15,
+    id: 66, verified: true, availability: "InStock", name: "Nargis Anarkali", price: 229999, discountPercent: 26,
     category: "Women", collection: "After Dark", image: "images/evening-11.webp", shareImage: "images/share/rr-66.jpg",
     colours: ["Black","Ivory"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "Bold gold botanical embroidery frames the waist and sleeve of a long dress.", newArrival: false, featured: false
@@ -415,7 +421,7 @@ const products = [
     description: "A rose silk drape with a wide border that reflects a warm golden sheen.", newArrival: false, featured: false
   },
   {
-    id: 69, verified: true, availability: "InStock", name: "Amber Sunglasses", price: 43999, discountPercent: 17,
+    id: 69, verified: true, availability: "InStock", name: "Amber Sunglasses", price: 43999, discountPercent: 24,
     category: "Accessories", collection: "Finishing Touches", image: "images/accessories-12.webp", shareImage: "images/share/rr-69.jpg",
     colours: ["Brown"], sizes: ["One size"],
     description: "A warm tortoiseshell frame paired with dark rounded lenses.", newArrival: false, featured: false
@@ -463,7 +469,7 @@ const products = [
     description: "Warm ivory brocade and curled toes for a wedding sherwani.", newArrival: false, featured: false
   },
   {
-    id: 77, verified: true, availability: "InStock", name: "Basant Kurta", price: 29999, discountPercent: 18,
+    id: 77, verified: true, availability: "InStock", name: "Basant Kurta", price: 29999, discountPercent: 25,
     category: "Kids", collection: "Little Royals", image: "images/kids-13.webp", shareImage: "images/share/rr-77.jpg",
     colours: ["Sage","Ivory"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "A pale green kurta with a stitched placket and ivory trousers.", newArrival: false, featured: false
@@ -487,7 +493,7 @@ const products = [
     description: "A straight kurta and softly tapered trousers edged with metallic thread.", newArrival: false, featured: false
   },
   {
-    id: 81, verified: true, availability: "InStock", name: "Darbar Cufflinks", price: 54999, discountPercent: 13,
+    id: 81, verified: true, availability: "InStock", name: "Darbar Cufflinks", price: 54999, discountPercent: 21,
     category: "Accessories", collection: "Finishing Touches", image: "images/accessories-14.webp", shareImage: "images/share/rr-81.jpg",
     colours: ["Gold"], sizes: ["One size"],
     description: "A pair of round cufflinks with an ornate floral face.", newArrival: false, featured: false
@@ -505,7 +511,7 @@ const products = [
     description: "A bright red dress with gold flowers and a flared hem.", newArrival: false, featured: false
   },
   {
-    id: 84, verified: true, availability: "InStock", name: "Shahi Goldwork Sherwani", price: 389999, discountPercent: 18,
+    id: 84, verified: true, availability: "InStock", name: "Shahi Goldwork Sherwani", price: 389999, discountPercent: 26,
     category: "Men", collection: "After Dark", image: "images/evening-14.webp", shareImage: "images/share/rr-84.jpg",
     colours: ["Black","Ivory"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "An all-over pattern of gold vines and blossoms on a black wedding coat.", newArrival: false, featured: false
@@ -517,13 +523,13 @@ const products = [
     description: "A tone-on-tone floral pattern runs across a close-fitting jacket.", newArrival: false, featured: false
   },
   {
-    id: 86, verified: true, availability: "InStock", name: "Falak Floral Lehenga", price: 385999, discountPercent: 6,
+    id: 86, verified: true, availability: "InStock", name: "Falak Floral Lehenga", price: 385999, discountPercent: 25,
     category: "Women", collection: "The Wedding Edit", image: "images/women-15.webp", shareImage: "images/share/rr-86.jpg",
     colours: ["Lilac","Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A sheer dupatta and pale metallic florals soften a lilac skirt.", newArrival: false, featured: false
   },
   {
-    id: 87, verified: true, availability: "InStock", name: "Amara Saddle Bag", price: 115999, discountPercent: 14,
+    id: 87, verified: true, availability: "InStock", name: "Amara Saddle Bag", price: 115999, discountPercent: 30,
     category: "Accessories", collection: "Finishing Touches", image: "images/accessories-15.webp", shareImage: "images/share/rr-87.jpg",
     colours: ["Red"], sizes: ["One size"],
     description: "Rounded red leather with a slim top handle and gold closure.", newArrival: false, featured: false
@@ -559,7 +565,7 @@ const products = [
     description: "A gathered waist and softly curved neckline shape a fluid satin gown.", newArrival: false, featured: false
   },
   {
-    id: 93, verified: true, availability: "InStock", name: "Maharani Choker", price: 1299999, discountPercent: 14,
+    id: 93, verified: true, availability: "InStock", name: "Maharani Choker", price: 1299999, discountPercent: 28,
     category: "Accessories", collection: "Finishing Touches", image: "images/accessories-16.webp", shareImage: "images/share/rr-93.jpg",
     colours: ["Emerald"], sizes: ["One size"],
     description: "A wide bridal collar set with green centre stones and hanging drops.", newArrival: false, featured: false
@@ -577,7 +583,7 @@ const products = [
     description: "A long pale blue dress with a full skirt and fine gold detail.", newArrival: false, featured: false
   },
   {
-    id: 96, verified: true, availability: "InStock", name: "Zain Wool Blazer", price: 135999, discountPercent: 16,
+    id: 96, verified: true, availability: "InStock", name: "Zain Wool Blazer", price: 135999, discountPercent: 24,
     category: "Men", collection: "After Dark", image: "images/evening-16.webp", shareImage: "images/share/rr-96.jpg",
     colours: ["Brown","Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "Dark buttons and broad lapels bring structure to a warm brown jacket.", newArrival: false, featured: false
@@ -595,7 +601,7 @@ const products = [
     description: "Deep wine velvet with an ornate border, paired with a matching veil.", newArrival: false, featured: false
   },
   {
-    id: 99, verified: true, availability: "InStock", name: "Utsav Sibling Set", price: 117999, discountPercent: 12,
+    id: 99, verified: true, availability: "InStock", name: "Utsav Sibling Set", price: 117999, discountPercent: 22,
     category: "Kids", collection: "Little Royals", image: "images/category-3.webp", shareImage: "images/share/rr-99.jpg",
     colours: ["Ivory"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "A coordinated pair of festive looks in blush and ivory. Confirm both sizes with our stylist.", newArrival: false, featured: false
@@ -607,7 +613,7 @@ const products = [
     description: "A hand-finished look with double leather tassels and a low stacked heel.", newArrival: false, featured: false
   },
   {
-    id: 101, verified: true, availability: "InStock", name: "Rani Quilted Bag", price: 159999, discountPercent: 6,
+    id: 101, verified: true, availability: "InStock", name: "Rani Quilted Bag", price: 159999, discountPercent: 29,
     category: "Accessories", collection: "Finishing Touches", image: "images/category-5.webp", shareImage: "images/share/rr-101.jpg",
     colours: ["Black"], sizes: ["One size"],
     description: "A quilted top-handle bag with a broad gold clasp and curved flap.", newArrival: false, featured: false
@@ -619,271 +625,271 @@ const products = [
     description: "Gold vines and embroidered blossoms wind along a black silk border.", newArrival: false, featured: false
   },
   {
-    id: 103, verified: true, availability: "InStock", name: "Ivory Cable-Knit Sweater", price: 29999, discountPercent: 0,
+    id: 103, verified: true, availability: "InStock", name: "Ivory Cable-Knit Sweater", price: 29999, discountPercent: 11,
     category: "Women", collection: "Winter Collection", image: "images/winter/rr-w01.webp", shareImage: "images/share/rr-103.jpg",
     styleCode: "RR-W01", tags: "sweaters jumper pullover knitwear", colours: ["Ivory"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A cream crew neck with braided knit panels and ribbed cuffs.", newArrival: true, featured: false
   },
   {
-    id: 104, verified: true, availability: "InStock", name: "Camel Belted Coat", price: 69999, discountPercent: 0,
+    id: 104, verified: true, availability: "InStock", name: "Camel Belted Coat", price: 69999, discountPercent: 21,
     category: "Women", collection: "Winter Collection", image: "images/winter/rr-w02.webp", shareImage: "images/share/rr-104.jpg",
     styleCode: "RR-W02", tags: "coats long coat wrap", colours: ["Camel"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A camel coat with a tie belt, deep lapels and side pockets.", newArrival: true, featured: false
   },
   {
-    id: 105, verified: true, availability: "InStock", name: "Burgundy Puffer Jacket", price: 49999, discountPercent: 0,
+    id: 105, verified: true, availability: "InStock", name: "Burgundy Puffer Jacket", price: 49999, discountPercent: 12,
     category: "Women", collection: "Winter Collection", image: "images/winter/rr-w03.webp", shareImage: "images/share/rr-105.jpg",
     styleCode: "RR-W03", tags: "jackets puffer", colours: ["Burgundy"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A wine red quilted jacket with a high collar and a centre zip.", newArrival: true, featured: false
   },
   {
-    id: 106, verified: true, availability: "InStock", name: "Forest Ribbed Sweater", price: 29999, discountPercent: 0,
+    id: 106, verified: true, availability: "InStock", name: "Forest Ribbed Sweater", price: 29999, discountPercent: 15,
     category: "Men", collection: "Winter Collection", image: "images/winter/rr-w04.webp", shareImage: "images/share/rr-106.jpg",
     styleCode: "RR-W04", tags: "sweaters jumper pullover knitwear", colours: ["Forest Green"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A forest green turtleneck with vertical ribbing and a folded collar.", newArrival: true, featured: false
   },
   {
-    id: 107, verified: true, availability: "InStock", name: "Charcoal Overcoat", price: 69999, discountPercent: 0,
+    id: 107, verified: true, availability: "InStock", name: "Charcoal Overcoat", price: 69999, discountPercent: 27,
     category: "Men", collection: "Winter Collection", image: "images/winter/rr-w05.webp", shareImage: "images/share/rr-107.jpg",
     styleCode: "RR-W05", tags: "coats overcoats long coat", colours: ["Charcoal"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A long double-breasted coat with wide lapels and dark buttons.", newArrival: true, featured: false
   },
   {
-    id: 108, verified: true, availability: "InStock", name: "Cognac Flight Jacket", price: 49999, discountPercent: 0,
+    id: 108, verified: true, availability: "InStock", name: "Cognac Flight Jacket", price: 49999, discountPercent: 17,
     category: "Men", collection: "Winter Collection", image: "images/winter/rr-w06.webp", shareImage: "images/share/rr-108.jpg",
     styleCode: "RR-W06", tags: "jackets bomber aviator", colours: ["Cognac"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A brown flight jacket with a contrasting cream collar and zip front.", newArrival: true, featured: false
   },
   {
-    id: 109, verified: true, availability: "InStock", name: "Rust Cable-Knit Sweater", price: 29999, discountPercent: 0,
+    id: 109, verified: true, availability: "InStock", name: "Rust Cable-Knit Sweater", price: 29999, discountPercent: 8,
     category: "Kids", collection: "Winter Collection", image: "images/winter/rr-w07.webp", shareImage: "images/share/rr-109.jpg",
     styleCode: "RR-W07", tags: "sweaters jumper pullover knitwear boys", colours: ["Rust"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "A rust orange crew neck with braided panels and a ribbed hem.", newArrival: true, featured: false
   },
   {
-    id: 110, verified: true, availability: "InStock", name: "Ruby Button Coat", price: 69999, discountPercent: 0,
+    id: 110, verified: true, availability: "InStock", name: "Ruby Button Coat", price: 69999, discountPercent: 18,
     category: "Kids", collection: "Winter Collection", image: "images/winter/rr-w08.webp", shareImage: "images/share/rr-110.jpg",
     styleCode: "RR-W08", tags: "coats girls double-breasted", colours: ["Red"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "A red flared coat with a rounded collar and two rows of black buttons.", newArrival: true, featured: false
   },
   {
-    id: 111, verified: true, availability: "InStock", name: "Navy Hooded Jacket", price: 49999, discountPercent: 0,
+    id: 111, verified: true, availability: "InStock", name: "Navy Hooded Jacket", price: 49999, discountPercent: 23,
     category: "Kids", collection: "Winter Collection", image: "images/winter/rr-w09.webp", shareImage: "images/share/rr-111.jpg",
     styleCode: "RR-W09", tags: "jackets puffer boys", colours: ["Navy"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "A navy puffer with a hood, a zip front and horizontal quilting.", newArrival: true, featured: false
   },
   {
-    id: 112, verified: true, availability: "InStock", name: "Belted Rib Cardigan", price: 29999, discountPercent: 0,
+    id: 112, verified: true, availability: "InStock", name: "Belted Rib Cardigan", price: 29999, discountPercent: 23,
     category: "Women", collection: "Winter Collection", image: "images/winter/rr-w10.webp", shareImage: "images/share/rr-112.jpg",
     styleCode: "RR-W10", tags: "cardigans sweaters knitwear", colours: ["Burgundy"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A ribbed shawl collar, patch pockets and a tie belt frame this long cardigan.", newArrival: true, featured: false
   },
   {
-    id: 113, verified: true, availability: "InStock", name: "Roll Neck Knit Dress", price: 29999, discountPercent: 0,
+    id: 113, verified: true, availability: "InStock", name: "Roll Neck Knit Dress", price: 29999, discountPercent: 9,
     category: "Women", collection: "Winter Collection", image: "images/winter/rr-w11.webp", shareImage: "images/share/rr-113.jpg",
     styleCode: "RR-W11", tags: "sweater dresses knitwear", colours: ["Ivory"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "Fine vertical ribs run from the folded collar to a knee-length hem.", newArrival: true, featured: false
   },
   {
-    id: 114, verified: true, availability: "InStock", name: "Diamond Quilted Vest", price: 49999, discountPercent: 0,
+    id: 114, verified: true, availability: "InStock", name: "Diamond Quilted Vest", price: 49999, discountPercent: 26,
     category: "Women", collection: "Winter Collection", image: "images/winter/rr-w12.webp", shareImage: "images/share/rr-114.jpg",
     styleCode: "RR-W12", tags: "vests jackets gilet", colours: ["Olive"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A high stand collar and diamond quilting give this sleeveless zip vest its shape.", newArrival: true, featured: false
   },
   {
-    id: 115, verified: true, availability: "InStock", name: "Pouch Pocket Hoodie", price: 29999, discountPercent: 0,
+    id: 115, verified: true, availability: "InStock", name: "Pouch Pocket Hoodie", price: 29999, discountPercent: 25,
     category: "Men", collection: "Winter Collection", image: "images/winter/rr-w13.webp", shareImage: "images/share/rr-115.jpg",
     styleCode: "RR-W13", tags: "hoodies sweatshirts", colours: ["Espresso"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A deep drawstring hood and a roomy front pocket finish this dark brown pullover.", newArrival: true, featured: false
   },
   {
-    id: 116, verified: true, availability: "InStock", name: "Windowpane Overshirt", price: 29999, discountPercent: 0,
+    id: 116, verified: true, availability: "InStock", name: "Windowpane Overshirt", price: 29999, discountPercent: 29,
     category: "Men", collection: "Winter Collection", image: "images/winter/rr-w14.webp", shareImage: "images/share/rr-116.jpg",
     styleCode: "RR-W14", tags: "shirts overshirts checks", colours: ["Navy"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "Grey windowpane checks cross a button front and two chest pockets.", newArrival: true, featured: false
   },
   {
-    id: 117, verified: true, availability: "InStock", name: "Half-Zip Sweater", price: 29999, discountPercent: 0,
+    id: 117, verified: true, availability: "InStock", name: "Half-Zip Sweater", price: 29999, discountPercent: 22,
     category: "Men", collection: "Winter Collection", image: "images/winter/rr-w15.webp", shareImage: "images/share/rr-117.jpg",
     styleCode: "RR-W15", tags: "sweaters pullovers knitwear", colours: ["Oxblood"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A gold half zip opens the standing collar on this ribbed knit.", newArrival: true, featured: false
   },
   {
-    id: 118, verified: true, availability: "InStock", name: "Lilac Crew Sweatshirt", price: 29999, discountPercent: 0,
+    id: 118, verified: true, availability: "InStock", name: "Lilac Crew Sweatshirt", price: 29999, discountPercent: 10,
     category: "Kids", collection: "Winter Collection", image: "images/winter/rr-w16.webp", shareImage: "images/share/rr-118.jpg",
     styleCode: "RR-W16", tags: "sweatshirts girls", colours: ["Lavender"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "A rounded neckline and gathered cuffs give this sweatshirt an easy fit.", newArrival: true, featured: false
   },
   {
-    id: 119, verified: true, availability: "InStock", name: "Fleece Jogger Set", price: 29999, discountPercent: 0,
+    id: 119, verified: true, availability: "InStock", name: "Fleece Jogger Set", price: 29999, discountPercent: 24,
     category: "Kids", collection: "Winter Collection", image: "images/winter/rr-w17.webp", shareImage: "images/share/rr-119.jpg",
     styleCode: "RR-W17", tags: "hoodies tracksuits boys", colours: ["Teal"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "A deep teal hooded top pairs with matching cuffed joggers.", newArrival: true, featured: false
   },
   {
-    id: 120, verified: true, availability: "InStock", name: "Padded Zip Vest", price: 49999, discountPercent: 0,
+    id: 120, verified: true, availability: "InStock", name: "Padded Zip Vest", price: 49999, discountPercent: 26,
     category: "Kids", collection: "Winter Collection", image: "images/winter/rr-w18.webp", shareImage: "images/share/rr-120.jpg",
     styleCode: "RR-W18", tags: "vests jackets gilet girls", colours: ["Rust"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "Horizontal quilting and a high collar frame this bright orange sleeveless layer.", newArrival: true, featured: false
   },
   {
-    id: 121, verified: true, availability: "InStock", name: "Hooded Parka", price: 49999, discountPercent: 0,
+    id: 121, verified: true, availability: "InStock", name: "Hooded Parka", price: 49999, discountPercent: 27,
     category: "Women", collection: "Winter Collection", image: "images/winter/rr-w19.webp", shareImage: "images/share/rr-121.jpg",
     styleCode: "RR-W19", tags: "jackets parkas", colours: ["Pine"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A drawstring hood, shaped waist and roomy flap pockets finish this green parka.", newArrival: true, featured: false
   },
   {
-    id: 122, verified: true, availability: "InStock", name: "Midnight Bomber Jacket", price: 49999, discountPercent: 0,
+    id: 122, verified: true, availability: "InStock", name: "Midnight Bomber Jacket", price: 49999, discountPercent: 7,
     category: "Men", collection: "Winter Collection", image: "images/winter/rr-w20.webp", shareImage: "images/share/rr-122.jpg",
     styleCode: "RR-W20", tags: "jackets bombers", colours: ["Black"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A satin sheen contrasts with the ribbed collar and cuffs on this zip jacket.", newArrival: true, featured: false
   },
   {
-    id: 123, verified: true, availability: "InStock", name: "Button Front Teddy Coat", price: 69999, discountPercent: 0,
+    id: 123, verified: true, availability: "InStock", name: "Button Front Teddy Coat", price: 69999, discountPercent: 29,
     category: "Kids", collection: "Winter Collection", image: "images/winter/rr-w21.webp", shareImage: "images/share/rr-123.jpg",
     styleCode: "RR-W21", tags: "coats girls", colours: ["Cream"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "Oversized lapels and dark buttons stand out against the soft, textured finish.", newArrival: true, featured: false
   },
   {
-    id: 124, verified: true, availability: "InStock", name: "Riding Boots", price: 19999, discountPercent: 0,
+    id: 124, verified: true, availability: "InStock", name: "Riding Boots", price: 19999, discountPercent: 6,
     category: "Footwear", collection: "Winter Collection", image: "images/winter/rr-w22.webp", shareImage: "images/share/rr-124.jpg",
     styleCode: "RR-W22", tags: "women boots knee high shoes", colours: ["Chocolate"], sizes: ["3","4","5","6","7","8"],
     description: "Knee-high brown boots with a low block heel and a gold emblem near the cuff.", newArrival: true, featured: false
   },
   {
-    id: 125, verified: true, availability: "InStock", name: "Lace-Up Ankle Boots", price: 19999, discountPercent: 0,
+    id: 125, verified: true, availability: "InStock", name: "Lace-Up Ankle Boots", price: 19999, discountPercent: 30,
     category: "Footwear", collection: "Winter Collection", image: "images/winter/rr-w23.webp", shareImage: "images/share/rr-125.jpg",
     styleCode: "RR-W23", tags: "men boots shoes", colours: ["Black"], sizes: ["6","7","8","9","10","11"],
     description: "Contrast stitching, metal eyelets and a ridged sole finish these high lace-ups.", newArrival: true, featured: false
   },
   {
-    id: 126, verified: true, availability: "InStock", name: "Quilted Backpack", price: 9999, discountPercent: 0,
+    id: 126, verified: true, availability: "InStock", name: "Quilted Backpack", price: 9999, discountPercent: 14,
     category: "Accessories", collection: "Winter Collection", image: "images/winter/rr-w24.webp", shareImage: "images/share/rr-126.jpg",
     styleCode: "RR-W24", tags: "bags backpacks", colours: ["Navy"], sizes: ["One size"],
     description: "A top handle and zipped front pocket sit against diamond quilting.", newArrival: true, featured: false
   },
   {
-    id: 127, verified: true, availability: "InStock", name: "Fisherman Beanie", price: 9999, discountPercent: 0,
+    id: 127, verified: true, availability: "InStock", name: "Fisherman Beanie", price: 9999, discountPercent: 21,
     category: "Accessories", collection: "Winter Collection", image: "images/winter/rr-w25.webp", shareImage: "images/share/rr-127.jpg",
     styleCode: "RR-W25", tags: "beanies hats caps knitwear", colours: ["Merlot"], sizes: ["One size"],
     description: "Chunky ribs and a deep turned cuff give this red beanie its shape.", newArrival: true, featured: false
   },
   {
-    id: 128, verified: true, availability: "InStock", name: "Fringed Scarf", price: 9999, discountPercent: 0,
+    id: 128, verified: true, availability: "InStock", name: "Fringed Scarf", price: 9999, discountPercent: 24,
     category: "Accessories", collection: "Winter Collection", image: "images/winter/rr-w26.webp", shareImage: "images/share/rr-128.jpg",
     styleCode: "RR-W26", tags: "scarves wraps", colours: ["Camel"], sizes: ["One size"],
     description: "A long camel scarf with a brushed finish and loose fringe at each end.", newArrival: true, featured: false
   },
   {
-    id: 129, verified: true, availability: "InStock", name: "Cuff Detail Gloves", price: 9999, discountPercent: 0,
+    id: 129, verified: true, availability: "InStock", name: "Cuff Detail Gloves", price: 9999, discountPercent: 20,
     category: "Accessories", collection: "Winter Collection", image: "images/winter/rr-w27.webp", shareImage: "images/share/rr-129.jpg",
     styleCode: "RR-W27", tags: "gloves", colours: ["Espresso"], sizes: ["One size"],
     description: "Dark brown gloves with a smooth finish, raised seams and a gold cuff detail.", newArrival: true, featured: false
   },
   {
-    id: 130, verified: true, availability: "InStock", name: "Belted Shirt Dress", price: 29999, discountPercent: 0,
+    id: 130, verified: true, availability: "InStock", name: "Belted Shirt Dress", price: 29999, discountPercent: 28,
     category: "Women", collection: "Summer Collection", image: "images/summer/rr-s01.webp", shareImage: "images/share/rr-130.jpg",
     styleCode: "RR-S01", tags: "dresses shirt dresses", colours: ["Sky Blue"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A matching buckle belt shapes the short-sleeved button-front dress.", newArrival: true, featured: false
   },
   {
-    id: 131, verified: true, availability: "InStock", name: "Tiered Sundress", price: 29999, discountPercent: 0,
+    id: 131, verified: true, availability: "InStock", name: "Tiered Sundress", price: 29999, discountPercent: 19,
     category: "Women", collection: "Summer Collection", image: "images/summer/rr-s02.webp", shareImage: "images/share/rr-131.jpg",
     styleCode: "RR-S02", tags: "dresses sundresses maxi", colours: ["Marigold"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "Wide straps and a square neckline lead into a tiered, full-length skirt.", newArrival: true, featured: false
   },
   {
-    id: 132, verified: true, availability: "InStock", name: "Border Print Kaftan", price: 29999, discountPercent: 0,
+    id: 132, verified: true, availability: "InStock", name: "Border Print Kaftan", price: 29999, discountPercent: 23,
     category: "Women", collection: "Summer Collection", image: "images/summer/rr-s03.webp", shareImage: "images/share/rr-132.jpg",
     styleCode: "RR-S03", tags: "kaftans dresses resort", colours: ["Turquoise"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A white patterned border frames the V-neck, wide sleeves and flowing hem.", newArrival: true, featured: false
   },
   {
-    id: 133, verified: true, availability: "InStock", name: "Tipped Collar Polo", price: 29999, discountPercent: 0,
+    id: 133, verified: true, availability: "InStock", name: "Tipped Collar Polo", price: 29999, discountPercent: 22,
     category: "Men", collection: "Summer Collection", image: "images/summer/rr-s04.webp", shareImage: "images/share/rr-133.jpg",
     styleCode: "RR-S04", tags: "polo shirts polos tees", colours: ["Pine"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "Cream tipping trims the collar and sleeves of a deep green polo.", newArrival: true, featured: false
   },
   {
-    id: 134, verified: true, availability: "InStock", name: "Camp Collar Shirt", price: 29999, discountPercent: 0,
+    id: 134, verified: true, availability: "InStock", name: "Camp Collar Shirt", price: 29999, discountPercent: 29,
     category: "Men", collection: "Summer Collection", image: "images/summer/rr-s05.webp", shareImage: "images/share/rr-134.jpg",
     styleCode: "RR-S05", tags: "shirts resort striped", colours: ["Sky Blue"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "Blue and white stripes meet an open collar and a straight, relaxed hem.", newArrival: true, featured: false
   },
   {
-    id: 135, verified: true, availability: "InStock", name: "Tailored Summer Shorts", price: 29999, discountPercent: 0,
+    id: 135, verified: true, availability: "InStock", name: "Tailored Summer Shorts", price: 29999, discountPercent: 13,
     category: "Men", collection: "Summer Collection", image: "images/summer/rr-s06.webp", shareImage: "images/share/rr-135.jpg",
     styleCode: "RR-S06", tags: "shorts bermuda", colours: ["Sand"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "Beige shorts with belt loops, side pockets and a straight cut above the knee.", newArrival: true, featured: false
   },
   {
-    id: 136, verified: true, availability: "InStock", name: "Garden Sundress", price: 29999, discountPercent: 0,
+    id: 136, verified: true, availability: "InStock", name: "Garden Sundress", price: 29999, discountPercent: 21,
     category: "Kids", collection: "Summer Collection", image: "images/summer/rr-s07.webp", shareImage: "images/share/rr-136.jpg",
     styleCode: "RR-S07", tags: "dresses sundresses floral girls", colours: ["Rose Pink"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "Flutter sleeves and tiny pink flowers finish a tiered skirt.", newArrival: true, featured: false
   },
   {
-    id: 137, verified: true, availability: "InStock", name: "Ocean Crew T-Shirt", price: 29999, discountPercent: 0,
+    id: 137, verified: true, availability: "InStock", name: "Ocean Crew T-Shirt", price: 29999, discountPercent: 29,
     category: "Kids", collection: "Summer Collection", image: "images/summer/rr-s08.webp", shareImage: "images/share/rr-137.jpg",
     styleCode: "RR-S08", tags: "t-shirts tees boys", colours: ["Blue"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "A bright blue short-sleeved tee with a classic round neck.", newArrival: true, featured: false
   },
   {
-    id: 138, verified: true, availability: "InStock", name: "Resort Shorts Set", price: 29999, discountPercent: 0,
+    id: 138, verified: true, availability: "InStock", name: "Resort Shorts Set", price: 29999, discountPercent: 27,
     category: "Kids", collection: "Summer Collection", image: "images/summer/rr-s09.webp", shareImage: "images/share/rr-138.jpg",
     styleCode: "RR-S09", tags: "shirts shorts sets boys", colours: ["Mint"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "An open-collar shirt pairs with matching shorts in pale green.", newArrival: true, featured: false
   },
   {
-    id: 139, verified: true, availability: "InStock", name: "Wide-Leg Trouser Set", price: 29999, discountPercent: 0,
+    id: 139, verified: true, availability: "InStock", name: "Wide-Leg Trouser Set", price: 29999, discountPercent: 22,
     category: "Women", collection: "Summer Collection", image: "images/summer/rr-s10.webp", shareImage: "images/share/rr-139.jpg",
     styleCode: "RR-S10", tags: "co-ords trousers sets", colours: ["Terracotta"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "An easy sleeveless top with matching wide-leg trousers in a warm clay shade.", newArrival: true, featured: false
   },
   {
-    id: 140, verified: true, availability: "InStock", name: "Band Collar Kurta", price: 29999, discountPercent: 0,
+    id: 140, verified: true, availability: "InStock", name: "Band Collar Kurta", price: 29999, discountPercent: 5,
     category: "Men", collection: "Summer Collection", image: "images/summer/rr-s11.webp", shareImage: "images/share/rr-140.jpg",
     styleCode: "RR-S11", tags: "kurtas shirts", colours: ["Ivory"], sizes: ["XS","S","M","L","XL","XXL"],
     description: "A short button placket, long sleeves and side slits shape this ivory kurta.", newArrival: true, featured: false
   },
   {
-    id: 141, verified: true, availability: "InStock", name: "Denim Dungarees", price: 29999, discountPercent: 0,
+    id: 141, verified: true, availability: "InStock", name: "Denim Dungarees", price: 29999, discountPercent: 24,
     category: "Kids", collection: "Summer Collection", image: "images/summer/rr-s12.webp", shareImage: "images/share/rr-141.jpg",
     styleCode: "RR-S12", tags: "overalls dungarees girls", colours: ["Light Blue"], sizes: ["5–6","7–8","9–10","11–12"],
     description: "A front bib pocket and adjustable straps finish these light wash dungarees.", newArrival: true, featured: false
   },
   {
-    id: 142, verified: true, availability: "InStock", name: "Cross-Strap Sandals", price: 19999, discountPercent: 0,
+    id: 142, verified: true, availability: "InStock", name: "Cross-Strap Sandals", price: 19999, discountPercent: 28,
     category: "Footwear", collection: "Summer Collection", image: "images/summer/rr-s13.webp", shareImage: "images/share/rr-142.jpg",
     styleCode: "RR-S13", tags: "women flats sandals shoes", colours: ["Tan"], sizes: ["3","4","5","6","7","8"],
     description: "Two wide crossing straps and stitched edges frame a flat slip-on sandal.", newArrival: true, featured: false
   },
   {
-    id: 143, verified: true, availability: "InStock", name: "Rope Sole Espadrilles", price: 19999, discountPercent: 0,
+    id: 143, verified: true, availability: "InStock", name: "Rope Sole Espadrilles", price: 19999, discountPercent: 28,
     category: "Footwear", collection: "Summer Collection", image: "images/summer/rr-s14.webp", shareImage: "images/share/rr-143.jpg",
     styleCode: "RR-S14", tags: "men loafers shoes espadrilles", colours: ["Navy"], sizes: ["6","7","8","9","10","11"],
     description: "Deep blue slip-ons with a rounded toe and woven rope trim.", newArrival: true, featured: false
   },
   {
-    id: 144, verified: true, availability: "InStock", name: "Ribbon Sun Hat", price: 9999, discountPercent: 0,
+    id: 144, verified: true, availability: "InStock", name: "Ribbon Sun Hat", price: 9999, discountPercent: 27,
     category: "Accessories", collection: "Summer Collection", image: "images/summer/rr-s15.webp", shareImage: "images/share/rr-144.jpg",
     styleCode: "RR-S15", tags: "hats sun hats", colours: ["Natural"], sizes: ["One size"],
     description: "A wide woven brim meets a black ribbon tied in a bow.", newArrival: true, featured: false
   },
   {
-    id: 145, verified: true, availability: "InStock", name: "Club Cap", price: 9999, discountPercent: 0,
+    id: 145, verified: true, availability: "InStock", name: "Club Cap", price: 9999, discountPercent: 30,
     category: "Accessories", collection: "Summer Collection", image: "images/summer/rr-s16.webp", shareImage: "images/share/rr-145.jpg",
     styleCode: "RR-S16", tags: "hats caps baseball", colours: ["Forest Green"], sizes: ["One size"],
     description: "A curved brim and stitched green panels frame the gold wing emblem.", newArrival: true, featured: false
   },
   {
-    id: 146, verified: true, availability: "InStock", name: "Harbour Tote", price: 9999, discountPercent: 0,
+    id: 146, verified: true, availability: "InStock", name: "Harbour Tote", price: 9999, discountPercent: 25,
     category: "Accessories", collection: "Summer Collection", image: "images/summer/rr-s17.webp", shareImage: "images/share/rr-146.jpg",
     styleCode: "RR-S17", tags: "bags beach tote", colours: ["Cream"], sizes: ["One size"],
     description: "Navy handles and a contrasting base finish this roomy cream tote.", newArrival: true, featured: false
   },
   {
-    id: 147, verified: true, availability: "InStock", name: "Amber Square Sunglasses", price: 9999, discountPercent: 0,
+    id: 147, verified: true, availability: "InStock", name: "Amber Square Sunglasses", price: 9999, discountPercent: 16,
     category: "Accessories", collection: "Summer Collection", image: "images/summer/rr-s18.webp", shareImage: "images/share/rr-147.jpg",
     styleCode: "RR-S18", tags: "sunglasses eyewear shades", colours: ["Tortoise"], sizes: ["One size"],
     description: "A mottled tortoiseshell frame surrounds brown square lenses.", newArrival: true, featured: false
@@ -930,13 +936,13 @@ ${more.map((p,i)=>renderCard(p,i+count)).join("\n")}`;
 function applyProductDiscount(item) {
   const rate = item.discountPercent ?? 0;
   if (rate === 0 || !item.verified) return item;
-  if (!Number.isInteger(rate) || rate < 5 || rate > 20) {
+  if (!Number.isInteger(rate) || rate < 5 || rate > SALE_LIMIT) {
     throw new Error("Check discountPercent on RR-" + item.id);
   }
   return {
     ...item,
     originalPrice: item.price,
-    price: item.price - Math.round(item.price * rate / 100)
+    price: item.price - Math.min(maxSaving(item.price), Math.round(item.price * rate / 100))
   };
 }
 

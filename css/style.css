@@ -182,7 +182,12 @@ small { display:block; font-size:.875rem; line-height:1.5; color:var(--muted) }
 .card:has(.quick-buy) h3 + span { margin-top:auto; font-weight:500; font-size:1.05rem }
 .quick-buy { min-height:46px; padding:.65rem .25rem }
 .quick-order .row { margin-bottom:0 }
-.quick-order fieldset { margin-top:1rem }
+.quick-order fieldset { margin-top:1rem; min-width:0 }
+.quick-order .suggestion > div { min-width:0 }
+.quick-order .suggestion img { flex:none }
+.quick-order .suggestion small { display:block; color:var(--muted) }
+.quick-order .sale-price { margin-top:.25rem; font-size:.94rem }
+.quick-order .choices span { max-width:100%; overflow-wrap:anywhere }
 .quick-order .choices input { margin:0 }
 .quick-order p { margin-top:.65rem; color:var(--muted); font-size:.95rem }
 .quick-order .stack { gap:.65rem; margin-top:1rem }

@@ -6,15 +6,20 @@ const COD_ENABLED = false;
 const COUPONS = { ROYAL10: 10 };
 
 function bagTotals(lines, code, catalogue) {
-  // Apply the coupon once to the sum of the already reduced item prices.
-  let subtotal = 0, productSavings = 0;
+  // Cap each piece separately. An item already at 30% cannot use another
+  // item's remaining allowance. Keep paise until the final coupon rounding.
+  const percent = Object.hasOwn(COUPONS, code) ? COUPONS[code] : 0;
+  let subtotal = 0, productSavings = 0, couponPaise = 0;
   for (const line of lines) {
     const item = catalogue.find(p => p.id === Number(line.id));
+    const original = item.originalPrice ?? item.price;
+    const alreadySaved = original - item.price;
+    const remaining = Math.max(0, maxSaving(original) - alreadySaved);
     subtotal += item.price * line.qty;
-    productSavings += ((item.originalPrice ?? item.price) - item.price) * line.qty;
+    productSavings += alreadySaved * line.qty;
+    couponPaise += Math.min(item.price * percent, remaining * 100) * line.qty;
   }
-  const percent = Object.hasOwn(COUPONS, code) ? COUPONS[code] : 0;
-  const discount = Math.round(subtotal * percent / 100);
+  const discount = Math.round(couponPaise / 100);
   return { subtotal, productSavings, discount, total: subtotal - discount };
 }
 

@@ -16,7 +16,7 @@ Keep the folders together. For a local preview, use one tab and allow browser st
 
 Open the files in a text editor. Save your changes and refresh the browser.
 
-The [Winter Collection](winter.html) and [Summer Collection](summer.html) include 45 seasonal styles with **Buy now**. Each product has a searchable style code and a permanent numeric product ID. Shoppers select a size where appropriate, then check out or add to their bag.
+**Buy now** is available for all 147 in-stock products, including the [Winter Collection](winter.html) and [Summer Collection](summer.html). Shoppers confirm the colour and size, then continue to checkout with any items already in their bag.
 
 The two collections use the `winterIds` and `summerIds` lists in [js/products.js](js/products.js). Each number points to one existing product. To change the order, move its number in that list. Run `node tools/refresh-seo.cjs` to refresh the saved pages for search engines after a catalogue change.
 
@@ -33,7 +33,7 @@ The two collections use the `winterIds` and `summerIds` lists in [js/products.js
 
 ## How checkout works
 
-All 147 products support full payment on the hosted store. The original 102 have fixed discounts of 5% to 20%. The 45 seasonal styles use their approved prices without a markdown. Entering **ROYAL10** in the bag takes a further 10% off the sale subtotal. For example, a ₹10,000 piece with 20% off costs ₹8,000, or ₹7,200 with the code. After they enter delivery details the server checks prices and creates a pending order. Buyers can open a UPI app, scan the QR or transfer to the bank account and share the transaction reference. Staff must check the actual bank credit before confirming and dispatching. See the [payment guide](PAYMENTS.md).
+All 147 products support full payment on the hosted store. Each style has a fixed discount from 5% to 30% off the original price. **ROYAL10** takes up to another 10% off sale prices, with a 30% limit on total savings for each piece. A ₹10,000 piece at 25% off costs ₹7,500, or ₹7,000 with the code. A piece already at 30% off stays at that price. After they enter delivery details the server checks prices and creates a pending order. Buyers can open a UPI app, scan the QR or transfer to the bank account and share the transaction reference. Staff must check the actual bank credit before confirming and dispatching. See the [payment guide](PAYMENTS.md).
 
 Cash on delivery is paused. Razorpay requires separate merchant credentials. Opening the files locally or hosting only static files supports browsing and enquiries. For payments use the [hosted store](https://royalranchluxury.shop/). Never put payment secrets or customer records in the project.
 
@@ -56,7 +56,7 @@ Each product has its own share link, such as `https://royalranchluxury.shop/prod
 
 ### Editing products and stock
 
-1. In [js/products.js](js/products.js), update the item details. Check its name, first colour, sizes, price in whole rupees and description. Replace both `image` and `shareImage` with matching photos. Add an `alt` field for a custom text description of the photo. Keep the product ID stable. The `price` field in the list is the original price. Set `discountPercent` to a whole number from 5 to 20, or use 0 to remove the discount. The shop and payment server calculate the sale price from those two fields. The same discount applies to every shopper until you change it.
+1. In [js/products.js](js/products.js), update the item details. Check its name, first colour, sizes, price in whole rupees and description. Replace both `image` and `shareImage` with matching photos. Add an `alt` field for a custom text description of the photo. Keep the product ID stable. The `price` field in the list is the original price. Set `discountPercent` to a whole number from 5 to 30, or use 0 to remove the discount. The shop and payment server calculate the sale price from those two fields. The same discount applies to every shopper until you change it.
 2. Only after checking the product, price and stock, change `verified: false` to `verified: true, availability: "InStock"`. Use `"OutOfStock"` or `"PreOrder"` when appropriate. Keep every other sample marked `false`.
 3. After any catalogue change, refresh the saved product pages, sharing previews, category listings and sitemap. From the project folder on a computer with Node.js, run the following command. This editing helper uses no extra packages. Browsing and hosting the finished site require no Node.js installation.
 
