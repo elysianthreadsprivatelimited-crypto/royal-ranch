@@ -620,6 +620,11 @@ const products = [
   },
 ].map(applyProductDiscount);
 
+// Change this list of existing product IDs to curate the Winter Collection.
+// Keep each ID once. Prices, variants and stock come from the original item.
+const winterIds = [6, 96, 26, 19, 88, 102, 17, 53, 8, 67, 4, 45, 5, 7, 98, 89];
+const winterProducts = winterIds.map(id => products.find(item => item.id === id)).filter(Boolean);
+
 // The storefront, static pages and server all use price as the current selling price.
 // Round the saving on a single piece before multiplying by the quantity.
 function applyProductDiscount(item) {
@@ -693,4 +698,4 @@ function productInfo(p) {
 }
 
 // The optional catalogue refresh utility reads the same data as the store.
-if (typeof module !== "undefined") module.exports = {products, productInfo, productPriceHTML, storeURL};
+if (typeof module !== "undefined") module.exports = {products, productInfo, productPriceHTML, storeURL, winterIds, winterProducts};

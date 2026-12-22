@@ -16,6 +16,8 @@ Keep the folders together. For a local preview, use one tab and allow browser st
 
 Open the files in a text editor. Save your changes and refresh the browser.
 
+The [Winter Collection](winter.html) uses the `winterIds` list in [js/products.js](js/products.js). Each number points to one existing product. To change the order, move its number in that list. Run `node tools/refresh-seo.cjs` to refresh the saved pages for search engines after a catalogue change.
+
 | File or folder | What to change |
 | --- | --- |
 | [index.html](index.html) | Homepage banner, categories and featured sections |

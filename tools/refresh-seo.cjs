@@ -3,7 +3,7 @@
 // Uses only Node's built-in file functions. No packages or build step for hosting.
 const fs = require("node:fs");
 const path = require("node:path");
-const { products, productInfo, productPriceHTML, storeURL } = require("../js/products.js");
+const { products, productInfo, productPriceHTML, storeURL, winterIds, winterProducts } = require("../js/products.js");
 const root = path.resolve(__dirname, "..");
 const read = name => fs.readFileSync(path.join(root, name), "utf8");
 const write = (name, contents) => fs.writeFileSync(path.join(root, name), contents);
@@ -94,10 +94,18 @@ function fillGrid(file, id, list) {
   if (a < 0) throw Error("Missing grid in " + file);
   const after = b < 0 ? a + start.length + "</div>".length : b + end.length;
   html = html.slice(0,a) + start + "\n" + entries + "\n      </div>" + end + html.slice(after);
+  if (file === "winter.html") {
+    const count = list.length + (list.length === 1 ? " piece" : " pieces");
+    html = html.replace(/<span id="results" role="status">[^<]*<\/span>/, `<span id="results" role="status">${count}</span>`);
+  }
   write(file,html);
 }
 fillGrid("index.html","featured",products.filter(p=>p.featured));
 fillGrid("shop.html","catalogue",products.slice(0,24));
+if (new Set(winterIds).size !== winterIds.length || winterProducts.length !== winterIds.length) {
+  throw Error("Please check for missing or repeated product IDs in the Winter Collection.");
+}
+fillGrid("winter.html","catalogue",winterProducts);
 for (const category of ["Men","Women","Kids","Footwear","Accessories"]) {
   fillGrid(category.toLowerCase()+".html","catalogue",products.filter(p=>p.category===category));
 }

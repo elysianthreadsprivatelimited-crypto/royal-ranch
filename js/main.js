@@ -171,8 +171,10 @@ function businessLinks() {
   </div>`;
 }
 function navigation() {
-  const links = [["Home","index.html"],["Shop","shop.html"],...categories.map(c => [c,categoryLink(c)])];
-  const current = page === "index" ? "Home" : page === "shop" ? params.get("category") || document.body.dataset.category || "Shop" : "";
+  const links = [["Home","index.html"],["Shop","shop.html"],["Winter","winter.html"],...categories.map(c => [c,categoryLink(c)])];
+  let current = page === "index" ? "Home" : "";
+  if (page === "shop") current = params.get("category") || document.body.dataset.category || "Shop";
+  if (document.body.dataset.season === "winter") current = "Winter";
   const menu = links.map(([text, url]) => `<a href="${url}" ${current === text ? 'aria-current="page"' : ""}>${text}</a>`).join("");
   $("#masthead").innerHTML = `
     <div class="announcement"><a href="contact.html?topic=appointment">${escapeHTML(STORE.offer)}</a></div>
@@ -230,7 +232,7 @@ function footer() {
   $("#footer").innerHTML = `<div class="wrap footer-grid">
     <div>${logo()}<p>Luxury fashion for the whole family.</p></div>
     <nav aria-label="Explore"><h3>Explore</h3>
-      <a href="shop.html">Shop All</a><a href="shop.html?collection=New+Arrivals">New Arrivals</a>
+      <a href="shop.html">Shop All</a><a href="winter.html">Winter Collection</a><a href="shop.html?collection=New+Arrivals">New Arrivals</a>
       <a href="lookbook.html">Collections &amp; Lookbook</a><a href="about.html">About Us</a>
       <a href="account.html">My Account</a>
       ${businessLinks()}
@@ -481,11 +483,15 @@ function home() {
 
 // Shop filters can be combined and shared in a URL.
 function matchesSearch(item, search) {
-  const text = [item.name, item.category, item.collection, ...item.colours, item.description].join(" ").toLowerCase();
+  const season = winterIds.includes(item.id) ? "winter collection winterwear" : "";
+  const text = [item.name, item.category, item.collection, season, ...item.colours, item.description].join(" ").toLowerCase();
   return search.trim().toLowerCase().split(/\s+/).every(word => text.includes(word));
 }
 function shop() {
   const originalTitle = document.title;
+  // The seasonal page stays in the Winter Collection even after clearing filters.
+  const winter = document.body.dataset.season === "winter";
+  const catalogue = winter ? winterProducts : products;
   const initialCategory = document.body.dataset.category || "";
   const defaultCanonical = $('link[rel="canonical"]').href;
   const fields = {q:$("#query"), category:$("#category"), collection:$("#collection"), size:$("#size"), colour:$("#colour"), price:$("#price"), sort:$("#sort")};
@@ -494,9 +500,11 @@ function shop() {
     items.forEach(item => fields[field].add(new Option(item, item)));
   }
   options("category","All categories",categories);
-  options("collection","All collections",["New Arrivals",...unique(products.map(p => p.collection))]);
-  options("colour","All colours",unique(products.flatMap(p => p.colours)).sort());
-  options("size","All sizes",unique(products.flatMap(p => p.sizes)));
+  const collections = unique(catalogue.map(p => p.collection));
+  if (!winter) collections.unshift("Winter Collection");
+  options("collection","All collections",["New Arrivals",...collections]);
+  options("colour","All colours",unique(catalogue.flatMap(p => p.colours)).sort());
+  options("size","All sizes",unique(catalogue.flatMap(p => p.sizes)));
   const limit = 24;
   // Category pages link to every design, including those below the first 24.
   let shown = initialCategory ? Math.max(limit, products.filter(p => p.category === initialCategory).length) : limit;
@@ -504,10 +512,11 @@ function shop() {
     const state = new URLSearchParams();
     for (const [key, field] of Object.entries(fields)) if (field.value) state.set(key,field.value);
     const {q = "", category, collection, colour, size, price, sort} = Object.fromEntries(state);
-    const matches = products.filter(p => {
+    const seasonalFilter = collection === "Winter Collection";
+    const matches = (seasonalFilter ? winterProducts : catalogue).filter(p => {
       const tier = p.price < 50000 ? 1 : p.price < 100000 ? 2 : p.price < 300000 ? 3 : 4;
       return matchesSearch(p, q) && (!category || p.category === category)
-        && (!collection || (collection === "New Arrivals" ? p.newArrival : p.collection === collection))
+        && (!collection || seasonalFilter || (collection === "New Arrivals" ? p.newArrival : p.collection === collection))
         && (!colour || p.colours.includes(colour)) && (!size || p.sizes.includes(size))
         && (!price || tier === Number(price));
     });
@@ -515,14 +524,15 @@ function shop() {
     if (sort === "high") matches.sort((a,b) => b.price - a.price);
     if (sort === "new") matches.sort((a,b) => Number(b.newArrival) - Number(a.newArrival));
     const title = [category, collection].filter(Boolean).join(" · ") || "Shop the Collection";
-    $(".page-title h1").textContent = title;
+    if (!winter) $(".page-title h1").textContent = title;
     const sameCategory = (category || "") === initialCategory;
-    document.title = sameCategory && !collection ? originalTitle : title + " | Royal Ranch India";
-    const destination = category ? categoryLink(category) : "shop.html";
-    $('link[rel="canonical"]').href = sameCategory ? defaultCanonical : storeURL + destination;
+    document.title = winter || (sameCategory && !collection) ? originalTitle : title + " | Royal Ranch India";
+    const destination = winter ? "winter.html" : category ? categoryLink(category) : "shop.html";
+    $('link[rel="canonical"]').href = winter || sameCategory ? defaultCanonical : storeURL + destination;
     if ($(".category-intro")) $(".category-intro").hidden = !sameCategory;
     $$(".browse a, .desktop-menu a").forEach(a => {
-      if (a.getAttribute("href") === destination) a.setAttribute("aria-current","page");
+      const current = a.hasAttribute("data-group") ? a.dataset.group === (category || "") : a.getAttribute("href") === destination;
+      if (current) a.setAttribute("aria-current","page");
       else a.removeAttribute("aria-current");
     });
     $("#catalogue").innerHTML = cards(matches.slice(0, shown)) || '<p class="no-results">No matching pieces. Try a different filter or clear your search.</p>';
@@ -534,7 +544,7 @@ function shop() {
     // Some browsers restrict history changes for local files.
     // Named categories have their own URLs, titles and sharing images.
     if (!directFile) {
-      state.delete("category");
+      if (!winter) state.delete("category");
       history.replaceState(null, "", destination + (state.size ? "?" + state : ""));
     }
   }
