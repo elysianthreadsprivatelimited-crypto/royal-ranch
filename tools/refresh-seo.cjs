@@ -3,7 +3,7 @@
 // Uses only Node's built-in file functions. No packages or build step for hosting.
 const fs = require("node:fs");
 const path = require("node:path");
-const { products, productInfo, productPriceHTML, storeURL, winterIds, winterProducts } = require("../js/products.js");
+const { products, productInfo, productPriceHTML, storeURL, winterIds, winterProducts, winterEnquiries, winterEnquiryHTML } = require("../js/products.js");
 const root = path.resolve(__dirname, "..");
 const read = name => fs.readFileSync(path.join(root, name), "utf8");
 const write = (name, contents) => fs.writeFileSync(path.join(root, name), contents);
@@ -95,7 +95,19 @@ function fillGrid(file, id, list) {
   const after = b < 0 ? a + start.length + "</div>".length : b + end.length;
   html = html.slice(0,a) + start + "\n" + entries + "\n      </div>" + end + html.slice(after);
   if (file === "winter.html") {
-    const count = list.length + (list.length === 1 ? " piece" : " pieces");
+    const number = read("js/main.js").match(/whatsapp:\s*"(\d+)"/)?.[1];
+    const codes = new Set();
+    for (const style of winterEnquiries) {
+      if (!number || codes.has(style.code) || !fs.existsSync(path.join(root,style.image))) {
+        throw Error("Check WhatsApp, reference and image for " + style.code);
+      }
+      codes.add(style.code);
+    }
+    const preview = winterEnquiryHTML(winterEnquiries,number,list.length);
+    html = html.replace(/<div id="winter-preview">[\s\S]*?<!-- end winter-preview -->/,
+      () => '<div id="winter-preview">' + preview + '</div><!-- end winter-preview -->');
+    const total = list.length + winterEnquiries.length;
+    const count = total + (total === 1 ? " piece" : " pieces");
     html = html.replace(/<span id="results" role="status">[^<]*<\/span>/, `<span id="results" role="status">${count}</span>`);
   }
   write(file,html);

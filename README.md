@@ -16,7 +16,9 @@ Keep the folders together. For a local preview, use one tab and allow browser st
 
 Open the files in a text editor. Save your changes and refresh the browser.
 
-The [Winter Collection](winter.html) uses the `winterIds` list in [js/products.js](js/products.js). Each number points to one existing product. To change the order, move its number in that list. Run `node tools/refresh-seo.cjs` to refresh the saved pages for search engines after a catalogue change.
+The [Winter Collection](winter.html) includes nine illustrated designs in `winterEnquiries`. These open WhatsApp and have no sellable product IDs. When a design is confirmed, create a regular product with its actual price, photos, sizes and availability, remove the enquiry entry and add its new ID to `winterIds`.
+
+The section for priced pieces uses the `winterIds` list in [js/products.js](js/products.js). Each number points to one existing product. To change the order, move its number in that list. Run `node tools/refresh-seo.cjs` to refresh the saved pages for search engines after a catalogue change.
 
 | File or folder | What to change |
 | --- | --- |

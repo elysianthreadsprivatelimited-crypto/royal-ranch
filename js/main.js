@@ -210,8 +210,12 @@ function showSearch() {
   };
   input.focus();
   input.oninput = () => {
-    const hits = products.filter(p => matchesSearch(p, input.value)).slice(0,4);
-    $("#suggestions").innerHTML = hits.map(p => `<a class="suggestion" href="${productLink(p)}">
+    const previews = input.value.trim() ? winterEnquiries.filter(s => matchesWinterStyle(s,input.value)).slice(0,3) : [];
+    const hits = products.filter(p => matchesSearch(p, input.value)).slice(0,4-previews.length);
+    const suggestions = previews.map(s => `<a class="suggestion" href="winter.html?q=${encodeURIComponent(s.code)}">
+      <img src="${escapeHTML(s.image)}" alt="${escapeHTML(s.detail)}">
+      <span>${escapeHTML(s.name)}<small>${s.category} · Enquiry only</small></span></a>`).join("");
+    $("#suggestions").innerHTML = suggestions + hits.map(p => `<a class="suggestion" href="${productLink(p)}">
         ${itemImage(p)}<span>${p.name}<small>${productPriceHTML(p)}</small></span></a>`).join("") || "<p>No matching pieces. Try another name or colour.</p>";
   };
   input.oninput();
@@ -487,6 +491,35 @@ function matchesSearch(item, search) {
   const text = [item.name, item.category, item.collection, season, ...item.colours, item.description].join(" ").toLowerCase();
   return search.trim().toLowerCase().split(/\s+/).every(word => text.includes(word));
 }
+function matchesWinterStyle(style, search) {
+  const words = [style.name, style.detail, style.category, style.colour, style.code, style.tags,
+    "winter collection winterwear"].join(" ").toLowerCase();
+  return search.trim().toLowerCase().replace(/[’']s\b/g,"").split(/\s+/)
+    .every(word => word === "men" ? style.category === "Men" : words.includes(word));
+}
+function showWinterStyles(styles, pricedCount) {
+  let preview = $("#winter-preview");
+  if (!preview && !styles.length) return;
+  if (!preview) {
+    preview = document.createElement("div");
+    preview.id = "winter-preview";
+    $("#catalogue").before(preview);
+  }
+  preview.innerHTML = winterEnquiryHTML(styles, STORE.whatsapp, pricedCount);
+  preview.hidden = !styles.length;
+  preview.onclick = event => {
+    const photo = event.target.closest(".style-photo");
+    if (!photo || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    const s = styles.find(item=>item.code === photo.closest("[data-style]").dataset.style);
+    if (!s) return;
+    event.preventDefault();
+    modal(escapeHTML(s.name), `<img src="${escapeHTML(s.image)}" alt="${escapeHTML(s.detail)}">
+      <small>${s.category} · ${s.code} · AI illustration</small>
+      <p>${escapeHTML(s.detail)}</p>
+      <p>Enquiry only. Ask for the price, sizes, availability and actual photos.</p>
+      <a class="style-ask" href="${escapeHTML(winterEnquiryURL(s,STORE.whatsapp))}" target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a>`, "style-detail");
+  };
+}
 function shop() {
   const originalTitle = document.title;
   // The seasonal page stays in the Winter Collection even after clearing filters.
@@ -503,7 +536,9 @@ function shop() {
   const collections = unique(catalogue.map(p => p.collection));
   if (!winter) collections.unshift("Winter Collection");
   options("collection","All collections",["New Arrivals",...collections]);
-  options("colour","All colours",unique(catalogue.flatMap(p => p.colours)).sort());
+  const colourOptions = catalogue.flatMap(p => p.colours);
+  if (winter) colourOptions.push(...winterEnquiries.map(s=>s.colour));
+  options("colour","All colours",unique(colourOptions).sort());
   options("size","All sizes",unique(catalogue.flatMap(p => p.sizes)));
   const limit = 24;
   // Category pages link to every design, including those below the first 24.
@@ -513,6 +548,11 @@ function shop() {
     for (const [key, field] of Object.entries(fields)) if (field.value) state.set(key,field.value);
     const {q = "", category, collection, colour, size, price, sort} = Object.fromEntries(state);
     const seasonalFilter = collection === "Winter Collection";
+    // Styles without prices or confirmed sizes never enter price or size results.
+    const showStyles = (winter || seasonalFilter || q.trim()) && !price && !size &&
+      (!collection || seasonalFilter || collection === "New Arrivals");
+    const styles = showStyles ? winterEnquiries.filter(s => matchesWinterStyle(s,q) &&
+      (!category || category === s.category) && (!colour || colour === s.colour)) : [];
     const matches = (seasonalFilter ? winterProducts : catalogue).filter(p => {
       const tier = p.price < 50000 ? 1 : p.price < 100000 ? 2 : p.price < 300000 ? 3 : 4;
       return matchesSearch(p, q) && (!category || p.category === category)
@@ -535,8 +575,11 @@ function shop() {
       if (current) a.setAttribute("aria-current","page");
       else a.removeAttribute("aria-current");
     });
-    $("#catalogue").innerHTML = cards(matches.slice(0, shown)) || '<p class="no-results">No matching pieces. Try a different filter or clear your search.</p>';
-    $("#results").textContent = matches.length + (matches.length === 1 ? " piece" : " pieces");
+    showWinterStyles(styles, matches.length);
+    $("#catalogue").innerHTML = cards(matches.slice(0, shown)) || (styles.length ? "" :
+      '<p class="no-results">No matching pieces. Try a different filter or clear your search.</p>');
+    const count = matches.length + styles.length;
+    $("#results").textContent = count + (count === 1 ? " piece" : " pieces");
     $("#more").hidden = matches.length <= shown;
     $("#reset-filters").hidden = !state.toString();
     const active = [category,collection,colour,size,price].filter(Boolean).length;

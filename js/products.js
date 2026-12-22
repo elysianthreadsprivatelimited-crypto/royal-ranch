@@ -625,6 +625,62 @@ const products = [
 const winterIds = [6, 96, 26, 19, 88, 102, 17, 53, 8, 67, 4, 45, 5, 7, 98, 89];
 const winterProducts = winterIds.map(id => products.find(item => item.id === id)).filter(Boolean);
 
+// Illustrated styles awaiting the boutique's price and stock confirmation.
+// These references have no sellable product ID, price, size or stock status.
+// Keep them separate from products so the payment server cannot accept them.
+const winterEnquiries = [
+  {code:"RR-W01", category:"Women", name:"Ivory Cable-Knit Sweater", colour:"Ivory",
+    detail:"A cream crew neck with braided knit panels and ribbed cuffs.", tags:"sweaters jumper pullover knitwear"},
+  {code:"RR-W05", category:"Men", name:"Charcoal Overcoat", colour:"Charcoal",
+    detail:"A long double-breasted coat with wide lapels and dark buttons.", tags:"coats overcoats long coat"},
+  {code:"RR-W09", category:"Kids", name:"Navy Hooded Jacket", colour:"Navy",
+    detail:"A navy puffer with a hood, a zip front and horizontal quilting.", tags:"jackets puffer boys"},
+  {code:"RR-W02", category:"Women", name:"Camel Belted Coat", colour:"Camel",
+    detail:"A camel coat with a tie belt, deep lapels and side pockets.", tags:"coats long coat wrap"},
+  {code:"RR-W04", category:"Men", name:"Forest Ribbed Sweater", colour:"Forest Green",
+    detail:"A forest green turtleneck with vertical ribbing and a folded collar.", tags:"sweaters jumper pullover knitwear"},
+  {code:"RR-W08", category:"Kids", name:"Ruby Button Coat", colour:"Red",
+    detail:"A red flared coat with a rounded collar and two rows of black buttons.", tags:"coats girls double-breasted"},
+  {code:"RR-W03", category:"Women", name:"Burgundy Puffer Jacket", colour:"Burgundy",
+    detail:"A wine red quilted jacket with a high collar and a centre zip.", tags:"jackets puffer"},
+  {code:"RR-W07", category:"Kids", name:"Rust Cable-Knit Sweater", colour:"Rust",
+    detail:"A rust orange crew neck with braided panels and a ribbed hem.", tags:"sweaters jumper pullover knitwear boys"},
+  {code:"RR-W06", category:"Men", name:"Cognac Flight Jacket", colour:"Cognac",
+    detail:"A brown flight jacket with a contrasting cream collar and zip front.", tags:"jackets bomber aviator"}
+].map(style => ({...style, image:"images/winter/" + style.code.toLowerCase() + ".webp"}));
+
+function winterEnquiryURL(style, number) {
+  const message = "Hello Royal Ranch, I’m interested in the " + style.name + " (" + style.code + ", " +
+    style.category + "). Could you confirm availability, price and sizes and share an actual photo? " +
+    storeURL + "winter.html?q=" + style.code;
+  return "https://wa.me/" + number.replace(/\D/g, "") + "?text=" + encodeURIComponent(message);
+}
+
+// Both the saved Winter page and live search use this same set of enquiry cards.
+function winterEnquiryHTML(styles, number, pricedCount) {
+  if (!styles.length) return "";
+  const text = value => String(value).replaceAll("&","&amp;").replaceAll("<","&lt;")
+    .replaceAll(">","&gt;").replaceAll('"',"&quot;");
+  const entries = styles.map((style,i) => {
+    const name = text(style.name), code = text(style.code), image = text(style.image);
+    return `<article class="winter-style" data-style="${code}">
+        <a class="style-photo" href="${image}" aria-label="View ${name}" target="_blank" rel="noopener">
+          <img src="${image}" width="358" height="461" alt="AI illustration of the ${name}. ${text(style.detail)}" ${i>1?'loading="lazy" ':''}decoding="async">
+        </a>
+        <small>${text(style.category)} · ${code}</small>
+        <h3>${name}</h3>
+        <p>Enquiry only</p>
+        <a class="style-ask" target="_blank" rel="noopener noreferrer" href="${text(winterEnquiryURL(style,number))}" aria-label="Ask about ${name} on WhatsApp">Ask on WhatsApp</a>
+      </article>`;
+  });
+  return `<section class="winter-requests" aria-labelledby="winter-heading">
+      <div class="winter-heading"><h2 id="winter-heading">New winter styles</h2>
+      ${pricedCount ? '<a class="text-link" href="#priced-winter">Shop priced pieces (' + pricedCount + ')</a>' : ''}</div>
+      <p>These are AI illustrations. Ask on WhatsApp for actual photos, prices, sizes and availability.</p>
+      <div class="winter-styles">${entries.join("\n      ")}</div>
+    </section>${pricedCount ? '<h2 id="priced-winter" tabindex="-1">Shop priced pieces</h2>' : ''}`;
+}
+
 // The storefront, static pages and server all use price as the current selling price.
 // Round the saving on a single piece before multiplying by the quantity.
 function applyProductDiscount(item) {
@@ -698,4 +754,4 @@ function productInfo(p) {
 }
 
 // The optional catalogue refresh utility reads the same data as the store.
-if (typeof module !== "undefined") module.exports = {products, productInfo, productPriceHTML, storeURL, winterIds, winterProducts};
+if (typeof module !== "undefined") module.exports = {products, productInfo, productPriceHTML, storeURL, winterIds, winterProducts, winterEnquiries, winterEnquiryHTML, winterEnquiryURL};

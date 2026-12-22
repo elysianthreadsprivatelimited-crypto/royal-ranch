@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const read = name => fs.readFileSync(__dirname + "/../" + name, "utf8");
-const {winterIds, winterProducts, productInfo, productPriceHTML} = require("../js/products.js");
+const {products, winterIds, winterProducts, productInfo, productPriceHTML, winterEnquiries} = require("../js/products.js");
 const scripts = read("js/products.js") + "\n" + read("js/main.js").split("\nnavigation();")[0];
 
 test("Winter cards use the same product links and prices as the rest of the store", () => {
@@ -33,10 +33,64 @@ function view(season,search="",protocol="https:") {
   vm.runInNewContext(scripts + "\nshop();",context);
   return {
     ids:()=>Array.from(find("#catalogue").innerHTML.matchAll(/data-save="(\d+)"/g),m=>Number(m[1])),
+    preview:()=>find("#winter-preview").innerHTML || "",
+    styles:()=>Array.from((find("#winter-preview").innerHTML||"").matchAll(/data-style="([^"]+)"/g),m=>m[1]),
+    results:()=>find("#results").textContent,
     url:()=>url, clear:()=>find("#reset-filters").onclick(),
     change(key,value) { const field=find("#"+key); field.value=value; field.oninput(); }
   };
 }
+
+test("Each enquiry has a unique image, a matching WhatsApp draft and no way to pay", () => {
+  const page = view("winter");
+  assert.equal(page.results(), "25 pieces");
+  assert.equal(new Set(page.styles()).size,9);
+  assert.equal(new Set(winterEnquiries.map(s=>s.image)).size,9);
+  assert.ok(read("winter.html").includes(page.preview()));
+  assert.doesNotMatch(page.preview(), /₹|data-save=|checkout|cart\.html|Add to bag|InStock/i);
+  const canOrder = vm.runInNewContext(read("js/payments.js")+"\ncanOrder");
+  for (const style of winterEnquiries) {
+    const entry = page.preview().split('data-style="'+style.code+'">')[1].split("</article>")[0];
+    assert.match(entry,/AI illustration/);
+    assert.match(entry,/Enquiry only/);
+    assert.ok(entry.includes(style.image) && readBinary(style.image).length>1000);
+    const link = new URL(entry.match(/href="(https:\/\/wa\.me\/[^"]+)"/)[1]);
+    assert.equal(link.origin+link.pathname,"https://wa.me/919973010775");
+    const draft = link.searchParams.get("text");
+    assert.ok(draft.includes(style.code) && draft.includes(style.name) && draft.includes(style.category));
+    assert.match(draft,/availability, price and sizes/);
+    const url = new URL(draft.split(" ").pop());
+    assert.deepEqual(view("winter",url.search).styles(),[style.code]);
+    assert.equal(canOrder([{id:style.code,qty:1}],products),false);
+    assert.equal(style.price,undefined);
+  }
+  function readBinary(name) { return fs.readFileSync(__dirname+"/../"+name); }
+});
+
+test("Each winter type has three styles and supports category, search and price filters",()=>{
+  for (const type of ["sweaters","coats","jackets"]) {
+    for (const protocol of ["file:","https:"]) {
+      const page = view("winter","?q="+type,protocol);
+      assert.equal(page.styles().length,3);
+      assert.deepEqual(page.ids(),[]);
+      assert.deepEqual(view("","?q="+type,protocol).styles(),page.styles());
+      for (const category of ["Men","Women","Kids"]) {
+        page.change("category",category);
+        assert.equal(page.styles().length,1);
+        assert.equal(winterEnquiries.find(s=>s.code===page.styles()[0]).category,category);
+      }
+      page.change("price","1");
+      assert.deepEqual(page.styles(),[]);
+      page.clear();
+      assert.equal(page.styles().length,9);
+      page.change("size","M");
+      assert.deepEqual(page.styles(),[]);
+    }
+  }
+  assert.deepEqual(view("winter","?category=Footwear").styles(),[]);
+  assert.deepEqual(view("winter","?category=Accessories").styles(),[]);
+  assert.deepEqual(view("","").styles(),[]);
+});
 
 test("Clearing filters keeps winter shoppers in the collection across all five categories", () => {
   for (const group of ["Men","Women","Kids","Accessories","Footwear"]) {
