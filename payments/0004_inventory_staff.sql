@@ -5,6 +5,8 @@ CREATE VIEW royal_reserved_skus AS
 WITH requests AS (
   SELECT 'transfer' AS source, reference, details FROM royal_transfers
   UNION ALL
+  SELECT 'direct', reference, details FROM royal_direct
+  UNION ALL
   SELECT 'online', reference, details FROM royal_orders
     WHERE mode='live' AND (captured_at IS NOT NULL OR created_at > unixepoch()-1800)
 )

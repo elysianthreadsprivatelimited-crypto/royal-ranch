@@ -54,7 +54,18 @@ The homepage, shop, five categories and customer guides have their own titles, d
 
 Each product has its own share link, such as `https://royalranchluxury.shop/products/rr-1/`. Share these links so apps can read the photo and description without running JavaScript. Older links such as `product.html?id=1` still work in the browser.
 
+### Catalogue and staff access
+
+The [catalogue CSV](catalogue/Royal-Ranch-2192.csv) lists 2,192 size and colour combinations on 147 style pages. The original product photos illustrate the first colour. Stock starts at 1–5 units per combination. The opening counts were assigned for launch, so compare them with a physical count before publishing. The Staff & stock tab exports current availability after deployment. Its download respects the search filter.
+
+Under **Explore**, customers can use My Account, visitors can open Investors or Franchise, and approved team members can use Staff login. The owner grants and revokes individual email addresses under **Admin login → Staff & stock**. No staff are granted access automatically. Staff can search the stock list and download the catalogue. Only the owner can manage access. Simulated 3–5 star examples are confined to a collapsed owner preview. Public ratings use approved purchase reviews.
+
+The local shopping assistant finds products and answers common questions without sending chat text to a server. The separate WhatsApp option opens a new draft. All items require full prepayment. The return window is 7 days from delivery. Exchanges are unavailable.
+
 ### Editing products and stock
+
+Keep each style's colours and sizes in their current order. The stock matrix follows those lists. Each row represents a colour, with one opening quantity per size. Append new choices to preserve existing stock codes. Before releasing this update, apply the new inventory and staff migration and publish both parts of the site together as described in [PAYMENTS.md](PAYMENTS.md).
+
 
 1. In [js/products.js](js/products.js), update the item details. Check its name, first colour, sizes, price in whole rupees and description. Replace both `image` and `shareImage` with matching photos. Add an `alt` field for a custom text description of the photo. Keep the product ID stable. The `price` field in the list is the original price. Set `discountPercent` to a whole number from 5 to 30, or use 0 to remove the discount. The shop and payment server calculate the sale price from those two fields. The same discount applies to every shopper until you change it.
 2. Only after checking the product, price and stock, change `verified: false` to `verified: true, availability: "InStock"`. Use `"OutOfStock"` or `"PreOrder"` when appropriate. Keep every other sample marked `false`.

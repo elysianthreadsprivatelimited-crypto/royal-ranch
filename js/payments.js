@@ -44,6 +44,6 @@ function canOrder(lines, catalogue) {
       Number.isSafeInteger(item.price) && item.price > 0 &&
       item.colours.includes(line.colour) && item.sizes.includes(line.size) &&
       Number.isInteger(line.qty) && line.qty > 0 && line.qty <= 99 &&
-      (!item.stock || line.qty <= (item.stock[item.colours.indexOf(line.colour)]?.[item.sizes.indexOf(line.size)] ?? 0));
+      line.qty <= (item.stock?.[item.colours.indexOf(line.colour)]?.[item.sizes.indexOf(line.size)] ?? 0);
   });
 }

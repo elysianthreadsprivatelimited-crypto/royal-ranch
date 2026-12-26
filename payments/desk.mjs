@@ -92,6 +92,7 @@ async function fulfil(db,d,user,save) {
   if(!workStages.includes(stage)||!deskText(courier,60)||!deskText(tracking,100)||!deskText(note,500)||
     typeof confirm!=="boolean"||!deskInt(revision)|| (confirm && row.source==="online")) return deskBad();
   if(!row.paid && !confirm && !["New","Cancelled"].includes(stage)) return deskError(400,"Verify payment before dispatch.");
+  if(["Cancelled","Returned"].includes(row.stage) && stage!==row.stage) return deskError(409,"Stock was released. Create a new order to reserve it again.");
   if(row.revision!==revision) return deskError(409,"Order changed. Refresh and reopen it.");
   // Check the old revision on both the insert and the update path. An order
   // cannot be marked unpaid or automatically refunded by editing delivery.
@@ -109,11 +110,13 @@ async function directSale(db,d) {
   if(!p||!referenceOK(d.reference)||!directChannels.includes(d.channel)||!deskInt(d.amount,100000000,1)||
     !deskInt(d.qty,99,1)||!p.sizes.includes(d.size)||!p.colours.includes(d.colour)||
     !deskText(d.customer,90,1)||!deskText(d.phone,20)||!deskText(d.address,480)) return deskBad();
-  const details={customer:d.customer.trim(),phone:d.phone.trim(),address:d.address.trim(),
-    items:[{id:p.id,name:p.name,qty:d.qty,size:d.size,colour:d.colour}]};
+  const option=selectionOf(p,d.colour,d.size);
+  if(!option||d.qty>option.units||!p.verified||p.availability!=="InStock")return deskBad();
+  const details=JSON.stringify({customer:d.customer.trim(),phone:d.phone.trim(),address:d.address.trim(),
+    items:[{id:p.id,name:p.name,qty:d.qty,size:d.size,colour:d.colour,sku:option.sku,opening:option.units}]});
   const result=await writeDesk(db,`INSERT INTO royal_direct(reference,channel,total_paise,details)
-    VALUES(?,?,?,?) ON CONFLICT(reference) DO NOTHING`,d.reference,d.channel,d.amount*100,JSON.stringify(details));
-  return result.meta.changes?json({ok:true,reference:d.reference}):deskError(409,"Already saved. Check the order list.");
+    SELECT ?,?,?,? WHERE ${stockGuard} ON CONFLICT(reference) DO NOTHING`,d.reference,d.channel,d.amount*100,details,details);
+  return result.meta.changes?json({ok:true,reference:d.reference}):deskError(409,"Check availability and the order list before retrying.");
 }
 async function ownerDesk(db,path,url,d,user,email) {
   switch(path) {
