@@ -89,8 +89,15 @@ small { display:block; font-size:.875rem; line-height:1.5; color:var(--muted) }
 .desktop-menu,.desktop { display:none }
 .actions .icon,.mobile-tools .icon { height:21px; width:21px }
 #bag-count,#saved-count { display:grid; place-items:center; position:absolute; top:2px; right:0; min-width:17px; height:17px; border-radius:20px; background:#ccaa67; font-size:.69rem; line-height:1; color:#13100b; padding:0 3px; font-weight:500 }
-.drawer-links { display:grid; margin-top:1.3rem }
-.drawer-links a { padding:.72rem 0; border-bottom:1px solid var(--line); font-size:1.14rem }
+.drawer-grid,.social-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:.8rem }
+.drawer-grid a,.social-grid a,.drawer-explore h3 a { display:flex; align-items:center; min-height:44px; gap:.55rem; overflow-wrap:anywhere }
+.drawer-explore { padding-bottom:.6rem; border-bottom:1px solid var(--gold) }
+.drawer-explore h3 a { justify-content:space-between }
+.drawer-explore .drawer-grid a { font-weight:500 }
+.drawer-links { margin-top:.6rem }
+.drawer-links a { border-bottom:1px solid var(--line); font-size:.97rem }
+.social-grid .icon { color:var(--bronze); width:18px; height:18px }
+.social-grid a:hover,.directory a:hover { color:var(--bronze) }
 .drawer-links a[aria-current] { color:var(--bronze) }
 .floating { position:fixed; right:16px; bottom:calc(16px + env(safe-area-inset-bottom)); z-index:5; border-radius:50%; background:#18b761; box-shadow:0 4px 18px #16110938; color:#fff; width:51px; height:51px; display:grid; place-items:center; transition:transform .25s }
 .floating .icon { width:30px; height:30px; stroke-width:1.7 }
@@ -494,7 +501,7 @@ thead { background:var(--paper) }
 .footer-grid .business-links a { border-color:#dfbc7e45 }
 .footer-grid .business-links strong::after { color:var(--gold) }
 .footer-grid .business-links small { color:#c7c1b8 }
-.drawer-explore h3 { font:500 .8rem/1.5 Jost,sans-serif; text-transform:uppercase; letter-spacing:.17em; color:var(--bronze) }
+.drawer-explore h3,.drawer-social h3,.contact-social h3 { font:500 .8rem/1.5 Jost,sans-serif; text-transform:uppercase; letter-spacing:.17em; color:var(--bronze) }
 #social { margin-top:1.4rem }
 #social a { gap:.65rem; min-width:44px }
 #social .icon { width:17px; height:17px; color:var(--gold) }
@@ -645,7 +652,7 @@ dialog.photo-view { width:min(95vw,860px) }
 [data-season="summer"] .season-types { color:#291e15 }
 [data-season="summer"] .season-types a { text-decoration-color:#936d35 }
 @media(min-width:760px) { [data-season="summer"] .season-banner::after { background:linear-gradient(90deg,#f4e7cc,transparent 65%) } }
-@media(min-width:1000px) and (max-width:1150px) { .desktop-menu { gap:1.1vw } .desktop-menu a { letter-spacing:.05em } .bar { gap:.65rem; padding-inline:2.5vw } }
+@media(min-width:1000px) and (max-width:1240px) { .desktop-menu { gap:1vw } .desktop-menu a { letter-spacing:.05em } .bar { gap:.65rem; padding-inline:2.5vw } }
 
 /* 9. Private store desk and partner sign-in */
 .desk { --desk-accent:#865b19; background:#f6f5f1; min-height:100dvh; color:#211e19 }
@@ -657,7 +664,7 @@ dialog.photo-view { width:min(95vw,860px) }
 .gate-body .desk-logo { width:145px }
 .gate-body h1 { font-size:clamp(2.65rem,5vw,4.35rem); line-height:1 }
 .gate-body p { color:#d6cec3; max-width:38ch }
-.gate-body nav { display:flex; gap:1.5rem; width:100%; border-bottom:1px solid #ffffff2b; margin:1.4rem 0 .75rem }
+.gate-body nav { display:flex; flex-wrap:wrap; gap:0 1rem; width:100%; border-bottom:1px solid #ffffff2b; margin:1.4rem 0 .75rem }
 .gate-body nav a { display:flex; align-items:center; min-height:46px; color:#d6cec3 }
 .gate-body nav a[aria-current=true] { color:var(--gold); border-bottom:2px solid }
 .gate-body .btn { width:100%; margin:.75rem 0 }
@@ -797,3 +804,52 @@ dialog.photo-view { width:min(95vw,860px) }
 .rr-tabs a { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:64px; padding:5px 0; font-size:.77rem }
 .rr-tabs a[aria-current] { color:var(--gold); background:#ffffff09; box-shadow:inset 0 2px var(--gold) }
 .rr-tabs svg { width:22px; height:22px }
+
+/* Explore, social links and service information */
+.drawer-explore h3 { margin:0 }
+.drawer .row { margin-bottom:0 }
+.contact-social h3 { margin-top:1.3rem }
+.footer-grid h3 a:not(.logo) { font:inherit; color:inherit; gap:.7rem }
+.footer-grid h3 a:hover { text-decoration:underline; text-underline-offset:.3em }
+.explore-banner { position:relative; isolation:isolate; display:grid; min-height:clamp(148px,36vw,310px); color:var(--ivory); background:#150c04 }
+.explore-banner img { position:absolute; inset:0; height:100%; object-position:66% 54%; z-index:-1 }
+.explore-banner h1 { padding-block:1.25rem; font-size:clamp(2rem,8.7vw,5rem); line-height:1 }
+.explore-banner em { font-weight:500 }
+.explore-banner .eyebrow { color:var(--gold); margin-bottom:.6rem }
+.explore-banner .eyebrow::before { content:""; height:1px; width:2rem; background:currentColor }
+.explore-groups { display:grid; max-width:1140px; gap:2.1rem; padding-block:clamp(1.6rem,4vw,4rem) clamp(5rem,7vw,7rem) }
+.directory h2 { font-size:clamp(2rem,3.2vw,2.8rem); margin-bottom:1rem }
+.directory a { display:flex; gap:clamp(.8rem,1.4vw,1.25rem); align-items:center; padding:.75rem .15rem; border-top:1px solid var(--line); min-height:72px; font-weight:500; font-size:1.1rem }
+.directory a:last-child { border-bottom:1px solid var(--line) }
+.directory small { font-weight:400; line-height:1.35; margin-top:.1rem }
+.directory .icon { color:var(--bronze); width:21px; height:21px }
+.directory a::after,.drawer-explore h3 a::after,.footer-grid h3 a::after {
+  content:""; background:currentColor; width:18px; height:18px; margin-left:auto; flex:none;
+  clip-path:polygon(0 46%,84% 46%,50% 12%,56% 6%,100% 50%,56% 94%,50% 88%,84% 54%,0 54%)
+}
+.profiles a::after { transform:rotate(-45deg) }
+@media (min-width:760px) {
+  .explore-groups { grid-template-columns:1.15fr 1fr; gap:clamp(2.5rem,7vw,7.5rem) }
+  .directory a { min-height:78px }
+}
+.description-heading { margin:1rem 0 .5rem; font:500 .88rem/1.4 Jost,sans-serif; text-transform:uppercase; letter-spacing:.09em }
+.buying-terms { padding:.65rem .9rem 0; margin:1rem 0; background:var(--paper); border-left:2px solid var(--bronze); font-size:.94rem }
+.buying-terms .text-link { color:var(--bronze) }
+#stock-note,#quick-stock { display:block; margin:.55rem 0; font-variant-numeric:tabular-nums }
+
+/* The offline assistant leaves the WhatsApp button in its own corner. */
+.shop-help { position:fixed; left:14px; bottom:calc(16px + env(safe-area-inset-bottom)); z-index:5; display:flex; align-items:center; gap:.55rem; color:var(--ivory); background:var(--black); border:1px solid var(--gold); border-radius:24px; padding:.5rem 1rem; font-size:.9rem; box-shadow:0 3px 15px #17100826 }
+.shop-help .icon { color:var(--gold); width:20px }
+.shop-help:hover { background:#362812 }
+.rr-app .shop-help { bottom:calc(var(--dock) + 12px) }
+.help-log { display:flex; flex-direction:column; gap:.55rem; height:clamp(9rem,33dvh,21rem); overflow:auto; overscroll-behavior:contain; padding:.6rem 0; margin-top:.45rem }
+.help-log p { align-self:flex-start; max-width:93%; background:var(--paper); padding:.6rem .8rem; overflow-wrap:anywhere; border-radius:0 .9rem .9rem }
+.help-log p.asked { align-self:flex-end; background:var(--black); color:var(--ivory); border-radius:.9rem 0 .9rem .9rem }
+.help-choices { display:flex; flex-wrap:wrap; gap:.25rem; margin:.6rem 0 }
+.help-choices button { border:1px solid var(--line); padding:.2rem .65rem; border-radius:24px; font-size:.86rem }
+.help-choices button:hover { border-color:var(--bronze) }
+#help-form .btn { padding:.5rem 1rem }
+@media(max-width:540px){
+  .shop-help { font-size:0; gap:0; width:46px; height:46px; padding:0; justify-content:center }
+  .shop-help .icon { width:23px }
+}

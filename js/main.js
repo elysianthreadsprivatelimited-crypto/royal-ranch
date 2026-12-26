@@ -10,7 +10,7 @@ const STORE = {
   email: "elysianthreadsprivatelimited@gmail.com",
   registeredOffice: "Digwadih.10 D/O MUKUNDO SINGH 10 DIGWADIH 10 Digwadih, Dhanbad, Jharkhand 828110",
   cin: "U74101JH2024PTC022913",
-  // Profile links shown under Client care in the footer.
+  // Profile links used by navigation, contact and footer. Keep explore.html in sync.
   social: {
     Facebook: "https://www.facebook.com/profile.php?id=61587482413194",
     Instagram: "https://www.instagram.com/royal_ranch76/",
@@ -159,7 +159,17 @@ function modal(title, content, style = "") {
 function logo() {
   return `<a class="logo" href="index.html" aria-label="Royal Ranch home"><img src="images/royal-ranch-logo.svg" width="736" height="390" alt="Royal Ranch gold winged monogram and wordmark"></a>`;
 }
-// Keep the two business enquiries separate in both Explore menus.
+// These four destinations and their exact profile addresses also work on Explore without scripts.
+function socialLinks() {
+  return Object.entries(STORE.social).map(([name,url])=>
+    `<a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML(name)} (opens in a new tab)">${icon(name.toLowerCase())}${escapeHTML(name)}</a>`
+  ).join("");
+}
+function storeAccess() {
+  return `<a href="account.html">My Account</a><a href="admin.html">Admin login</a>
+    <a href="investors.html">Investors</a><a href="franchise.html">Franchise</a>
+    <a href="admin.html#staff">Staff login</a><a href="admin.html#portal">Partner portal</a>`;
+}
 function businessLinks() {
   return `<div class="business-links">
     <a href="investors.html">
@@ -177,6 +187,7 @@ function navigation() {
   let current = page === "index" ? "Home" : "";
   if (page === "shop") current = params.get("category") || document.body.dataset.category || "Shop";
   current = seasons[document.body.dataset.season]?.name || current;
+  const explore=`<a href="explore.html"${page==="explore"?' aria-current="page"':""}>Explore</a>`;
   const menu = links.map(([text, url]) => `<a href="${url}" ${current === text ? 'aria-current="page"' : ""}>${text}</a>`).join("");
   $("#masthead").innerHTML = `
     <div class="announcement"><a href="shop.html">${escapeHTML(STORE.offer)}</a></div>
@@ -186,7 +197,7 @@ function navigation() {
         <button class="icon-btn search-trigger" aria-label="Search">${icon("search")}</button>
       </div>
       ${logo()}
-      <nav class="desktop-menu" aria-label="Main navigation">${menu}</nav>
+      <nav class="desktop-menu" aria-label="Main navigation">${menu}${explore}</nav>
       <div class="actions">
         <button class="icon-btn search-trigger desktop" aria-label="Search">${icon("search")}</button>
         <a class="icon-btn desktop" href="account.html" aria-label="My account">${icon("person")}</a>
@@ -194,12 +205,61 @@ function navigation() {
         <a class="icon-btn" href="cart.html" id="bag-link" aria-label="Shopping bag">${icon("bag")}<span id="bag-count">0</span></a>
       </div>
     </div>`;
-  $("#menu").onclick = () => modal("Royal Ranch", `<nav class="drawer-links">${menu}
-    <a href="shop.html?collection=New+Arrivals">New Arrivals</a><a href="lookbook.html">Collections</a>
-    <a href="account.html">My Account</a><a href="admin.html">Admin login</a><a href="admin.html#portal">Partner portal</a><a href="about.html">About Us</a><a href="contact.html">Contact Us</a></nav>
-    <nav class="drawer-explore" aria-label="Explore"><h3>Explore</h3>${businessLinks()}</nav>`, "drawer");
+  $("#menu").onclick = () => modal("Royal Ranch", `
+    <nav class="drawer-explore" aria-label="Explore">
+      <h3>${explore}</h3><div class="drawer-grid">${storeAccess()}</div>
+    </nav>
+    <nav class="drawer-links drawer-grid" aria-label="Shop and services">${menu}
+      <a href="shop.html?collection=New+Arrivals">New Arrivals</a>
+      <a href="lookbook.html">Collections</a><a href="about.html">About Us</a><a href="contact.html">Contact Us</a>
+    </nav>
+    <nav class="drawer-social" aria-label="Social"><h3>Social</h3><div class="social-grid">${socialLinks()}</div></nav>`, "drawer");
   $$(".search-trigger").forEach(button => button.onclick = showSearch);
 }
+// Local shopping assistant. Queries stay in the open dialog, never in analytics.
+// Escaped product names and fixed site paths are the only links in replies.
+function shopAnswer(query) {
+  const q=query.trim().toLowerCase();
+  const link=(url,label)=>`<a href="${escapeHTML(url)}">${escapeHTML(label)}</a>`;
+  if (/\b(pin|otp|password|cvv)\b|\d{9,}/.test(q))return "Please leave out personal and banking details. We never need a PIN, OTP or card number here.";
+  if (/\b(return\w*|refund\w*|exchange\w*)\b/.test(q))return "Easy returns are available within 7 days of delivery for every item. We do not offer exchanges. "+link("contact.html?topic=delivery","Start a return");
+  if (/\b(cod|pay on delivery|cash on delivery)\b/.test(q))return "Pay on Delivery is unavailable for all items. Pay in full at checkout before dispatch.";
+  if (/\b(payment\w*|pay|upi|cards?|net ?banking|razorpay|debited)\b/.test(q))return "Checkout lists available payment methods. When enabled, Razorpay supports UPI, debit and credit cards and net banking. If debited, contact us before trying again. "+link("faq.html#payments","Payment help");
+  if (/\b(offers?|discount\w*|coupons?|royal10)\b/.test(q))return "Every style is 5% to 30% off. Enter ROYAL10 in your bag for up to 10% extra. Total savings are capped at 30% per item. "+link("cart.html","Open bag");
+  if (/\b(track\w*|order\w*|deliver\w*|ship\w*)\b/.test(q))return "Sign in to see your orders, or use your order reference to ask the team. "+link("account.html","My Account")+" · "+link("tracking.html","Track an order");
+  if (/\b(siz\w*|fit|measure\w*)\b/.test(q))return "Select a size and colour on the product page to check stock. "+link("size-guide.html","See the size guide");
+  if (/\b(staff|admin|social|investors?|franchise|login|account)\b/.test(q))return "Find logins, business enquiries and social profiles on "+link("explore.html","Explore Royal Ranch")+".";
+  if (/\b(stock|availability)\b/.test(q))return "Choose a size and colour on any product page. We confirm availability again at checkout. "+link("shop.html","Find a style");
+  const term=q.replace(/^(show me|show|find|search for|search|i want|i need|do you have)\s+/,"").replace(/[?!]+$/,"").trim();
+  if(term.length>=2) {
+    const hits=products.filter(p=>matchesSearch(p,term));
+    if (hits.length) return "You might like"+hits.slice(0,3).map(p=>`<br>${link(productLink(p),p.name)} · ${money(p.price)}`).join("")+
+      (hits.length>3?"<br>"+link("shop.html?q="+encodeURIComponent(term),"See all "+hits.length+" matches"):"");
+  }
+  return "Try a product name, colour or stock code, or ask about sizing, delivery or returns. For personal assistance, choose WhatsApp below.";
+}
+function shoppingChat() {
+  modal("Ask Royal Ranch",`<p><small>Automated shopping help · This chat stays on your device. Leave out private details.</small></p>
+    <div class="help-log" role="log" aria-label="Conversation"><p>What can I help you find?</p></div>
+    <div class="help-choices">${["Winter","Discounts","Size guide","Payment","Returns","Track order"].map(t=>`<button type="button">${t}</button>`).join("")}</div>
+    <form id="help-form" class="inline"><input aria-label="Your question" type="text" autocomplete="off" maxlength="120" placeholder="Try “navy jacket”" required><button class="btn">Send</button></form>
+    <a class="text-link" target="_blank" rel="noopener noreferrer" href="${waLink("Hello Royal Ranch, I’d like personal shopping help.")}">Talk to a person on WhatsApp</a>`,"shopping-chat");
+  const log=$(".help-log"), input=$("#help-form input");
+  function reply(query) {
+    if(!query.trim())return;
+    const question=document.createElement("p"), answer=document.createElement("p");
+    question.className="asked";
+    question.textContent=query;
+    answer.innerHTML=shopAnswer(query);
+    log.append(question,answer);
+    while(log.children.length>21)log.firstElementChild.remove();
+    log.scrollTop=log.scrollHeight;
+    input.value="";
+  }
+  $("#help-form").onsubmit=e=>{e.preventDefault();reply(input.value);};
+  $$(".help-choices button").forEach(b=>b.onclick=()=>reply(b.textContent));
+}
+
 function showSearch() {
   modal("Search", `<form class="inline" action="shop.html">
     <input name="q" type="search" aria-label="Find a product" placeholder="Try saree, gold or loafers" required maxlength="100">
@@ -233,12 +293,12 @@ function emailLink(label = "") {
 function footer() {
   $("#footer").innerHTML = `<div class="wrap footer-grid">
     <div>${logo()}<p>Luxury fashion for the whole family.</p></div>
-    <nav aria-label="Explore"><h3>Explore</h3>
+    <nav aria-label="Explore"><h3><a href="explore.html">Explore</a></h3>
+      <a href="account.html">My Account</a><a href="admin.html">Admin login</a>
+      <a href="admin.html#staff">Staff login</a><a href="admin.html#portal">Partner portal</a>
+      ${businessLinks()}
       <a href="shop.html">Shop All</a><a href="winter.html">Winter Collection</a><a href="summer.html">Summer Collection</a><a href="shop.html?collection=New+Arrivals">New Arrivals</a>
       <a href="lookbook.html">Collections &amp; Lookbook</a><a href="about.html">About Us</a>
-      <a href="account.html">My Account</a>
-      <a href="admin.html">Admin login</a><a href="admin.html#portal">Partner portal</a>
-      ${businessLinks()}
     </nav>
     <div id="client-care"><h3>Client care</h3><a href="contact.html">Contact Us</a>
       <a href="contact.html?topic=appointment">Private Appointments</a><a href="size-guide.html">Size Guide</a>
@@ -246,9 +306,7 @@ function footer() {
       <a class="iphone-help" href="iphone.html">Add to iPhone Home Screen</a>
       <nav id="social" aria-labelledby="social-heading">
         <h4 id="social-heading">Social</h4>
-        ${Object.entries(STORE.social).map(([name, url]) =>
-          `<a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML(name)} (opens in a new tab)">${icon(name.toLowerCase())}${escapeHTML(name)}</a>`
-        ).join("")}
+        ${socialLinks()}
       </nav>
     </div>
     <div id="stay-in-touch"><h3>Stay in touch</h3>
@@ -265,7 +323,9 @@ function footer() {
     </div><div class="wrap legal"><span>© ${new Date().getFullYear()} Royal Ranch</span>
       <a href="shipping.html">Shipping</a><a href="returns.html">Returns &amp; Refunds</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms &amp; Conditions</a></div>
     <a class="floating" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp" href="${waLink("Hello Royal Ranch, I’d like help with the collection.")}">${icon("whatsapp")}</a>
+    <button type="button" class="shop-help" aria-label="Ask Royal Ranch" aria-haspopup="dialog">${icon("chat")} Ask Royal Ranch</button>
     <dialog id="dialog"></dialog><div id="notice" role="status"></div>`;
+  $(".shop-help").onclick = shoppingChat;
   $("#newsletter").onsubmit = e => {
     e.preventDefault();
     openWhatsApp("Please subscribe " + e.target.elements.email.value.trim() + " to Royal Ranch collection emails.", e.target);
@@ -717,7 +777,7 @@ function productPage() {
         <a class="eyebrow" href="${p.styleCode ? (summerIds.includes(p.id) ? "summer.html" : "winter.html") : "shop.html?collection=" + encodeURIComponent(p.collection)}">${p.collection}</a>
         <h1>${escapeHTML(p.name)}</h1>
         <button id="rating-jump" class="plain text-link" type="button" data-rating="${p.id}" hidden></button>
-        <p class="price">${productPriceHTML(p)}</p><p>${escapeHTML(p.description)}</p>
+        <p class="price">${productPriceHTML(p)}</p><h2 class="description-heading">Product description</h2><p>${escapeHTML(p.description)}</p>
         ${buyingTerms()}
         <small class="sample-note">${info.verified ? {InStock:"In stock", OutOfStock:"Out of stock", PreOrder:"Available for pre-order"}[p.availability] : "Sample design and price · For preview only"}</small>
         <small>AI illustration. Ask a stylist for photos of the actual piece.</small>
@@ -743,6 +803,10 @@ function productPage() {
   $(".zoom").onclick = () => modal(p.name, itemImage(p), "photo-view");
   $("#size-chart").onclick = () => modal("Size Guide", sizeGuide());
   const form = $("#select-product");
+  const requested=inventoryFor(p).find(v=>v.sku===params.get("sku"));
+  if(requested) for(const key of ["colour","size"]) {
+    for(const input of $$(`[name="${key}"]`,form)) input.checked=input.value===requested[key];
+  }
   if (info.verified && p.availability === "OutOfStock") {
     const buy = $(".buy .btn", form);
     buy.textContent = "Out of stock";
@@ -1445,6 +1509,7 @@ function contact() {
     <a class="text-link" href="${waLink("Hello Royal Ranch, I have a question.")}" target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a>
     <p>Phone · ${phoneLink() || "Coming soon"}</p>
     <p>Email · ${emailLink() || "Coming soon"}</p>
+    <nav class="contact-social" aria-label="Social"><h3>Social</h3><div class="social-grid">${socialLinks()}</div></nav>
     ${STORE.whatsapp ? "" : "<small>Preview mode · WhatsApp opens the contact picker until the boutique number is connected.</small>"}`;
 }
 function tracking() {
