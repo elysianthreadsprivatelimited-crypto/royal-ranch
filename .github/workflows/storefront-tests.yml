@@ -1,0 +1,25 @@
+name: Storefront checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  storefront:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check catalogue, staff access, SQLite migrations and payment fixtures
+        run: node --test tests/*.cjs
+      - name: Check server bundle syntax
+        run: node tools/payment-server.cjs | node --input-type=module --check

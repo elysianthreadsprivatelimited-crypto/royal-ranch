@@ -92,6 +92,7 @@ async function fulfil(db,d,user,save) {
   if(!workStages.includes(stage)||!deskText(courier,60)||!deskText(tracking,100)||!deskText(note,500)||
     typeof confirm!=="boolean"||!deskInt(revision)|| (confirm && row.source==="online")) return deskBad();
   if(!row.paid && !confirm && !["New","Cancelled"].includes(stage)) return deskError(400,"Verify payment before dispatch.");
+  if(["Cancelled","Returned"].includes(row.stage) && stage!==row.stage) return deskError(409,"Stock was released. Create a new order to reserve it again.");
   if(row.revision!==revision) return deskError(409,"Order changed. Refresh and reopen it.");
   // Check the old revision on both the insert and the update path. An order
   // cannot be marked unpaid or automatically refunded by editing delivery.
@@ -109,11 +110,13 @@ async function directSale(db,d) {
   if(!p||!referenceOK(d.reference)||!directChannels.includes(d.channel)||!deskInt(d.amount,100000000,1)||
     !deskInt(d.qty,99,1)||!p.sizes.includes(d.size)||!p.colours.includes(d.colour)||
     !deskText(d.customer,90,1)||!deskText(d.phone,20)||!deskText(d.address,480)) return deskBad();
-  const details={customer:d.customer.trim(),phone:d.phone.trim(),address:d.address.trim(),
-    items:[{id:p.id,name:p.name,qty:d.qty,size:d.size,colour:d.colour}]};
+  const option=selectionOf(p,d.colour,d.size);
+  if(!option||d.qty>option.units||!p.verified||p.availability!=="InStock")return deskBad();
+  const details=JSON.stringify({customer:d.customer.trim(),phone:d.phone.trim(),address:d.address.trim(),
+    items:[{id:p.id,name:p.name,qty:d.qty,size:d.size,colour:d.colour,sku:option.sku,opening:option.units}]});
   const result=await writeDesk(db,`INSERT INTO royal_direct(reference,channel,total_paise,details)
-    VALUES(?,?,?,?) ON CONFLICT(reference) DO NOTHING`,d.reference,d.channel,d.amount*100,JSON.stringify(details));
-  return result.meta.changes?json({ok:true,reference:d.reference}):deskError(409,"Already saved. Check the order list.");
+    SELECT ?,?,?,? WHERE ${stockGuard} ON CONFLICT(reference) DO NOTHING`,d.reference,d.channel,d.amount*100,details,details);
+  return result.meta.changes?json({ok:true,reference:d.reference}):deskError(409,"Check availability and the order list before retrying.");
 }
 async function ownerDesk(db,path,url,d,user,email) {
   switch(path) {
@@ -135,6 +138,17 @@ async function ownerDesk(db,path,url,d,user,email) {
       await writeDesk(db,"INSERT INTO royal_ads(name,channel,spend,clicks,sales) VALUES(?,?,?,?,?)",
         d.name,d.channel,d.spend,d.clicks,d.sales);
       break;
+    case "GET staff":
+      return json({rows:await staffRows(db,"SELECT email,name,active FROM royal_staff WHERE active>=? ORDER BY updated_at DESC LIMIT 500",0)});
+    case "POST staff": {
+      if(!deskText(d.email,150,5)||!/^\S+@[^\s@]+\.[^\s@]+$/.test(d.email)||!deskText(d.name,80,1)||typeof d.active!=="boolean")return deskBad();
+      const address=d.email.trim().toLowerCase();
+      if(address===email)return deskBad();
+      await writeDesk(db,`INSERT INTO royal_staff(email,name,active) VALUES(?,?,?)
+        ON CONFLICT(email) DO UPDATE SET name=excluded.name, active=excluded.active, updated_at=unixepoch()`,
+        address,d.name.trim(),Number(d.active));
+      break;
+    }
     case "GET partners":
       return json({rows:await staffRows(db,"SELECT email,name,active FROM royal_partners WHERE active>=? ORDER BY updated_at DESC LIMIT 500",0)});
     case "POST partner": {
@@ -174,6 +188,22 @@ async function storeDesk(request,env,url) {
   if(!user||!email)return deskError(401,"Sign in with ChatGPT to continue.");
   const owner=!reviewOwner(request,env).error;
   const denied=()=>deskError(403,"This account does not have access. Ask the store owner or switch accounts.");
+  // Only inventory is shared with staff. Bind the first approved login to
+  // its stable account ID and check for revocation on every request.
+  if(path==="GET session" || path==="GET stockroom"){
+    if(!owner) {
+      const approved=await db.prepare("SELECT account_id FROM royal_staff WHERE email=? AND active=1").bind(email).first();
+      if(approved) {
+        if(!approved.account_id) {
+          await writeDesk(db,"UPDATE royal_staff SET account_id=? WHERE email=? AND active=1 AND account_id IS NULL",user,email);
+        }
+        const bound=await db.prepare("SELECT account_id FROM royal_staff WHERE email=? AND active=1").bind(email).first();
+        if(bound?.account_id!==user) return denied();
+        if(path==="GET session")return json({role:"staff",email});
+      } else if(path==="GET stockroom")return denied();
+    }
+    if(path==="GET stockroom")return json({reserved:await staffRows(db,"SELECT sku,units FROM royal_reserved_skus WHERE units>?",0)});
+  }
   if(!owner){
     if(!["GET session","GET my-cases","POST case"].includes(path)) return denied();
     // Bind an approved address to its stable Site account on first sign-in.

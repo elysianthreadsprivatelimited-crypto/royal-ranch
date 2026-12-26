@@ -3,7 +3,7 @@
 // Uses only Node's built-in file functions. No packages or build step for hosting.
 const fs = require("node:fs");
 const path = require("node:path");
-const { products, productInfo, productPriceHTML, storeURL, seasons, seasonalGridHTML } = require("../js/products.js");
+const { products, buyingTerms, productInfo, productPriceHTML, storeURL, seasons, seasonalGridHTML } = require("../js/products.js");
 const root = path.resolve(__dirname, "..");
 const read = name => fs.readFileSync(path.join(root, name), "utf8");
 const write = (name, contents) => fs.writeFileSync(path.join(root, name), contents);
@@ -47,6 +47,7 @@ for (const p of products) {
           <h1>${escape(p.name)}</h1>
           <p class="price">${productPriceHTML(p)}</p>
           <p>${escape(p.description)}</p>
+          ${buyingTerms()}
           <small class="sample-note">${status}</small>
           <small>AI illustration. Ask a stylist for photos of the actual piece.</small>
           <p>Colours · ${escape(p.colours.join(", "))}</p>

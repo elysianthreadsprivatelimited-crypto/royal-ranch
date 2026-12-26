@@ -13,6 +13,7 @@ const env = {
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync(require.resolve("../payments/0000_orders.sql"), "utf8"));
 db.exec(readFileSync(require.resolve("../payments/0001_transfers.sql"), "utf8"));
+for(const tag of ["0003_store","0004_inventory_staff"])db.exec(readFileSync(require.resolve("../payments/"+tag+".sql"),"utf8"));
 env.DB = {prepare(sql) {
   const statement = db.prepare(sql);
   return {bind(...args) {
@@ -136,6 +137,8 @@ async function main() {
         const cart = [{id:item.id,qty:1,colour:item.colours[0],size:item.sizes[0]}];
         assert.equal(actual.canOrder(cart,actual.products),true);
         for(const promo of ["","ROYAL10"]){
+          // Each promo scenario starts with the original stock.
+          db.exec("DELETE FROM royal_transfers");
           const expectedTotal = Math.max(Math.ceil(item.originalPrice*70/100), item.price - (promo ? Math.round(item.price / 10) : 0));
           const data = {...body,mode:"transfer",method:"transfer",consent:false,reference:crypto.randomUUID(),cart,promo,expectedTotal};
           const response = await post("transfer",data);
@@ -148,6 +151,10 @@ async function main() {
           const record = db.prepare("SELECT details FROM royal_transfers WHERE reference=?").get(data.reference);
           const saved = JSON.parse(record.details);
           assert.equal(saved.items[0].price,item.price);
+          if(item.stock[0][0]===1) {
+            assert.equal((await post("transfer",data)).status,200);
+            assert.equal((await post("transfer",{...data,reference:crypto.randomUUID()})).status,409);
+          }
           assert.equal(saved.items[0].originalPrice,item.originalPrice);
           assert.equal(saved.items[0].discountPercent,item.discountPercent);
           if (promo && item.discountPercent === 30) {
@@ -180,7 +187,7 @@ async function main() {
     assert.equal(creations,0);
   });
   // Only modify the in-memory fixture. Never write to the published catalogue.
-  products.splice(0,products.length,{id:1,price:50000,verified:true,availability:"InStock",sizes:["S"],colours:["Black"]},
+  products.splice(0,products.length,{id:1,price:50000,stock:[[5]],verified:true,availability:"InStock",sizes:["S"],colours:["Black"]},
     {id:2,price:1000,verified:false,availability:"InStock",sizes:["S"],colours:["Black"]});
   await test("A concierge enquiry cannot create a charge or COD advance",async()=>{
     assert.equal(paymentPlan(50000,"concierge"),null);
@@ -332,6 +339,9 @@ async function main() {
     assert.deepEqual(Object.keys(details.beneficiary).sort(),["account","branch","ifsc","name","payee"]);
     for(const privateData of [request.address,request.phone,request.customer]) assert.ok(!JSON.stringify(details).includes(privateData));
     assert.equal((await call("link",{key:body.reference},server)).status,404);
+    db.prepare("INSERT INTO royal_fulfilment(source,reference,confirmed_at) VALUES('transfer',?,unixepoch())").run(reference);
+    assert.equal((await call("link",{key:reference},server)).status,404);
+    assert.equal((await call("transfer",request,server)).status,409);
   });
   await test("Full Razorpay checkout verifies INR payments with no cash due",async()=>{
     const previous = payment;

@@ -162,10 +162,10 @@ test("Quick shopping preserves previous items, merges a repeated size and blocks
   const original = {id:1,qty:1,colour:"Black",size:"L"};
   const customer = buyer("https:",[original]);
   assert.ok(customer.open(103).includes("other bag items"));
-  customer.submit("S","bag");
+  customer.submit("S","bag","Ivory");
   assert.equal(customer.checkout(),false);
   customer.open(103);
-  customer.submit("S");
+  customer.submit("S","checkout","Ivory");
   assert.deepEqual(customer.cart(),[original,{id:103,colour:"Ivory",size:"S",qty:2}]);
   assert.ok(customer.checkout());
   assert.equal(customer.evaluate('productById(103).availability="OutOfStock"; card(productById(103)).includes("data-buy")'),false);
