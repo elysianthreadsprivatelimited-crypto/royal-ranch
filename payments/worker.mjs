@@ -68,6 +68,14 @@ const stockGuard = `NOT EXISTS (
         > json_extract(desired.value,'$.opening')
 )`;
 
+// A retry must follow the same payment rules as reopening a saved link.
+function pendingTransfer(db,key) {
+  return db.prepare(`SELECT t.reference,t.total_paise,t.details FROM royal_transfers t
+    WHERE t.reference=? AND NOT EXISTS (
+      SELECT 1 FROM royal_fulfilment f WHERE f.source='transfer' AND f.reference=t.reference
+        AND (f.stage IN ('Cancelled','Returned') OR f.confirmed_at IS NOT NULL)
+    )`).bind(key).first();
+}
 async function transferRequest(env, reference, total, details) {
   const beneficiary = transferSettings(env);
   if (!beneficiary) return reject(503);
@@ -77,7 +85,7 @@ async function transferRequest(env, reference, total, details) {
     ON CONFLICT(reference) DO NOTHING`)
     .bind(reference,amount,details,details).run();
   if (!inserted.meta.changes) {
-    const row = await env.DB.prepare("SELECT * FROM royal_transfers WHERE reference=? AND NOT EXISTS (SELECT 1 FROM royal_fulfilment f WHERE f.source='transfer' AND f.reference=royal_transfers.reference AND f.stage IN ('Cancelled','Returned'))").bind(reference).first();
+    const row = await pendingTransfer(env.DB,reference);
     if (!row || row.total_paise !== amount || row.details !== details) return reject(409);
   }
   return json({reference, now:amount, delivery:0, status:"pending", beneficiary});
@@ -176,8 +184,7 @@ async function paymentLink(env, data) {
     if (digest === env.ROYAL_INVOICE_LINK_HASH) return json({kind:"invoice",beneficiary});
   }
   if (!referenceOK(key)) return reject(404);
-  const row = await env.DB.prepare("SELECT reference,total_paise FROM royal_transfers WHERE reference=? AND NOT EXISTS (SELECT 1 FROM royal_fulfilment f WHERE f.source='transfer' AND f.reference=royal_transfers.reference AND (f.stage IN ('Cancelled','Returned') OR f.confirmed_at IS NOT NULL))")
-    .bind(key).first();
+  const row = await pendingTransfer(env.DB,key);
   if (!row || !Number.isSafeInteger(row.total_paise) || row.total_paise <= 0) return reject(404);
   return json({kind:"order",reference:row.reference,now:row.total_paise,beneficiary});
 }

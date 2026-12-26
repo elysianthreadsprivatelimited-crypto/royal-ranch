@@ -837,6 +837,9 @@ function unitsFor(p,colour,size) {
 function stockMessage(p,form,note) {
   if (!note || !p.stock) return;
   const v=selectionOf(p,form.elements.colour?.value || p.colours[0],form.elements.size?.value || p.sizes[0]);
+  const blocked=!canBuyNow(p) || (v && availableUnits.get(v.sku)===0 &&
+    (p.sizes.length===1 || !!form.elements.size?.value));
+  form.querySelectorAll?.('button[type="submit"]').forEach(button=>button.disabled=!!blocked);
   if (!v || (p.sizes.length>1 && !form.elements.size?.value)) {
     note.textContent="Choose a size to check availability.";
     return;

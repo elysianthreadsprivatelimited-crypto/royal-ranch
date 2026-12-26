@@ -339,6 +339,9 @@ async function main() {
     assert.deepEqual(Object.keys(details.beneficiary).sort(),["account","branch","ifsc","name","payee"]);
     for(const privateData of [request.address,request.phone,request.customer]) assert.ok(!JSON.stringify(details).includes(privateData));
     assert.equal((await call("link",{key:body.reference},server)).status,404);
+    db.prepare("INSERT INTO royal_fulfilment(source,reference,confirmed_at) VALUES('transfer',?,unixepoch())").run(reference);
+    assert.equal((await call("link",{key:reference},server)).status,404);
+    assert.equal((await call("transfer",request,server)).status,409);
   });
   await test("Full Razorpay checkout verifies INR payments with no cash due",async()=>{
     const previous = payment;

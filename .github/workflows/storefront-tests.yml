@@ -1,7 +1,7 @@
 name: Storefront checks
 on:
   push:
-    branches: [main, royal-ranch/store-services-catalogue]
+    branches: [main]
   pull_request:
     branches: [main]
 

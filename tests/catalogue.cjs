@@ -39,7 +39,7 @@ test("Explore, drawer and footer link the same accounts and profiles. Chat stays
   const nodes={}, find=id=>nodes[id]??={setAttribute(){},querySelector:find,showModal(){}};
   const document={querySelector:find,querySelectorAll:()=>[],body:{dataset:{page:"explore"}},addEventListener(){}};
   const app=vm.runInNewContext(logic+"\n"+read("js/main.js").split("\nnavigation();")[0]+
-    "\nnavigation();footer();({shopAnswer,STORE})",{document,location:{protocol:"https:",search:""},window:{},URLSearchParams});
+    "\nnavigation();footer();({shopAnswer,STORE,availableUnits,stockMessage})",{document,location:{protocol:"https:",search:""},window:{},URLSearchParams});
   find("#menu").onclick();
   const links=["admin.html","admin.html#staff","account.html","admin.html#portal","investors.html","franchise.html",...Object.values(app.STORE.social)];
   assert.equal(links.length,10);
@@ -47,6 +47,15 @@ test("Explore, drawer and footer link the same accounts and profiles. Chat stays
     for(const link of links)assert.ok(page.includes('href="'+link+'"'),link);
     assert.ok(page.match(/noopener noreferrer/g).length>=4);
   }
+  const submit={}, note={}, form={elements:{size:{value:"S"},colour:{value:"Ivory"}},querySelectorAll:()=>[submit]};
+  const style=products.find(item=>item.id===103);
+  app.availableUnits.set("RR-103-01-02",0);
+  app.stockMessage(style,form,note);
+  assert.ok(submit.disabled);
+  assert.match(note.textContent,/Sold out/);
+  form.elements.colour.value="Navy";
+  app.stockMessage(style,form,note);
+  assert.ok(!submit.disabled);
   assert.match(app.shopAnswer("Returns"),/7 days/);
   assert.match(app.shopAnswer("Pay on delivery"),/unavailable/);
   assert.match(app.shopAnswer("RR-103-01-02"),/rr-103/);
