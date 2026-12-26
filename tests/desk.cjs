@@ -214,3 +214,19 @@ test("Mobile bag handoff validates merchandise, ignores client prices, requires 
     }else assert.equal(nodes["#app-confirm"],undefined);
   }
 });
+
+test("Staff inventory is read-only, bound to an approved identity and revocable",async()=>{
+  const member=who("rr-staff","associate@example.test");
+  const entry={email:"associate@example.test",name:"Associate",active:true};
+  assert.equal((await request("stockroom",null,{})).status,401);
+  assert.equal((await request("stockroom",null,member)).status,403);
+  assert.equal((await request("staff",entry)).status,200);
+  assert.equal((await request("session",null,member)).role,"staff");
+  assert.ok(Array.isArray((await request("stockroom",null,member)).reserved));
+  assert.equal((await request("stockroom",null,who("other",entry.email))).status,403);
+  for(const [path,data] of [["staff"],["staff",entry],["orders",{}],["partners"],["overview"],["stock",{}],["cases"]]){
+    assert.equal((await request(path,data,member)).status,403);
+  }
+  assert.equal((await request("staff",{...entry,active:false})).status,200);
+  assert.equal((await request("stockroom",null,member)).status,403);
+});

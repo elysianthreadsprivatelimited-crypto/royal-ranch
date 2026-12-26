@@ -135,6 +135,17 @@ async function ownerDesk(db,path,url,d,user,email) {
       await writeDesk(db,"INSERT INTO royal_ads(name,channel,spend,clicks,sales) VALUES(?,?,?,?,?)",
         d.name,d.channel,d.spend,d.clicks,d.sales);
       break;
+    case "GET staff":
+      return json({rows:await staffRows(db,"SELECT email,name,active FROM royal_staff WHERE active>=? ORDER BY updated_at DESC LIMIT 500",0)});
+    case "POST staff": {
+      if(!deskText(d.email,150,5)||!/^\S+@[^\s@]+\.[^\s@]+$/.test(d.email)||!deskText(d.name,80,1)||typeof d.active!=="boolean")return deskBad();
+      const address=d.email.trim().toLowerCase();
+      if(address===email)return deskBad();
+      await writeDesk(db,`INSERT INTO royal_staff(email,name,active) VALUES(?,?,?)
+        ON CONFLICT(email) DO UPDATE SET name=excluded.name, active=excluded.active, updated_at=unixepoch()`,
+        address,d.name.trim(),Number(d.active));
+      break;
+    }
     case "GET partners":
       return json({rows:await staffRows(db,"SELECT email,name,active FROM royal_partners WHERE active>=? ORDER BY updated_at DESC LIMIT 500",0)});
     case "POST partner": {
@@ -174,6 +185,22 @@ async function storeDesk(request,env,url) {
   if(!user||!email)return deskError(401,"Sign in with ChatGPT to continue.");
   const owner=!reviewOwner(request,env).error;
   const denied=()=>deskError(403,"This account does not have access. Ask the store owner or switch accounts.");
+  // Only inventory is shared with staff. Bind the first approved login to
+  // its stable account ID and check for revocation on every request.
+  if(path==="GET session" || path==="GET stockroom"){
+    if(!owner) {
+      const approved=await db.prepare("SELECT account_id FROM royal_staff WHERE email=? AND active=1").bind(email).first();
+      if(approved) {
+        if(!approved.account_id) {
+          await writeDesk(db,"UPDATE royal_staff SET account_id=? WHERE email=? AND active=1 AND account_id IS NULL",user,email);
+        }
+        const bound=await db.prepare("SELECT account_id FROM royal_staff WHERE email=? AND active=1").bind(email).first();
+        if(bound?.account_id!==user) return denied();
+        if(path==="GET session")return json({role:"staff",email});
+      } else if(path==="GET stockroom")return denied();
+    }
+    if(path==="GET stockroom")return json({reserved:await staffRows(db,"SELECT sku,units FROM royal_reserved_skus WHERE units>?",0)});
+  }
   if(!owner){
     if(!["GET session","GET my-cases","POST case"].includes(path)) return denied();
     // Bind an approved address to its stable Site account on first sign-in.

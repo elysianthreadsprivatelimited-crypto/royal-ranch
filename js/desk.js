@@ -8,7 +8,7 @@
   const sections = {
     search:"Search",home:"Home",listings:"Listings and Inventory",pricing:"Pricing",
     customers:"Impressions and Customers",orders:"Orders and Returns",growth:"Growth",payments:"Payments",
-    reports:"Reports",fbm:"FBM",support:"Support",advertising:"Advertising",mdirect:"mdirect",portal:"Partner portal"
+    reports:"Reports",fbm:"FBM",support:"Support",advertising:"Advertising",mdirect:"mdirect",staff:"Staff & stock",portal:"Partner portal"
   };
   const owner=()=>session?.role==="owner";
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -41,10 +41,10 @@
     return result;
   }
   function gateText(){
-    const partner=location.hash==="#portal";
-    $("#gate h1").textContent=partner?"Partner portal":"Store admin";
-    $("#desk-login").href="/signin-with-chatgpt?return_to="+encodeURIComponent(partner?"/admin#portal":"/admin");
-    gate.querySelectorAll("nav a").forEach(a=>a.setAttribute("aria-current",String(a.hash===(partner?"#portal":"#home"))));
+    const partner=location.hash==="#portal", staff=location.hash==="#staff";
+    $("#gate h1").textContent=partner?"Partner portal":staff?"Staff login":"Store admin";
+    $("#desk-login").href="/signin-with-chatgpt?return_to="+encodeURIComponent(partner?"/admin#portal":staff?"/admin#staff":"/admin");
+    gate.querySelectorAll("nav a").forEach(a=>a.setAttribute("aria-current",String(a.hash===(partner?"#portal":staff?"#staff":"#home"))));
   }
   function lock(code){
     session=summary=stats=stock=rows=previous=null;
@@ -52,7 +52,7 @@
     orderList=[];cases=[];partners=[];query="";offset=0;
     dialog.close();dialog.replaceChildren();view.replaceChildren();nav.replaceChildren();
     app.hidden=true;gate.hidden=false;gateText();
-    $("#gate-note").textContent=code===403?"This account does not have access. Switch accounts or ask the owner for partner access.":
+    $("#gate-note").textContent=code===403?"This account does not have access. Switch accounts or ask the owner to grant access.":
       code===401?"Use your authorised ChatGPT account.":code===0?"Open the hosted store to sign in.":"Unable to check access. Refresh to retry.";
     $("#desk-login").hidden=code!==401;
     $("#desk-switch").hidden=code!==403;
@@ -62,8 +62,8 @@
     if(location.protocol==="file:")return lock(0);
     try{
       session=await api("session");
-      if(!["owner","partner"].includes(session.role))return lock(403);
-      const keys=owner()?Object.keys(sections):["portal"];
+      if(!["owner","partner","staff"].includes(session.role))return lock(403);
+      const keys=owner()?Object.keys(sections):session.role==="staff"?["staff"]:["portal"];
       nav.innerHTML=keys.map(key=>`<a href="#${key}">${sections[key]}</a>`).join("")+
         (owner()?'<a href="review-admin.html">Verified reviews</a>':"")+'<a href="index.html">View store</a>';
       gate.hidden=true;app.hidden=false;
@@ -205,10 +205,13 @@
       const s=stats.get(p.id)||{};
       return [p.id,p.name,p.price,s.impression||0,s.click||0,s.view||0,s.bag||0];
     })]:[["Date (IST)",...headings.map(h=>h[1])],...rows.map(r=>[r.day,...headings.map(([k])=>k==="revenue"?r[k]/100:r[k])])];
+    exportRows(values,type+"-"+rows[0].day);
+  }
+  function exportRows(values,filename){
     const csv=values.map(line=>line.map(cell=>'"'+String(cell).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(",")).join("\r\n");
     const a=document.createElement("a");
     a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));
-    a.download="Royal-Ranch-"+type+"-"+rows[0].day+".csv";
+    a.download="Royal-Ranch-"+filename+".csv";
     a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   }
   function adBox(list){
@@ -230,6 +233,61 @@
         <h3>${esc(c.subject)}</h3><p>${esc(c.message)}</p>
         ${c.reply?`<p class="answer"><strong>Royal Ranch</strong> · ${esc(c.reply)}</p>`:""}
         ${owner()?button("Update case",`data-reply="${i}"`):""}</article>`).join("")||empty("No requests yet."));
+  }
+  function renderStockroom(reserved,people){
+    const held=new Map(reserved.map(r=>[r.sku,r.units]));
+    const catalogue=products.flatMap(p=>inventoryFor(p).map(v=>({
+      ...v,p,available:Math.max(0,v.units-(held.get(v.sku)||0))
+    })));
+    const access=owner()?panel("Staff access",`
+      <p class="desk-tip">Staff can search and download stock only. Give each team member the
+        <a class="text-link" href="admin.html#staff">staff login link</a> after approving their ChatGPT email.</p>
+      <form id="add-staff" class="desk-form">${field("Staff name","name","",80)}
+        <label>Sign-in email<input name="email" type="email" maxlength="150" required></label>${submit("Grant staff access")}</form>
+      ${table(["Staff","Email","Access","Action"],people.map((r,i)=>[
+        esc(r.name),esc(r.email),r.active?"Active":"Revoked",button(r.active?"Revoke":"Restore",'data-staff="'+i+'"')
+      ]),"No staff accounts approved.")}`):"";
+    view.innerHTML=panel("Stock by size and colour",`
+      <p class="desk-tip">${num(catalogue.length)} combinations across ${products.length} styles. Available counts exclude reservations. Refresh to see new orders.</p>
+      <label>Find a stock item<input type="search" id="stock-search" placeholder="Style, stock code, colour or size"></label>
+      <p id="matches" role="status" class="desk-tip"></p><div id="stock-rows"></div>
+      <div class="row">${button("Previous",'id="stock-prev"')}${button("Next",'id="stock-next"')}</div>`,
+      button("Download catalogue",'id="stock-csv"'))+access;
+    let filtered=catalogue, start=0;
+    function draw(){
+      $("#matches").textContent=filtered.length?(start+1)+"–"+Math.min(filtered.length,start+30)+" of "+num(filtered.length):"No matching items";
+      $("#stock-rows").innerHTML=table(["Code","Product","Colour","Size","Price","Discount","Available"],filtered.slice(start,start+30).map(v=>[
+        esc(v.sku),sku(v.p),esc(v.colour),esc(v.size),money(v.p.price),v.p.discountPercent+"%",v.available
+      ]));
+      $("#stock-prev").disabled=start===0;
+      $("#stock-next").disabled=start+30>=filtered.length;
+    }
+    $("#stock-search").oninput=e=>{
+      const words=e.target.value.trim().toLowerCase().split(/\s+/);
+      filtered=catalogue.filter(v=>{
+        const label=[v.sku,v.p.name,v.p.category,v.colour,v.size].join(" ").toLowerCase();
+        return words.every(w=>label.includes(w));
+      });
+      start=0;draw();
+    };
+    $("#stock-prev").onclick=()=>{start=Math.max(0,start-30);draw();};
+    $("#stock-next").onclick=()=>{if(start+30<filtered.length)start+=30;draw();};
+    $("#stock-csv").onclick=()=>exportRows([["SKU","Style","Description","Colour","Size","Opening stock","Available","Original INR","Discount %","Price INR","URL"],
+      ...filtered.map(v=>[v.sku,v.p.name,v.p.description,v.colour,v.size,v.units,v.available,v.p.originalPrice,v.p.discountPercent,v.p.price,productInfo(v.p).url+"?sku="+v.sku])],"Catalogue");
+    draw();
+    if(!owner())return;
+    // A private design preview only. Never mix sample stars into the shop or its structured data.
+    view.insertAdjacentHTML("beforeend",`<details class="desk-panel">
+      <summary>Simulated star ratings · Owner preview only</summary>
+      <p>These examples are not customer reviews. They are never published or exported.</p>
+      ${table(["Style","Sample stars"],products.map(p=>[esc(p.name),((30+(p.id*13)%21)/10).toFixed(1)+" / 5 ★"]))}
+    </details>`);
+    $("#add-staff").onsubmit=e=>saveForm(e,"staff",data=>({...data,active:true}));
+    view.querySelectorAll("[data-staff]").forEach(btn=>btn.onclick=()=>{
+      const member=people[+btn.dataset.staff];
+      openDialog("Staff access",`<form id="staff-change"><p>${member.active?"Revoke":"Restore"} access for ${esc(member.email)}?</p>${submit("Confirm change")}</form>`);
+      $("#staff-change").onsubmit=e=>saveForm(e,"staff",()=>({...member,active:!member.active}));
+    });
   }
   function partnerBox(list){
     return panel("Partner access",`<p class="desk-tip">Add a partner’s ChatGPT sign-in email, then share the <a class="text-link" href="admin.html#portal">partner login link</a>. No invitation is sent. Partners see only their own requests and replies. Manage replies in Support.</p>
@@ -271,18 +329,25 @@
     const seq=++revision;
     orderTask++;
     const hash=location.hash.slice(1);
-    section=owner()?(Object.hasOwn(sections,hash)?hash:"home"):"portal";
+    section=owner()?(Object.hasOwn(sections,hash)?hash:"home"):session.role==="staff"?"staff":"portal";
     if(!refresh){offset=0;filter="";query="";}
     toggle(false);dialog.close();dialog.replaceChildren();
     view.replaceChildren();status.textContent="Loading…";
     nav.querySelectorAll("a").forEach(a=>a.setAttribute("aria-current",String(a.hash==="#"+section)));
     $("#desk-title").textContent=sections[section];
-    $("#access-label").textContent=owner()?"Royal Ranch · Owner":"Royal Ranch · Partner";
+    $("#access-label").textContent=owner()?"Royal Ranch · Owner":session.role==="staff"?"Royal Ranch · Staff":"Royal Ranch · Partner";
     document.title=sections[section]+" | Royal Ranch";
     $("#range-label").hidden=!["home","customers","growth","reports"].includes(section);
     try {
       let html;
-      if(section==="portal" && owner()){
+      if(section==="staff"){
+        const stockroom=await api("stockroom");
+        const people=owner()?(await api("staff")).rows:[];
+        if(seq!==revision)return;
+        renderStockroom(stockroom.reserved,people);
+        status.textContent=note;
+        return;
+      } else if(section==="portal" && owner()){
         const data=await api("partners");if(seq!==revision)return;
         partners=data.rows;html=partnerBox(partners);
       } else if(section==="portal" || section==="support"){
