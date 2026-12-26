@@ -478,7 +478,10 @@ document.addEventListener("click", event => {
       ${single ? `<p>${escapeHTML(p.sizes[0])}</p>` : `<fieldset><legend>${label}</legend>
         <div class="choices">${variants("size",p.sizes,true)}</div>
       </fieldset>`}
+      <p>${escapeHTML(p.description)}</p>
       <small>AI illustration · <a href="${productLink(p)}">View product details</a></small>
+      ${buyingTerms()}
+      <small id="quick-stock" role="status"></small>
       ${cart.length ? "<p>Your other bag items will also be included at checkout.</p>" : ""}
       <div class="stack">
         <button class="btn" type="submit" value="checkout">Continue to checkout</button>
@@ -486,6 +489,11 @@ document.addEventListener("click", event => {
       </div>
     </form>`, "quick-order");
   const form = $("#quick-order");
+  if (form.elements) {
+    form.onchange=()=>stockMessage(p,form,$("#quick-stock"));
+    form.onchange();
+    requestStock(p,form);
+  }
   form.onsubmit = e => {
     e.preventDefault();
     const size = single ? p.sizes[0] : form.elements.size.value;
@@ -558,6 +566,9 @@ function home() {
 
 // Shop filters can be combined and shared in a URL.
 function matchesSearch(item, search) {
+  if (/^RR-\d{3}-\d{2}-\d{2}$/i.test(search.trim())) {
+    return inventoryFor(item).some(v=>v.sku===search.trim().toUpperCase());
+  }
   const season = winterIds.includes(item.id) ? "winter collection winterwear" :
     summerIds.includes(item.id) ? "summer collection summerwear" : "";
   const text = [item.name, item.category, item.collection, season, item.styleCode, item.tags,
@@ -707,6 +718,7 @@ function productPage() {
         <h1>${escapeHTML(p.name)}</h1>
         <button id="rating-jump" class="plain text-link" type="button" data-rating="${p.id}" hidden></button>
         <p class="price">${productPriceHTML(p)}</p><p>${escapeHTML(p.description)}</p>
+        ${buyingTerms()}
         <small class="sample-note">${info.verified ? {InStock:"In stock", OutOfStock:"Out of stock", PreOrder:"Available for pre-order"}[p.availability] : "Sample design and price · For preview only"}</small>
         <small>AI illustration. Ask a stylist for photos of the actual piece.</small>
         <form id="select-product">
@@ -714,12 +726,13 @@ function productPage() {
           <small>Shown in ${p.colours[0]}. Ask for current photos before ordering.</small>
           <div class="row"><span>${p.category === "Footwear" ? "Size (India / UK)" : p.category === "Kids" ? "Size in years" : "Size"}</span><button type="button" class="text-link" id="size-chart">Size guide</button></div>
           <div class="choices" role="group" aria-label="Select size">${variants("size",p.sizes,p.sizes.length > 1)}</div>
+          <small id="stock-note" role="status"></small>
           ${canBuyNow(p) ? `<button class="btn buy-now" type="submit" value="checkout">Buy now</button>
             ${cart.length ? "<small>Checkout includes all items in your bag.</small>" : ""}` : ""}
           <div class="buy"><button class="btn" type="submit">${icon("bag")} Add to bag</button>${heart(p)}</div>
           <a target="_blank" rel="noopener noreferrer" class="btn outline" id="ask">${icon("whatsapp")} Ask a stylist</a>
         </form>
-        <details><summary>Shipping &amp; returns</summary><p>Share your PIN code for a delivery estimate and confirm return eligibility before payment. <a href="shipping.html">Shipping</a> · <a href="returns.html">Return information</a></p></details>
+        <details><summary>Shipping &amp; returns</summary><p>Share your PIN code for a delivery estimate. Easy returns within 7 days of delivery. No exchanges. <a href="shipping.html">Shipping</a> · <a href="returns.html">Return information</a></p></details>
         <details><summary>Product &amp; authenticity</summary><p>Reference RR-${p.id}. This is an illustrative image. Ask our team for the label, materials, origin and any applicable certificates for the piece.</p></details>
       </div>
     </section>
@@ -736,11 +749,13 @@ function productPage() {
     buy.disabled = true;
   }
   form.onchange = () => {
+    stockMessage(p,form,$("#stock-note"));
     const sizeNote = form.elements.size.value ? ", size " + form.elements.size.value : "";
     $("#ask").href = waLink("I’m interested in " + p.name + " (RR-" + p.id + "), " + form.elements.colour.value + sizeNote + ". Can you confirm the fit and availability?");
     $(".floating").href = $("#ask").href;
   };
   form.onchange();
+  requestStock(p,form);
   form.onsubmit = e => {
     e.preventDefault();
     if (info.verified && p.availability === "OutOfStock") return toast("This piece is out of stock.");
@@ -749,11 +764,40 @@ function productPage() {
   };
 }
 
+// The displayed quantity is advisory. Checkout checks the current stock again.
+const availableUnits = new Map();
+function unitsFor(p,colour,size) {
+  const v=selectionOf(p,colour,size);
+  return v ? (availableUnits.get(v.sku) ?? v.units) : 0;
+}
+function stockMessage(p,form,note) {
+  if (!note || !p.stock) return;
+  const v=selectionOf(p,form.elements.colour?.value || p.colours[0],form.elements.size?.value || p.sizes[0]);
+  if (!v || (p.sizes.length>1 && !form.elements.size?.value)) {
+    note.textContent="Choose a size to check availability.";
+    return;
+  }
+  const count=unitsFor(p,v.colour,v.size);
+  const text=availableUnits.has(v.sku) ? (count ? count+" available" : "Sold out") : "Stock checked at checkout";
+  note.textContent=v.sku+" · "+text;
+}
+async function requestStock(p,form) {
+  if (directFile || typeof fetch!=="function") return;
+  try {
+    const data=await paymentAPI("inventory?id="+p.id);
+    for(const v of inventoryFor(p)){
+      const count=data.stock?.[v.sku];
+      if(Number.isInteger(count) && count>=0 && count<=v.units) availableUnits.set(v.sku,count);
+    }
+    if(form.isConnected)form.onchange();
+  } catch { /* Never promise availability if the live count cannot be loaded. */ }
+}
 function addSelection(p, colour, size, checkoutNow) {
   if (!p.colours.includes(colour) || !p.sizes.includes(size)) return toast("Please choose a valid colour and size.");
   if (checkoutNow && !canBuyNow(p)) return toast("This piece is unavailable.");
   const match = cart.find(row => row.id === p.id && row.size === size && row.colour === colour);
-  if (match?.qty === 99) return toast("Maximum of 99 per selection.");
+  const limit=unitsFor(p,colour,size);
+  if ((match?.qty||0) >= limit) return toast(limit ? "Maximum "+limit+" for this size and colour." : "Sold out. Choose another option.");
   if (match) match.qty++;
   else cart.push({id:p.id,colour,size,qty:1});
   saveCart();
@@ -801,6 +845,7 @@ function summary(isBag) {
   }).join("");
   return `<div class="panel order-summary">
     <h2>Order summary</h2>
+    ${buyingTerms()}
     ${isBag ? "" : lines + (gift ? "<p>Gift wrapping requested</p>" : "")}
     ${productSavings ? `<div class="row"><span>Original subtotal</span><span>${money(subtotal + productSavings)}</span></div>
     <div class="row savings"><span>Product discounts</span><span>−${money(productSavings)}</span></div>` : ""}
@@ -815,7 +860,7 @@ function summary(isBag) {
       "Cash on delivery · " + paiseText(codPlan.now) + " non-refundable advance (20%) and " + paiseText(codPlan.delivery) + " in cash on delivery." :
       "Full payment is required before dispatch."}</p>
     <p class="pay-cod">For personal shopping, choose WhatsApp concierge at checkout.</p>` : ""}
-    ${!canOrder(cart,products) ? "<small>Preview only · Payments are disabled for this bag.</small>" : ""}
+    ${!canOrder(cart,products) ? "<small>Review the sizes and quantities in your bag. An item is unavailable or exceeds stock.</small>" : ""}
     ${isBag ? '<a class="btn" href="checkout.html">Proceed to checkout</a>' : '<a class="text-link" href="cart.html">Edit bag or apply a discount code</a>'}
   </div>`;
 }
@@ -837,7 +882,7 @@ function renderBag() {
           <div class="quantity">
             <button data-row="${i}" data-action="minus" aria-label="Decrease quantity of ${p.name}" ${line.qty===1?"disabled":""}>−</button>
             <output>${line.qty}</output>
-            <button data-row="${i}" data-action="plus" aria-label="Increase quantity of ${p.name}" ${line.qty===99?"disabled":""}>+</button>
+            <button data-row="${i}" data-action="plus" aria-label="Increase quantity of ${p.name}" ${line.qty>=unitsFor(p,line.colour,line.size)?"disabled":""}>+</button>
           </div>
           <button class="text-link" data-row="${i}" data-action="remove" aria-label="Remove ${p.name}">Remove</button>
         </div>
@@ -863,7 +908,11 @@ function renderBag() {
   $$("[data-row]").forEach(button => button.onclick = () => {
     const {row, action} = button.dataset;
     if (action === "remove") cart.splice(Number(row), 1);
-    else cart[row].qty += action === "plus" ? 1 : -1;
+    else {
+      const line=cart[row];
+      if(action==="plus" && line.qty>=unitsFor(productById(line.id),line.colour,line.size))return;
+      line.qty += action === "plus" ? 1 : -1;
+    }
     saveCart();
     renderBag();
     $(`[data-row="${row}"][data-action="${action}"]`)?.focus({preventScroll:true});
@@ -897,6 +946,7 @@ async function paymentAPI(path, data) {
     body: data ? JSON.stringify(data) : undefined,
     signal: AbortSignal.timeout(20000)
   });
+  if (result.status===409) throw Object.assign(Error("Check stock and your payment reference."),{conflict:true});
   if (!result.ok || !result.headers.get("content-type")?.includes("application/json")) throw Error("Checkout unavailable");
   return result.json();
 }
@@ -1121,7 +1171,7 @@ function checkout() {
   updateChoice();
   if (available) $("#bank-info").textContent = "Direct bank transfer is currently unavailable.";
   notice.textContent = available ? "Online payment is unavailable. Ask the boutique for assistance." :
-    "Preview only. You can ask about these items on WhatsApp. No payment will be collected.";
+    "An item is unavailable or exceeds stock. Edit your bag or ask us on WhatsApp. No payment will be collected.";
   if (available && !directFile && location.protocol === "https:") {
     notice.textContent = "Checking available payment methods…";
     $("#bank-info").textContent = "Checking payment options…";
@@ -1251,8 +1301,9 @@ function checkout() {
       form.tabIndex = -1;
       form.focus();
       form.scrollIntoView({block:"start"});
-    } catch {
+    } catch (error) {
       lock(false);
+      if(error.conflict) return inform("Stock or order details changed. Check your bag. If already debited, contact us before retrying.");
       inform("We couldn’t load the bank details. Please contact the boutique before sending any money.");
     }
   }
@@ -1271,6 +1322,14 @@ function checkout() {
         name: "Royal Ranch", description: plan.delivery ? "20% non-refundable advance" : "Full payment",
         prefill: { name: details.customer, contact: "+91" + details.phone.replace(/\D/g,"").slice(-10) },
         theme: { color: "#141310" },
+        timeout: 720,
+        // Razorpay decides which enabled methods are eligible for this order.
+        config: { display: {
+          blocks: { preferred: { name: "Pay online", instruments: [
+            {method:"upi"}, {method:"card"}, {method:"netbanking"}
+          ] } },
+          sequence:["block.preferred"], preferences:{show_default_blocks:false}
+        } },
         handler(response) {
           checking = true;
           verify(order, response);
@@ -1283,8 +1342,9 @@ function checkout() {
       };
       inform("Order reference " + order.reference);
       new window.Razorpay(options).open();
-    } catch {
+    } catch (error) {
       lock(false);
+      if(error.conflict) return inform("Stock or order details changed. Check your bag. If already debited, contact us before retrying.");
       inform("Checkout could not start. Review your bag or ask the boutique for help. If already debited, please don’t retry.");
     }
   }

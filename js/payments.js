@@ -34,11 +34,16 @@ function paymentPlan(total, method) {
 
 // A mixed bag stays in preview until every line is ready to sell.
 function canOrder(lines, catalogue) {
+  const seen = new Set();
   return Array.isArray(lines) && lines.length > 0 && lines.every(line => {
+    const key=JSON.stringify([line?.id,line?.colour,line?.size]);
+    if (seen.has(key)) return false;
+    seen.add(key);
     const item = catalogue.find(p => p.id === line?.id);
     return item?.verified === true && item.availability === "InStock" &&
       Number.isSafeInteger(item.price) && item.price > 0 &&
       item.colours.includes(line.colour) && item.sizes.includes(line.size) &&
-      Number.isInteger(line.qty) && line.qty > 0 && line.qty <= 99;
+      Number.isInteger(line.qty) && line.qty > 0 && line.qty <= 99 &&
+      (!item.stock || line.qty <= (item.stock[item.colours.indexOf(line.colour)]?.[item.sizes.indexOf(line.size)] ?? 0));
   });
 }

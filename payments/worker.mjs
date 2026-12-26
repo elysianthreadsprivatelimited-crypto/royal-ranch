@@ -59,15 +59,25 @@ function transferSettings(env) {
   return result;
 }
 
+// Check the whole basket and reserve it in one SQLite write. Concurrent orders
+// cannot both reserve the last unit. Never trust quantities supplied as stock.
+const stockGuard = `NOT EXISTS (
+  SELECT 1 FROM json_each(?, '$.items') desired
+  LEFT JOIN royal_reserved_skus reserved ON reserved.sku=json_extract(desired.value,'$.sku')
+  WHERE json_extract(desired.value,'$.qty') + coalesce(reserved.units,0)
+        > json_extract(desired.value,'$.opening')
+)`;
+
 async function transferRequest(env, reference, total, details) {
   const beneficiary = transferSettings(env);
   if (!beneficiary) return reject(503);
   const amount = total * 100;
   const inserted = await env.DB.prepare(`INSERT INTO royal_transfers
-    (reference,total_paise,details) VALUES (?,?,?) ON CONFLICT(reference) DO NOTHING`)
-    .bind(reference,amount,details).run();
+    (reference,total_paise,details) SELECT ?,?,? WHERE ${stockGuard}
+    ON CONFLICT(reference) DO NOTHING`)
+    .bind(reference,amount,details,details).run();
   if (!inserted.meta.changes) {
-    const row = await env.DB.prepare("SELECT * FROM royal_transfers WHERE reference=?").bind(reference).first();
+    const row = await env.DB.prepare("SELECT * FROM royal_transfers WHERE reference=? AND NOT EXISTS (SELECT 1 FROM royal_fulfilment f WHERE f.source='transfer' AND f.reference=royal_transfers.reference AND f.stage IN ('Cancelled','Returned'))").bind(reference).first();
     if (!row || row.total_paise !== amount || row.details !== details) return reject(409);
   }
   return json({reference, now:amount, delivery:0, status:"pending", beneficiary});
@@ -89,8 +99,10 @@ async function createOrder(env, data, mode, transfer = false, customerKey) {
   const plan = paymentPlan(total, method);
   if (!plan || total !== data.expectedTotal || (method === "cod" && consent !== true)) return reject();
   const items = cart.map(({id, colour, size, qty}) => {
-    const {name,price,originalPrice,discountPercent} = products.find(p => p.id === id);
-    return {id,name,price,originalPrice,discountPercent,colour,size,qty};
+    const item=products.find(p=>p.id===id);
+    const {name,price,originalPrice,discountPercent}=item;
+    const option=selectionOf(item,colour,size);
+    return {id,name,price,originalPrice,discountPercent,colour,size,qty,sku:option.sku,opening:option.units};
   });
   const details = JSON.stringify({items,subtotal,productSavings,discount,promo,customer,phone,address,gift,note:gift ? note : "",customerKey});
   if (transfer) return transferRequest(env,reference,total,details);
@@ -98,11 +110,13 @@ async function createOrder(env, data, mode, transfer = false, customerKey) {
   // Reserve the reference before contacting Razorpay. Concurrent retries use one order.
   const inserted = await db.prepare(`INSERT INTO royal_orders
     (reference,mode,method,consent,total_paise,now_paise,delivery_paise,details)
-    VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(reference) DO NOTHING`)
-    .bind(reference,mode,method,Number(method==="cod"),total*100,plan.now,plan.delivery,details).run();
+    SELECT ?,?,?,?,?,?,?,? WHERE ?='test' OR ${stockGuard}
+    ON CONFLICT(reference) DO NOTHING`)
+    .bind(reference,mode,method,Number(method==="cod"),total*100,plan.now,plan.delivery,details,mode,details).run();
   if (!inserted.meta.changes) {
     const row = await db.prepare("SELECT * FROM royal_orders WHERE reference=?").bind(reference).first();
-    if (!row || row.mode !== mode || row.method !== method || row.details !== details ||
+    if (!row || (mode==="live" && row.created_at*1000 < Date.now()-15*60000) ||
+        row.mode !== mode || row.method !== method || row.details !== details ||
         row.now_paise !== plan.now || row.delivery_paise !== plan.delivery) return reject(409);
     return orderResponse(env,row);
   }
@@ -162,7 +176,7 @@ async function paymentLink(env, data) {
     if (digest === env.ROYAL_INVOICE_LINK_HASH) return json({kind:"invoice",beneficiary});
   }
   if (!referenceOK(key)) return reject(404);
-  const row = await env.DB.prepare("SELECT reference,total_paise FROM royal_transfers WHERE reference=?")
+  const row = await env.DB.prepare("SELECT reference,total_paise FROM royal_transfers WHERE reference=? AND NOT EXISTS (SELECT 1 FROM royal_fulfilment f WHERE f.source='transfer' AND f.reference=royal_transfers.reference AND (f.stage IN ('Cancelled','Returned') OR f.confirmed_at IS NOT NULL))")
     .bind(key).first();
   if (!row || !Number.isSafeInteger(row.total_paise) || row.total_paise <= 0) return reject(404);
   return json({kind:"order",reference:row.reference,now:row.total_paise,beneficiary});
@@ -171,6 +185,14 @@ async function paymentLink(env, data) {
 async function payments(request,env,url) {
   const route = url.pathname.slice(apiPath.length);
   const mode = activeMode(env);
+  if (route === "inventory" && request.method === "GET") {
+    const id=Number(url.searchParams.get("id")), p=byId.get(id);
+    if(!p || !p.verified || !env.DB) return reject(404);
+    const items=inventoryFor(p);
+    const held=await staffRows(env.DB,"SELECT sku,units FROM royal_reserved_skus WHERE sku LIKE ?",items[0].sku.split("-").slice(0,2).join("-")+"-%");
+    const reserved=new Map(held.map(r=>[r.sku,r.units]));
+    return json({stock:Object.fromEntries(items.map(v=>[v.sku,Math.max(0,v.units-(reserved.get(v.sku)||0))]))});
+  }
   if (route === "config" && request.method === "GET") {
     const bank = transferSettings(env);
     const transfer = Boolean(bank && products.some(item => item.verified === true && item.availability === "InStock"));
