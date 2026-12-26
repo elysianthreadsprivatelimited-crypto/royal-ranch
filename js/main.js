@@ -218,17 +218,26 @@ function navigation() {
 }
 // Local shopping assistant. Queries stay in the open dialog, never in analytics.
 // Escaped product names and fixed site paths are the only links in replies.
-function shopAnswer(query) {
+function shopAnswer(query, item = null) {
   const q=query.trim().toLowerCase();
   const link=(url,label)=>`<a href="${escapeHTML(url)}">${escapeHTML(label)}</a>`;
   if (/\b(pin|otp|password|cvv)\b|\d{9,}/.test(q))return "Please leave out personal and banking details. We never need a PIN, OTP or card number here.";
+  if (item && /^(this item|this product|price|what is the price|description|colou?rs?|sizes?|what sizes are available)\??$/.test(q)) {
+    return `<strong>${escapeHTML(item.name)} · ${money(item.price)}</strong><br>${escapeHTML(item.description)}<br>Colours · ${escapeHTML(item.colours.join(", "))}<br>Sizes · ${escapeHTML(item.sizes.join(", "))}<br>Select a size and colour on the page to see current stock.`;
+  }
+  if (/\b(staff|admin)\b/.test(q))return /\bstaff\b/.test(q)
+    ? "Staff need approval from the store owner. "+link("admin.html#staff","Staff login")
+    : "Use your authorised account to manage the store. "+link("admin.html","Admin login");
+  if (/\binvestors?\b/.test(q))return link("investors.html","Investor information and enquiries");
+  if (/\bfranchise\b/.test(q))return link("franchise.html","Franchise terms, documents and enquiries");
+  if (/\b(account|login|sign in)\b/.test(q))return link("account.html","My Account")+" lets you check your orders and delivery updates.";
   if (/\b(return\w*|refund\w*|exchange\w*)\b/.test(q))return "Easy returns are available within 7 days of delivery for every item. We do not offer exchanges. "+link("contact.html?topic=delivery","Start a return");
   if (/\b(cod|pay on delivery|cash on delivery)\b/.test(q))return "Pay on Delivery is unavailable for all items. Pay in full at checkout before dispatch.";
   if (/\b(payment\w*|pay|upi|cards?|net ?banking|razorpay|debited)\b/.test(q))return "Checkout lists available payment methods. When enabled, Razorpay supports UPI, debit and credit cards and net banking. If debited, contact us before trying again. "+link("faq.html#payments","Payment help");
   if (/\b(offers?|discount\w*|coupons?|royal10)\b/.test(q))return "Every style is 5% to 30% off. Enter ROYAL10 in your bag for up to 10% extra. Total savings are capped at 30% per item. "+link("cart.html","Open bag");
   if (/\b(track\w*|order\w*|deliver\w*|ship\w*)\b/.test(q))return "Sign in to see your orders, or use your order reference to ask the team. "+link("account.html","My Account")+" · "+link("tracking.html","Track an order");
   if (/\b(siz\w*|fit|measure\w*)\b/.test(q))return "Select a size and colour on the product page to check stock. "+link("size-guide.html","See the size guide");
-  if (/\b(staff|admin|social|investors?|franchise|login|account)\b/.test(q))return "Find logins, business enquiries and social profiles on "+link("explore.html","Explore Royal Ranch")+".";
+  if (/\b(social|facebook|instagram|linkedin|twitter|x)\b/.test(q))return "Find us on Facebook, Instagram, LinkedIn and X. "+link("explore.html#profiles-title","Social profiles");
   if (/\b(stock|availability)\b/.test(q))return "Choose a size and colour on any product page. We confirm availability again at checkout. "+link("shop.html","Find a style");
   const term=q.replace(/^(show me|show|find|search for|search|i want|i need|do you have)\s+/,"").replace(/[?!]+$/,"").trim();
   if(term.length>=2) {
@@ -239,18 +248,20 @@ function shopAnswer(query) {
   return "Try a product name, colour or stock code, or ask about sizing, delivery or returns. For personal assistance, choose WhatsApp below.";
 }
 function shoppingChat() {
+  const item=page==="product" && productById(document.body.dataset.productId ?? params.get("id") ?? 1);
+  const topics=[item?"This item":"Winter","Discounts","Size guide","Payment","Returns","Track order"];
   modal("Ask Royal Ranch",`<p><small>Automated shopping help · This chat stays on your device. Leave out private details.</small></p>
-    <div class="help-log" role="log" aria-label="Conversation"><p>What can I help you find?</p></div>
-    <div class="help-choices">${["Winter","Discounts","Size guide","Payment","Returns","Track order"].map(t=>`<button type="button">${t}</button>`).join("")}</div>
+    <div class="help-log" role="log" aria-label="Conversation"><p>${item?"What would you like to know about the "+escapeHTML(item.name)+"?":"What can I help you find?"}</p></div>
+    <div class="help-choices">${topics.map(t=>`<button type="button">${t}</button>`).join("")}</div>
     <form id="help-form" class="inline"><input aria-label="Your question" type="text" autocomplete="off" maxlength="120" placeholder="Try “navy jacket”" required><button class="btn">Send</button></form>
-    <a class="text-link" target="_blank" rel="noopener noreferrer" href="${waLink("Hello Royal Ranch, I’d like personal shopping help.")}">Talk to a person on WhatsApp</a>`,"shopping-chat");
+    <a class="text-link" target="_blank" rel="noopener noreferrer" href="${waLink(item?"Hello Royal Ranch, I have a question about "+item.name+" (RR-"+item.id+").":"Hello Royal Ranch, I’d like personal shopping help.")}">Talk to a person on WhatsApp</a>`,"shopping-chat");
   const log=$(".help-log"), input=$("#help-form input");
   function reply(query) {
     if(!query.trim())return;
     const question=document.createElement("p"), answer=document.createElement("p");
     question.className="asked";
     question.textContent=query;
-    answer.innerHTML=shopAnswer(query);
+    answer.innerHTML=shopAnswer(query,item);
     log.append(question,answer);
     while(log.children.length>21)log.firstElementChild.remove();
     log.scrollTop=log.scrollHeight;
@@ -292,13 +303,17 @@ function emailLink(label = "") {
 }
 function footer() {
   $("#footer").innerHTML = `<div class="wrap footer-grid">
-    <div>${logo()}<p>Luxury fashion for the whole family.</p></div>
+    <div>${logo()}<p>Luxury fashion for the whole family.</p>
+      <nav class="footer-shop" aria-label="Shop">
+        <a href="shop.html">Shop All</a><a href="shop.html?collection=New+Arrivals">New Arrivals</a>
+        <a href="winter.html">Winter Collection</a><a href="summer.html">Summer Collection</a>
+        <a href="lookbook.html">Lookbook</a><a href="about.html">About Us</a>
+      </nav>
+    </div>
     <nav aria-label="Explore"><h3><a href="explore.html">Explore</a></h3>
       <a href="account.html">My Account</a><a href="admin.html">Admin login</a>
       <a href="admin.html#staff">Staff login</a><a href="admin.html#portal">Partner portal</a>
       ${businessLinks()}
-      <a href="shop.html">Shop All</a><a href="winter.html">Winter Collection</a><a href="summer.html">Summer Collection</a><a href="shop.html?collection=New+Arrivals">New Arrivals</a>
-      <a href="lookbook.html">Collections &amp; Lookbook</a><a href="about.html">About Us</a>
     </nav>
     <div id="client-care"><h3>Client care</h3><a href="contact.html">Contact Us</a>
       <a href="contact.html?topic=appointment">Private Appointments</a><a href="size-guide.html">Size Guide</a>
@@ -779,11 +794,10 @@ function productPage() {
         <button id="rating-jump" class="plain text-link" type="button" data-rating="${p.id}" hidden></button>
         <p class="price">${productPriceHTML(p)}</p><h2 class="description-heading">Product description</h2><p>${escapeHTML(p.description)}</p>
         ${buyingTerms()}
-        <small class="sample-note">${info.verified ? {InStock:"In stock", OutOfStock:"Out of stock", PreOrder:"Available for pre-order"}[p.availability] : "Sample design and price · For preview only"}</small>
-        <small>AI illustration. Ask a stylist for photos of the actual piece.</small>
+        <small class="sample-note">${info.verified ? {InStock:"", OutOfStock:"Out of stock", PreOrder:"Available for pre-order"}[p.availability] : "Sample design and price · For preview only"}</small>
         <form id="select-product">
           <fieldset><legend>Colour</legend><div class="choices">${variants("colour", p.colours)}</div></fieldset>
-          <small>Shown in ${p.colours[0]}. Ask for current photos before ordering.</small>
+          <small>AI illustration in ${escapeHTML(p.colours[0])}. Ask a stylist for actual photos.</small>
           <div class="row"><span>${p.category === "Footwear" ? "Size (India / UK)" : p.category === "Kids" ? "Size in years" : "Size"}</span><button type="button" class="text-link" id="size-chart">Size guide</button></div>
           <div class="choices" role="group" aria-label="Select size">${variants("size",p.sizes,p.sizes.length > 1)}</div>
           <small id="stock-note" role="status"></small>

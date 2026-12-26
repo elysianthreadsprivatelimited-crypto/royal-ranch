@@ -1056,7 +1056,16 @@ function inventoryFor(p) {
   return p.colours.flatMap(colour=>p.sizes.map(size=>selectionOf(p,colour,size)));
 }
 function buyingTerms() {
-  return '<div class="buying-terms"><strong>Easy returns within 7 days of delivery</strong><small>Exchanges and Pay on Delivery are unavailable.</small><a class="text-link" href="returns.html">Return policy</a></div>';
+  // Shared by the product page, Buy Now dialog, bag and checkout.
+  const mark = path => `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${path}"/></svg>`;
+  return `<div class="buying-terms">
+    <ul aria-label="Payment and returns">
+      <li>${mark("M3 7h18v12H3zM3 11h18M6 15h3")}<span>Pay on Delivery is not available for any product.</span></li>
+      <li>${mark("M4 5h16v16H4zM4 10h16M8 3v4m8-4v4m-7 8 2 2 4-4")}<span>Easy returns are available within 7 days of delivery.</span></li>
+      <li>${mark("M4 8h11m2-4 4 4-3 3M20 16H9m-2 4-4-4 3-3M3 3l18 18")}<span>Exchanges are not available.</span></li>
+    </ul>
+    <a class="text-link" href="returns.html">Return policy</a>
+  </div>`;
 }
 
 // The order here determines the seasonal display. Stock, sizes and prices

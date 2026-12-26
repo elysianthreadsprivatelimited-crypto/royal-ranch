@@ -490,6 +490,8 @@ thead { background:var(--paper) }
 .footer-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2rem 1rem }
 .footer-grid > :first-child,.footer-grid > :last-child { grid-column:1/-1 }
 .footer-grid > :first-child { text-align:center }
+.footer-shop { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 1rem; margin-top:1.2rem; padding:1rem 0; border-block:1px solid #dfbc7e45; text-align:left }
+@media (min-width:760px) { .footer-shop { grid-template-columns:1fr; border-bottom:0; max-width:17rem } }
 .footer-grid h3,#social-heading { font:500 .8rem/1.5 Jost,sans-serif; text-transform:uppercase; letter-spacing:.17em; color:var(--gold); margin:0 0 .6rem }
 .footer-grid a:not(.logo),.legal a { display:flex; align-items:center; min-height:44px; color:#e1dcd2; font-size:.93rem; width:fit-content }
 /* Each Explore entry is a single tap target, including its description. */
@@ -810,6 +812,7 @@ dialog.photo-view { width:min(95vw,860px) }
 .drawer .row { margin-bottom:0 }
 .contact-social h3 { margin-top:1.3rem }
 .footer-grid h3 a:not(.logo) { font:inherit; color:inherit; gap:.7rem }
+#client-care h3 { display:flex; align-items:center; min-height:44px }
 .footer-grid h3 a:hover { text-decoration:underline; text-underline-offset:.3em }
 .explore-banner { position:relative; isolation:isolate; display:grid; min-height:clamp(148px,36vw,310px); color:var(--ivory); background:#150c04 }
 .explore-banner img { position:absolute; inset:0; height:100%; object-position:66% 54%; z-index:-1 }
@@ -833,8 +836,14 @@ dialog.photo-view { width:min(95vw,860px) }
   .directory a { min-height:78px }
 }
 .description-heading { margin:1rem 0 .5rem; font:500 .88rem/1.4 Jost,sans-serif; text-transform:uppercase; letter-spacing:.09em }
-.buying-terms { padding:.65rem .9rem 0; margin:1rem 0; background:var(--paper); border-left:2px solid var(--bronze); font-size:.94rem }
-.buying-terms .text-link { color:var(--bronze) }
+.description-heading + p { max-width:57ch; color:#48443d }
+.sample-note:empty { display:none }
+.buying-terms { padding:1rem 0 0; margin:1.1rem 0; border-block:1px solid var(--line); font-size:.94rem; line-height:1.4 }
+.buying-terms ul { display:grid; gap:.65rem; margin:0; padding:0; list-style:none }
+.buying-terms li { display:flex; align-items:flex-start; gap:.72rem }
+.buying-terms svg { flex:none; color:var(--bronze); margin-top:.07rem }
+.buying-terms .text-link { color:#75521d; margin-left:calc(19px + .72rem) }
+.quick-order .buying-terms,.order-summary .buying-terms { font-size:.875rem }
 #stock-note,#quick-stock { display:block; margin:.55rem 0; font-variant-numeric:tabular-nums }
 
 /* The offline assistant leaves the WhatsApp button in its own corner. */
@@ -850,6 +859,6 @@ dialog.photo-view { width:min(95vw,860px) }
 .help-choices button:hover { border-color:var(--bronze) }
 #help-form .btn { padding:.5rem 1rem }
 @media(max-width:540px){
-  .shop-help { font-size:0; gap:0; width:46px; height:46px; padding:0; justify-content:center }
-  .shop-help .icon { width:23px }
+  .shop-help { padding:.5rem .8rem; gap:.38rem; font-size:.83rem; left:10px }
+  .shop-help .icon { width:18px }
 }

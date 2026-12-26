@@ -16,8 +16,11 @@ test("Each SKU has a description, a fixed discount, valid stock and an individua
   for(const p of products){
     assert.ok(p.description.trim() && p.discountPercent>=5 && p.discountPercent<=30);
     const markup=read(productInfo(p).path+"index.html");
-    assert.match(markup,/Easy returns within 7 days of delivery/);
-    assert.match(markup,/Exchanges and Pay on Delivery are unavailable/);
+    assert.match(markup,/Product description/);
+    assert.match(markup,/Pay on Delivery is not available for any product\./);
+    assert.match(markup,/Easy returns are available within 7 days of delivery\./);
+    assert.match(markup,/Exchanges are not available\./);
+    assert.ok(markup.includes(catalog.buyingTerms()));
     assert.doesNotMatch(markup,/aggregateRating|Simulated star/);
     for(const v of inventoryFor(p)){
       assert.ok(Number.isInteger(v.units) && v.units>=1 && v.units<=5);
@@ -57,6 +60,13 @@ test("Explore, drawer and footer link the same accounts and profiles. Chat stays
   app.stockMessage(style,form,note);
   assert.ok(!submit.disabled);
   assert.match(app.shopAnswer("Returns"),/7 days/);
+  for (const item of products) {
+    const answer=app.shopAnswer("This item",item);
+    assert.ok(answer.includes(item.name.replaceAll("&","&amp;").replaceAll("'","&#39;")));
+    assert.ok(answer.includes("₹") && answer.includes("Sizes") && answer.includes("Colours"));
+  }
+  assert.match(app.shopAnswer("Staff login"),/admin.html#staff/);
+  assert.match(app.shopAnswer("Instagram"),/explore.html#profiles-title/);
   assert.match(app.shopAnswer("Pay on delivery"),/unavailable/);
   assert.match(app.shopAnswer("RR-103-01-02"),/rr-103/);
   assert.match(app.shopAnswer("discount"),/30%/);

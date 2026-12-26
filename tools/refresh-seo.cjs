@@ -46,6 +46,7 @@ for (const p of products) {
           <p class="eyebrow">${escape(p.collection)}</p>
           <h1>${escape(p.name)}</h1>
           <p class="price">${productPriceHTML(p)}</p>
+          <h2 class="description-heading">Product description</h2>
           <p>${escape(p.description)}</p>
           ${buyingTerms()}
           <small class="sample-note">${status}</small>
