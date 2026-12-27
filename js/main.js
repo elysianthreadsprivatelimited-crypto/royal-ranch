@@ -1272,6 +1272,19 @@ async function requestStock(p,form) {
       const count=data.stock?.[v.sku];
       if(Number.isInteger(count) && count>=0) availableUnits.set(v.sku,count);
     }
+    if(page==="product" && form.id==="select-product"){
+      const label=stockLabel(p,"");
+      const tag=$("#product-schema");
+      if(tag && label){
+        const data=JSON.parse(tag.textContent);
+        if(data.offers){
+          data.offers.availability="https://schema.org/"+(label==="Out of stock"?"OutOfStock":"InStock");
+          tag.textContent=JSON.stringify(data);
+        }
+      }
+      const buy=$(".buy-now",form);
+      if(buy && label)buy.textContent=label==="Out of stock"?"Out of stock":"Buy now";
+    }
     if(form.isConnected)form.onchange();
   } catch { /* Never promise availability if the live count cannot be loaded. */ }
 }

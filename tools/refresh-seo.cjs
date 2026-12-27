@@ -13,6 +13,8 @@ const escape = value => String(value).replaceAll("&", "&amp;").replaceAll("<", "
 const money = n => "₹" + n.toLocaleString("en-IN");
 const productTemplate = read("product.html");
 const labels = {InStock: "In stock", OutOfStock: "Out of stock", PreOrder: "Available for pre-order"};
+// Static fallback for the last verified inventory snapshot. Hosted HTML reads the ledger.
+const unavailable=new Set(require("../catalogue/last-unavailable.json"));
 const productURLs = [];
 const ids = new Set();
 // Preserve the previously approved printed MRPs. Validate new styles and image mapping at release.
@@ -49,8 +51,9 @@ for (const p of products) {
     "twitter:card":"summary", "twitter:title":info.title, "twitter:description":info.description,
     "twitter:image":info.shareImage, "twitter:image:alt":info.alt
   };
+  if(unavailable.has(p.id)&&info.schema.offers)info.schema.offers.availability="https://schema.org/OutOfStock";
   const schema = JSON.stringify(info.schema,null,2).replaceAll("<","\\u003c");
-  const status = info.verified ? labels[p.availability] : "Sample design and price · For preview only";
+  const status = info.verified ? unavailable.has(p.id)?"Out of stock":labels[p.availability] : "Sample design and price · For preview only";
   const firstView = `<div class="wrap page" id="product-view">
       <nav class="crumb"><a href="shop.html">Shop</a> / <a href="${p.category.toLowerCase()}.html">${escape(p.category)}</a> / ${escape(p.name)}</nav>
       <section class="product-main">
@@ -70,7 +73,7 @@ for (const p of products) {
           <p>Sizes · ${escape(p.sizes.join(", "))}</p>
           <p>Reference RR-${p.id}</p>
           ${p.photos ? p.photos.slice(1).map((src,i)=>`<img loading="lazy" src="${escape(src)}" alt="${escape(info.alt)} · view ${i+2}">`).join("") : ""}
-          <a class="btn" href="${info.path}#select-product">Buy now</a>
+          <a class="btn" href="${info.path}#select-product">${unavailable.has(p.id)?"Request a size alert":"Buy now"}</a>
           <a class="text-link" href="contact.html?topic=product">Ask a stylist</a>
         </div>
       </section>

@@ -263,6 +263,41 @@ async function merchantFeed(env,request){
 }
 
 
+// Reconcile public product HTML with the same reservation ledger as the feed.
+// This is important for crawlers and link previews which never execute JavaScript.
+const publicStyles=new Map(products.filter(p=>p.verified).map(p=>["/"+productInfo(p).path,p]));
+async function stockPage(request,env,url){
+  const p=publicStyles.get(url.pathname);
+  if(!p||!env.DB||request.method!=="GET")return env.ASSETS.fetch(request);
+  const response=await env.ASSETS.fetch(request);
+  if(response.status!==200||!response.headers.get("content-type")?.includes("text/html"))return response;
+  const variants=inventoryFor(p);
+  let stock=null;
+  try{
+    const stem=variants[0].sku.split("-").slice(0,2).join("-")+"-%";
+    const held=await staffRows(env.DB,"SELECT sku,units FROM royal_allocated WHERE sku LIKE ?",stem);
+    const reserved=new Map(held.map(r=>[r.sku,r.units]));
+    stock=p.availability==="InStock"&&variants.some(v=>v.units>(reserved.get(v.sku)||0));
+  }catch{/* Don't announce an unverified availability status. */}
+  const headers=new Headers(response.headers);
+  for(const key of ["content-length","content-encoding","etag","last-modified"])headers.delete(key);
+  headers.set("Cache-Control","no-store");
+  const availability=stock===null?"Check size availability":stock?"In stock":"Out of stock";
+  let html=(await response.text()).replace(/<small class="sample-note">[^<]*<\/small>/,`<small class="sample-note">${availability}</small>`)
+    .replace(/(<script id="product-schema" type="application\/ld\+json">)([\s\S]*?)(<\/script>)/,(_,open,raw,close)=>{
+      const data=JSON.parse(raw);
+      if(data.offers){
+        if(stock===null)delete data.offers.availability;
+        else data.offers.availability="https://schema.org/"+(stock?"InStock":"OutOfStock");
+      }
+      return open+"\n"+JSON.stringify(data,null,2).replaceAll("<","\\u003c")+"\n  "+close;
+    });
+  if(!stock)html=html.replace('>Buy now</a>',stock===false?'>Request a size alert</a>':'>Check availability</a>');
+  else html=html.replace('>Request a size alert</a>','>Buy now</a>');
+  return new Response(html,{status:200,headers});
+}
+
+
 export default {
   async fetch(request,env) {
     const url = new URL(request.url);
@@ -289,7 +324,7 @@ export default {
       try { return await reviewsAPI(request,env,url); }
       catch { return json({error:"Review service unavailable"},503); }
     }
-    if (!url.pathname.startsWith(apiPath)) return env.ASSETS.fetch(request);
+    if (!url.pathname.startsWith(apiPath)) return stockPage(request,env,url);
     // Keep customer data and upstream errors out of public responses and logs.
     try { return await payments(request,env,url); }
     catch { return reject(502); }

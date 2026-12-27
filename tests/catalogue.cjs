@@ -110,7 +110,8 @@ test("Style pages show one colour and use the correct image and stock link",()=>
   assert.equal(new Set(catalog.sneakers.map(p=>p.id)).size,35);
   for (const p of catalog.sneakers){
     const html=read(p.path+"index.html");
-    assert.ok(html.includes("Buy now") && app.card(p).includes(`data-buy="${p.id}"`));
+    const state=JSON.parse(html.match(/<script id="product-schema"[^>]*>([\s\S]*?)<\/script>/)[1]).offers.availability;
+    assert.ok(html.includes(state.endsWith("OutOfStock")?"Request a size alert":"Buy now") && app.card(p).includes(`data-buy="${p.id}"`));
     assert.ok(p.photos.every(f=>html.includes(f)) && p.originalPrice>=32999 && p.originalPrice<=1054999);
     for(const size of p.sizes){assert.ok(payment.canOrder([{id:p.id,qty:1,size,colour:p.colours[0]}],products));assert.ok(!payment.canOrder([{id:p.id,qty:2,size,colour:p.colours[0]}],products));}
     assert.ok(app.card(p).includes(p.path));
@@ -161,4 +162,24 @@ test("Seasonal calendar changes themes without changing selling prices",()=>{
     assert.equal(theme,palette);
     assert.ok(fs.existsSync(path.join(root,url.split("?")[0])));
   }
+});
+
+test("Search markup follows the last reservation, releases and unavailable inventory reads",async()=>{
+ const source=require("../tools/payment-server.cjs");
+ const worker=(await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"))).default;
+ const p=catalog.sneakers.find(p=>p.id===40833355),v=inventoryFor(p)[0];
+ const html=read(p.path+"index.html");
+ const ASSETS={fetch:()=>new Response(html,{headers:{"content-type":"text/html","etag":"old"}})};
+ async function preview(held){
+   const DB={prepare(){if(held===null)throw Error("unavailable");return {bind:()=>({all:()=>({results:[{sku:v.sku,units:held}]})})}}};
+   const res=await worker.fetch(new Request(productInfo(p).url),{ASSETS,DB});
+   assert.equal(res.headers.get("cache-control"),"no-store");
+   const content=await res.text();
+   return [content,JSON.parse(content.match(/<script id="product-schema" type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]).offers.availability];
+ }
+ const [sold,a]=await preview(v.units);
+ assert.match(sold,/Request a size alert/);assert.equal(a,"https://schema.org/OutOfStock");
+ const [back,b]=await preview(0);
+ assert.match(back,/>Buy now</);assert.equal(b,"https://schema.org/InStock");
+ const [unknown,c]=await preview(null);assert.equal(c,undefined);assert.match(unknown,/Check size availability/);
 });
