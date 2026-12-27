@@ -1,0 +1,114 @@
+// Only accept delivery information via POST. Order status never exposes private details.
+async function commerce(request,env,url) {
+  const db=env.DB, route=request.method+" "+url.pathname.slice("/api/commerce/".length);
+  if(route==="GET event")return json({sale:await activeEvent(db),now:Date.now()});
+  if(route==="GET bestsellers"){
+    const top=await staffRows(db,deskOrders+`SELECT json_extract(item.value,'$.id') id,
+      sum(json_extract(item.value,'$.qty')) n FROM ledger,json_each(details,'$.items') item
+      WHERE paid IS NOT NULL AND stage IN ('Packing','Shipped','Delivered')
+      GROUP BY 1 ORDER BY n DESC,id LIMIT 4`);
+    return json({ids:top.map(row=>row.id).filter(id=>byId.has(id))});
+  }
+  let d={};
+  if(request.method==="POST"){
+    if(request.headers.get("Origin")!==url.origin || request.headers.get("Content-Type")?.split(";")[0]!=="application/json")return reject(403);
+    if(Number(request.headers.get("content-length"))>4096)return deskBad();
+    const raw=await request.text();
+    if(raw.length>4096)return deskBad();
+    try{d=JSON.parse(raw);}catch{return deskBad();}
+    if(!d||Array.isArray(d)||typeof d!=="object")return deskBad();
+  }
+  if(route==="POST subscribe"){
+    if(d.consent!==true||!deskText(d.email,150,5)||!/^[a-z0-9][\w.+-]*@[a-z0-9.-]+\.[a-z]{2,}$/i.test(d.email))return deskBad();
+    await writeDesk(db,"INSERT INTO royal_subscriptions(email) VALUES(?) ON CONFLICT(email) DO NOTHING",d.email.toLowerCase());
+    return json({ok:true});
+  }
+  const key=await customerKey(request);
+  if(route==="GET address"||route==="POST address"){
+    if(!key)return reject(401);
+    if(route==="GET address"){
+      const row=await db.prepare("SELECT delivery FROM royal_addresses WHERE customer_key=?").bind(key).first();
+      return json({address:row?JSON.parse(row.delivery):null});
+    }
+    if(d.remove===true)await writeDesk(db,"DELETE FROM royal_addresses WHERE customer_key=?",key);
+    else{
+      const {customer,phone,address,pin}=d;
+      if(!deskText(customer,90,1)||!deskText(phone,20,10)||!/^(?:91|0)?[6-9]\d{9}$/.test(phone.replace(/[\s()+-]/g,""))||
+        !validPin(pin)||!deskText(address,480,8))return deskBad();
+      await writeDesk(db,`INSERT INTO royal_addresses(customer_key,delivery) VALUES(?,?)
+        ON CONFLICT(customer_key) DO UPDATE SET delivery=excluded.delivery, updated_at=unixepoch()`,key,
+        JSON.stringify({customer,phone,address,pin}));
+    }
+    return json({ok:true});
+  }
+  if(route==="POST track"){
+    const miss=()=>deskError(404,"Unable to match the order.");
+    if(!referenceOK(d.reference)||!deskText(d.phone||"",20))return miss();
+    const row=await db.prepare(deskOrders+`SELECT * FROM ledger WHERE source IN ('transfer','online') AND reference=?`).bind(d.reference).first();
+    if(!row)return miss();
+    const data=JSON.parse(row.details), digits=(d.phone||"").replace(/[\s()+-]/g,"");
+    if(!(key && key===data.customerKey) && (!/^(?:91|0)?[6-9]\d{9}$/.test(digits) ||
+      digits.slice(-10)!==String(data.phone).replace(/\D/g,"").slice(-10)))return miss();
+    return json({stage:row.stage,paid:!!row.paid,created:row.created_at,courier:row.courier,tracking:row.tracking,
+      total:row.total_paise,discount:data.discount||0,savings:data.productSavings||0,
+      items:data.items.map(({name,colour,size,qty,price,originalPrice,discountPercent})=>({name,colour,size,qty,price,originalPrice,discountPercent}))});
+  }
+  return reject(404);
+}
+
+// Keep each merchandising revision. Restoring a prior draft creates a new snapshot.
+// Publishing goes through the release tests so schema, page content and server pricing agree.
+async function catalogueStudio(db,d){
+  if(!deskText(d.title,90,1)||!Array.isArray(d.rows)||!d.rows.length||d.rows.length>250)return deskBad();
+  const ids=new Set();
+  for(const r of d.rows){
+    if(!r||typeof r!=="object"||Array.isArray(r)||!deskText(r.code,64,1)||!/^[A-Za-z0-9_-]+$/.test(r.code)||ids.has(r.code))return deskBad();
+    ids.add(r.code);
+    for(const [k,v] of Object.entries(r)){
+      if(k==="code")continue;
+      if(k==="mrp"){if(!deskInt(v,7854999,48599)&&!products.some(p=>("RR-"+p.id)===r.code&&p.originalPrice===v))return deskBad();}
+      else if(k==="discount"){if(!deskInt(v,30,5))return deskBad();}
+      else if(k==="units"){if(!deskInt(v,9999))return deskBad();}
+      else if(!["name","description","size","colour","image","seoTitle","seoDescription","copy","category"].includes(k)||
+        !deskText(v,1200,1)||/[<>]/.test(v))return deskBad();
+    }
+    if(Object.keys(r).length<2)return deskBad();
+  }
+  await writeDesk(db,"INSERT INTO royal_changes(title,data) VALUES(?,?)",d.title.trim(),JSON.stringify(d.rows));
+  return json({ok:true});
+}
+
+
+// The most recently scheduled active event has priority. No event runs without owner approval.
+async function activeEvent(db){
+  return await db.prepare(`SELECT id,title,theme,scope,rate,begins,ends FROM royal_calendar
+    WHERE cancelled=0 AND begins<=? AND ends>? ORDER BY id DESC LIMIT 1`).bind(Date.now(),Date.now()).first()||null;
+}
+async function saveEvent(db,d){
+  if(d.cancel){
+    if(!deskInt(d.cancel,100000000,1))return deskBad();
+    await writeDesk(db,"UPDATE royal_calendar SET cancelled=1 WHERE id=?",d.cancel);
+    return json({ok:true});
+  }
+  const {title,theme,scope,rate,begins,ends}=d;
+  if(!deskText(title,50,3)||/[<>]/.test(title)||!["gold","berry","jade","sapphire"].includes(theme)||
+    !deskInt(rate,10,5)||!Number.isSafeInteger(begins)||!Number.isSafeInteger(ends)||begins>=ends||
+    ends<=Date.now()||begins<0||ends>Date.now()+3*366*86400000||
+    !(scope==="All"||products.some(p=>scope===p.category||scope==="RR-"+p.id)))return deskBad();
+  await writeDesk(db,"INSERT INTO royal_calendar(title,theme,scope,rate,begins,ends) VALUES(?,?,?,?,?,?)",title,theme,scope,rate,begins,ends);
+  return json({ok:true});
+}
+// Fixed-window throttling where the host provides the client IP. No raw address is stored.
+async function limitRequests(request,db,url){
+  const ip=request.headers.get("cf-connecting-ip");
+  if(!ip||!db||request.method!=="POST")return false;
+  const path=url.pathname;
+  if(!["/api/commerce/subscribe","/api/commerce/track","/api/payments/transfer","/api/payments/order","/api/reviews/submit"].includes(path))return false;
+  const now=Math.floor(Date.now()/60000);
+  const bytes=await crypto.subtle.digest("SHA-256",encode([now,path,ip].join("|")));
+  const key=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,"0")).join("");
+  const record=await db.prepare(`INSERT INTO royal_limits(bucket,requests,expires) VALUES(?,1,?)
+    ON CONFLICT(bucket) DO UPDATE SET requests=requests+1 RETURNING requests`).bind(key,now+1).first();
+  if(record.requests===1)await writeDesk(db,"DELETE FROM royal_limits WHERE expires<=?",now);
+  return record.requests>(path.endsWith("/subscribe")?5:20);
+}

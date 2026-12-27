@@ -120,6 +120,21 @@ async function directSale(db,d) {
 }
 async function ownerDesk(db,path,url,d,user,email) {
   switch(path) {
+    case "GET calendar":return json({rows:await staffRows(db,"SELECT * FROM royal_calendar ORDER BY id DESC LIMIT 200")});
+    case "POST calendar":return saveEvent(db,d);
+    case "GET permissions":return json({rows:await staffRows(db,"SELECT email,consented_at FROM royal_subscriptions ORDER BY consented_at DESC")});
+    case "POST unsubscribe":
+      if(!deskText(d.email,150,5))return deskBad();
+      await writeDesk(db,"DELETE FROM royal_subscriptions WHERE email=?",d.email.toLowerCase());
+      return json({ok:true});
+    case "GET audit":return json({rows:await staffRows(db,"SELECT * FROM royal_events ORDER BY id DESC LIMIT 250")});
+    case "GET studio":return json({rows:await staffRows(db,"SELECT id,created_at,title,json_array_length(data) AS n FROM royal_changes ORDER BY id DESC LIMIT 100")});
+    case "POST draft":return catalogueStudio(db,d);
+    case "POST revision":{
+      if(!deskInt(d.id,100000000,1))return deskBad();
+      const row=await db.prepare("SELECT * FROM royal_changes WHERE id=?").bind(d.id).first();
+      return row?json({title:row.title,rows:JSON.parse(row.data)}):deskError(404,"Draft not found.");
+    }
     case "GET overview":return overview(db,url);
     case "POST orders":return listOrders(db,d);
     case "POST order":return fulfil(db,d,user,false);
@@ -174,11 +189,12 @@ async function storeDesk(request,env,url) {
   const path=request.method+" "+url.pathname.slice("/api/store/".length);
   const db=env.DB;
   let d={};
+  const limit=path==="POST draft"?240000:8192;
   if(request.method==="POST") {
     if(request.headers.get("Origin")!==url.origin||request.headers.get("content-type")?.split(";")[0]!=="application/json")return deskError(403,"Same-site requests only.");
-    if(Number(request.headers.get("content-length"))>8192)return deskBad();
+    if(Number(request.headers.get("content-length"))>limit)return deskBad();
     const raw=await request.text();
-    if(raw.length>8192)return deskBad();
+    if(raw.length>limit)return deskBad();
     try{d=JSON.parse(raw);}catch{return deskBad();}
     if(!d||typeof d!=="object"||Array.isArray(d))return deskBad();
   }
@@ -223,5 +239,10 @@ async function storeDesk(request,env,url) {
     return json({ok:true});
   }
   if(!owner)return denied();
-  return ownerDesk(db,path,url,d,user,email);
+  const result=await ownerDesk(db,path,url,d,user,email);
+  if(["POST calendar","POST draft","POST unsubscribe","POST fulfil","POST direct","POST stock","POST advertising","POST staff","POST partner","POST reply","GET permissions","POST revision"].includes(path)){
+    // Never make a successful order update look like a failure because an audit write failed.
+    try{await writeDesk(db,"INSERT INTO royal_events(action,status) VALUES(?,?)",path,result.status);}catch{console.error("Desk activity log unavailable");}
+  }
+  return result;
 }

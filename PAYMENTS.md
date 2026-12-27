@@ -2,7 +2,7 @@
 
 ## Current checkout
 
-Each of the 207 checkout styles has a fixed price between ₹32,999 and ₹10,54,999. ROYAL10 saves up to 10% per item, limited by the per-style minimum. The 35 sneaker references cannot be charged or reserved.
+All 242 styles have verified printed MRPs. Each eligible order uses the better of the current event and ROYAL10 on each item. The server applies a 30% total savings limit. Postal PIN and stock checks run before an order is accepted. Billing details may differ from the delivery address. Printable summaries are separate from GST invoices.
 
 1. Add a piece to the bag on [Royal Ranch](https://royalranchluxury.shop/shop.html). Check the size, colour and total.
 2. Select the prepaid method, enter delivery details and choose **Continue to payment**. Save the order reference and private payment link.

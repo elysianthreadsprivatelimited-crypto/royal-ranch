@@ -28,6 +28,7 @@
   <link rel="apple-touch-icon" href="images/touch-icon.png">
   <link rel="preload" href="fonts/garamond.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
+  <script defer src="js/postcodes.js"></script>
   <script defer src="js/products.js"></script>
   <script defer src="js/main.js"></script>
   <script id="product-schema" type="application/ld+json">
@@ -71,12 +72,18 @@
   "offers": {
     "@type": "Offer",
     "url": "https://royalranchluxury.shop/products/rr-177/",
-    "price": 32999,
+    "price": 23100,
     "priceCurrency": "INR",
     "availability": "https://schema.org/InStock",
     "seller": {
       "@type": "Organization",
       "name": "Royal Ranch"
+    },
+    "priceSpecification": {
+      "@type": "UnitPriceSpecification",
+      "priceType": "https://schema.org/StrikethroughPrice",
+      "priceCurrency": "INR",
+      "price": 32999
     }
   }
 }
@@ -95,7 +102,7 @@
         <div class="product-info">
           <p class="eyebrow">The Boutique Edit</p>
           <h1>Picnic Check Shirt</h1>
-          <p class="price"><span>₹32,999</span></p>
+          <p class="price"><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹23,100</strong> <s>MRP ₹32,999</s> <span class="sale-rate">30% off</span><small class="saved-value">Save ₹9,899</small></span></p>
           <h2 class="description-heading">Product description</h2>
           <p>Bold red and white checks cover the collar, chest and rolled sleeves.</p>
           <div class="piece-highlights"><h2 class="description-heading">Key product highlights</h2><strong>Gingham pattern · Button placket</strong><p>Use the age range as a guide and confirm the fit by height.</p></div>
@@ -109,16 +116,16 @@
   </div>
           <div class="piece-details">
     <details><summary>Features</summary><ul><li>Gingham pattern</li><li>Button placket</li></ul></details>
-    <details><summary>Specifications</summary><dl><dt>Brand</dt><dd>Royal Ranch</dd><dt>Style</dt><dd>RR-177</dd><dt>Category</dt><dd>Kids</dd><dt>Collection</dt><dd>The Boutique Edit</dd><dt>Edit</dt><dd>Premium</dd><dt>Colour</dt><dd>Red</dd><dt>Ages (years)</dt><dd>5–6, 7–8, 9–10, 11–12</dd></dl></details>
-    <details><summary>Product information</summary>
-      <p>Marketed by <strong>Elysian Threads Private Limited</strong></p>
-    </details>
+    <details><summary>Specifications</summary><dl><dt>Brand</dt><dd>Royal Ranch</dd><dt>Style</dt><dd>RR-177</dd><dt>Category</dt><dd>Kids</dd><dt>Collection</dt><dd>The Boutique Edit</dd><dt>Edit</dt><dd>Premium</dd><dt>Colour</dt><dd>Red</dd><dt>Composition and origin</dt><dd>Please confirm the garment or product label with our team before purchase.</dd><dt>Care</dt><dd>Follow the item label. See Product Care for storage guidance.</dd><dt>Ages (years)</dt><dd>5–6, 7–8, 9–10, 11–12</dd></dl></details>
+    <details><summary>Product information</summary><p>Marketed by <strong>Elysian Threads Private Limited</strong></p><a class="text-link" href="product-care.html">Product care</a></details>
   </div>
           <small class="sample-note">In stock</small>
           <small>AI illustration. Ask a stylist for photos of the actual piece.</small>
           <p>Colour · Red</p>
           <p>Sizes · 5–6, 7–8, 9–10, 11–12</p>
           <p>Reference RR-177</p>
+
+          <a class="btn" href="products/rr-177/#select-product">Buy now</a>
           <a class="text-link" href="contact.html?topic=product">Ask a stylist</a>
         </div>
       </section>

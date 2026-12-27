@@ -28,6 +28,7 @@
   <link rel="apple-touch-icon" href="images/touch-icon.png">
   <link rel="preload" href="fonts/garamond.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
+  <script defer src="js/postcodes.js"></script>
   <script defer src="js/products.js"></script>
   <script defer src="js/main.js"></script>
   <script id="product-schema" type="application/ld+json">
@@ -73,12 +74,18 @@
   "offers": {
     "@type": "Offer",
     "url": "https://royalranchluxury.shop/products/rr-6/",
-    "price": 151059,
+    "price": 135953,
     "priceCurrency": "INR",
     "availability": "https://schema.org/InStock",
     "seller": {
       "@type": "Organization",
       "name": "Royal Ranch"
+    },
+    "priceSpecification": {
+      "@type": "UnitPriceSpecification",
+      "priceType": "https://schema.org/StrikethroughPrice",
+      "priceCurrency": "INR",
+      "price": 151059
     }
   }
 }
@@ -97,7 +104,7 @@
         <div class="product-info">
           <p class="eyebrow">After Dark</p>
           <h1>Zeenat Velvet Blazer</h1>
-          <p class="price"><span>₹1,51,059</span></p>
+          <p class="price"><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹1,35,953</strong> <s>MRP ₹1,51,059</s> <span class="sale-rate">10% off</span><small class="saved-value">Save ₹15,106</small></span></p>
           <h2 class="description-heading">Product description</h2>
           <p>Gold embroidery across the shoulders and lapels of a tailored evening blazer.</p>
           <div class="piece-highlights"><h2 class="description-heading">Key product highlights</h2><strong>Tailored lapels · Shoulder embroidery</strong><p>Keep the shoulders aligned and allow room through the chest.</p></div>
@@ -111,16 +118,16 @@
   </div>
           <div class="piece-details">
     <details><summary>Features</summary><ul><li>Tailored lapels</li><li>Shoulder embroidery</li></ul></details>
-    <details><summary>Specifications</summary><dl><dt>Brand</dt><dd>Royal Ranch</dd><dt>Style</dt><dd>RR-6</dd><dt>Category</dt><dd>Women</dd><dt>Collection</dt><dd>After Dark</dd><dt>Edit</dt><dd>Elite</dd><dt>Colour</dt><dd>Black</dd><dt>Sizes</dt><dd>XS, S, M, L, XL, XXL</dd></dl></details>
-    <details><summary>Product information</summary>
-      <p>Marketed by <strong>Elysian Threads Private Limited</strong></p>
-    </details>
+    <details><summary>Specifications</summary><dl><dt>Brand</dt><dd>Royal Ranch</dd><dt>Style</dt><dd>RR-6</dd><dt>Category</dt><dd>Women</dd><dt>Collection</dt><dd>After Dark</dd><dt>Edit</dt><dd>Elite</dd><dt>Colour</dt><dd>Black</dd><dt>Composition and origin</dt><dd>Please confirm the garment or product label with our team before purchase.</dd><dt>Care</dt><dd>Follow the item label. See Product Care for storage guidance.</dd><dt>Sizes</dt><dd>XS, S, M, L, XL, XXL</dd></dl></details>
+    <details><summary>Product information</summary><p>Marketed by <strong>Elysian Threads Private Limited</strong></p><a class="text-link" href="product-care.html">Product care</a></details>
   </div>
           <small class="sample-note">In stock</small>
           <small>AI illustration. Ask a stylist for photos of the actual piece.</small>
           <p>Colour · Black</p>
           <p>Sizes · XS, S, M, L, XL, XXL</p>
           <p>Reference RR-6</p>
+
+          <a class="btn" href="products/rr-6/#select-product">Buy now</a>
           <a class="text-link" href="contact.html?topic=product">Ask a stylist</a>
         </div>
       </section>

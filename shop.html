@@ -44,11 +44,11 @@
         <label class="search-field"><span data-icon="search"></span><input type="search" id="query" placeholder="Search the collection" aria-label="Search the collection"></label>
         <button type="button" class="plain" id="filter-toggle" aria-expanded="false" aria-controls="filters"><span data-icon="filter"></span> Filters</button>
         <label class="sort">Sort by
-          <select id="sort" aria-label="Sort products"><option value="">Featured</option><option value="new">New arrivals</option><option value="low">Price low to high</option><option value="high">Price high to low</option></select>
+          <select id="sort" aria-label="Sort products"><option value="">Featured</option><option value="saving">Highest discount</option><option value="new">New arrivals</option><option value="low">Price low to high</option><option value="high">Price high to low</option></select>
         </label>
       </div>
       <section id="filters" aria-label="Filter products" hidden>
-        <label>Category<select id="category"></select></label>
+        <label>Type<select id="group"></select></label><label>Upper material<select id="material"></select></label><label>Category<select id="category"></select></label>
         <label>Collection<select id="collection"></select></label>
         <label>Colour<select id="colour"></select></label>
         <label>Size<select id="size"></select></label>
@@ -62,99 +62,99 @@
       <div class="product-grid" id="catalogue">
         <article class="card"><a href="products/rr-148/">
           <div class="card-photo"><img src="images/boutique/rr-148.webp" alt="Avni Pleated Midi Dress in emerald. Fine pleats fan out from a wrapped waist below the asymmetric neckline." decoding="async"></div>
-          <h3>Avni Pleated Midi Dress</h3><span>₹32,999</span>
+          <h3>Avni Pleated Midi Dress</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹24,749</strong> <s>MRP ₹32,999</s> <span class="sale-rate">25% off</span><small class="saved-value">Save ₹8,250</small></span>
         </a><a href="products/rr-148/#select-product" class="btn quick-buy" aria-label="Buy Avni Pleated Midi Dress now">Buy now</a></article>
         <article class="card"><a href="products/rr-160/">
           <div class="card-photo"><img src="images/boutique/rr-160.webp" alt="Adil Asymmetric Kurta in teal. A diagonal row of metal-tone buttons crosses the front of a long, clean-cut kurta." decoding="async"></div>
-          <h3>Adil Asymmetric Kurta</h3><span>₹32,999</span>
+          <h3>Adil Asymmetric Kurta</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹24,749</strong> <s>MRP ₹32,999</s> <span class="sale-rate">25% off</span><small class="saved-value">Save ₹8,250</small></span>
         </a><a href="products/rr-160/#select-product" class="btn quick-buy" aria-label="Buy Adil Asymmetric Kurta now">Buy now</a></article>
         <article class="card"><a href="products/rr-172/">
           <div class="card-photo"><img src="images/boutique/rr-172.webp" alt="Daisy Day Dress in blue. White flowers brighten a short-sleeved dress with a softly gathered waist." decoding="async"></div>
-          <h3>Daisy Day Dress</h3><span>₹32,999</span>
+          <h3>Daisy Day Dress</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹24,749</strong> <s>MRP ₹32,999</s> <span class="sale-rate">25% off</span><small class="saved-value">Save ₹8,250</small></span>
         </a><a href="products/rr-172/#select-product" class="btn quick-buy" aria-label="Buy Daisy Day Dress now">Buy now</a></article>
         <article class="card"><a href="products/rr-184/">
           <div class="card-photo"><img src="images/boutique/rr-184.webp" alt="Starlight Strap Heels in champagne. Slim metallic straps cross the toe and wrap around the ankle." decoding="async"></div>
-          <h3>Starlight Strap Heels</h3><span>₹32,999</span>
+          <h3>Starlight Strap Heels</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹24,749</strong> <s>MRP ₹32,999</s> <span class="sale-rate">25% off</span><small class="saved-value">Save ₹8,250</small></span>
         </a><a href="products/rr-184/#select-product" class="btn quick-buy" aria-label="Buy Starlight Strap Heels now">Buy now</a></article>
         <article class="card"><a href="products/rr-196/">
           <div class="card-photo"><img src="images/boutique/rr-196.webp" alt="Iris Pleated Clutch in emerald. Pleats radiate across a softly rounded evening case below a gold-toned clasp." loading="lazy" decoding="async"></div>
-          <h3>Iris Pleated Clutch</h3><span>₹32,999</span>
+          <h3>Iris Pleated Clutch</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹24,749</strong> <s>MRP ₹32,999</s> <span class="sale-rate">25% off</span><small class="saved-value">Save ₹8,250</small></span>
         </a><a href="products/rr-196/#select-product" class="btn quick-buy" aria-label="Buy Iris Pleated Clutch now">Buy now</a></article>
         <article class="card"><a href="products/rr-149/">
           <div class="card-photo"><img src="images/boutique/rr-149.webp" alt="Inaya Peplum Sharara in ivory. Gold floral vines connect a V-neck peplum top to the wide sharara hems." loading="lazy" decoding="async"></div>
-          <h3>Inaya Peplum Sharara</h3><span>₹32,999</span>
+          <h3>Inaya Peplum Sharara</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹28,049</strong> <s>MRP ₹32,999</s> <span class="sale-rate">15% off</span><small class="saved-value">Save ₹4,950</small></span>
         </a><a href="products/rr-149/#select-product" class="btn quick-buy" aria-label="Buy Inaya Peplum Sharara now">Buy now</a></article>
         <article class="card"><a href="products/rr-161/">
           <div class="card-photo"><img src="images/boutique/rr-161.webp" alt="Milan Zip Bomber in tobacco. A soft textured finish contrasts with the rounded collar and fitted waistband." loading="lazy" decoding="async"></div>
-          <h3>Milan Zip Bomber</h3><span>₹32,999</span>
+          <h3>Milan Zip Bomber</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹28,049</strong> <s>MRP ₹32,999</s> <span class="sale-rate">15% off</span><small class="saved-value">Save ₹4,950</small></span>
         </a><a href="products/rr-161/#select-product" class="btn quick-buy" aria-label="Buy Milan Zip Bomber now">Buy now</a></article>
         <article class="card"><a href="products/rr-173/">
           <div class="card-photo"><img src="images/boutique/rr-173.webp" alt="Veer Celebration Kurta in peach. Small tonal motifs cover a long pastel kurta with a neat band collar." loading="lazy" decoding="async"></div>
-          <h3>Veer Celebration Kurta</h3><span>₹32,999</span>
+          <h3>Veer Celebration Kurta</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹28,049</strong> <s>MRP ₹32,999</s> <span class="sale-rate">15% off</span><small class="saved-value">Save ₹4,950</small></span>
         </a><a href="products/rr-173/#select-product" class="btn quick-buy" aria-label="Buy Veer Celebration Kurta now">Buy now</a></article>
         <article class="card"><a href="products/rr-185/">
           <div class="card-photo"><img src="images/boutique/rr-185.webp" alt="Petal Bow Flats in coral. A folded bow sits just above a softly pointed toe with a matte finish." loading="lazy" decoding="async"></div>
-          <h3>Petal Bow Flats</h3><span>₹32,999</span>
+          <h3>Petal Bow Flats</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹28,049</strong> <s>MRP ₹32,999</s> <span class="sale-rate">15% off</span><small class="saved-value">Save ₹4,950</small></span>
         </a><a href="products/rr-185/#select-product" class="btn quick-buy" aria-label="Buy Petal Bow Flats now">Buy now</a></article>
         <article class="card"><a href="products/rr-197/">
           <div class="card-photo"><img src="images/boutique/rr-197.webp" alt="Cove Bucket Bag in cognac. A gathered opening and two gold-tipped cords accent the curved body." loading="lazy" decoding="async"></div>
-          <h3>Cove Bucket Bag</h3><span>₹32,999</span>
+          <h3>Cove Bucket Bag</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹28,049</strong> <s>MRP ₹32,999</s> <span class="sale-rate">15% off</span><small class="saved-value">Save ₹4,950</small></span>
         </a><a href="products/rr-197/#select-product" class="btn quick-buy" aria-label="Buy Cove Bucket Bag now">Buy now</a></article>
         <article class="card"><a href="products/rr-150/">
           <div class="card-photo"><img src="images/boutique/rr-150.webp" alt="Reva Belted Jumpsuit in rust. A broad belt defines the waist above full-length trouser legs with deep front pleats." loading="lazy" decoding="async"></div>
-          <h3>Reva Belted Jumpsuit</h3><span>₹32,999</span>
+          <h3>Reva Belted Jumpsuit</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹29,699</strong> <s>MRP ₹32,999</s> <span class="sale-rate">10% off</span><small class="saved-value">Save ₹3,300</small></span>
         </a><a href="products/rr-150/#select-product" class="btn quick-buy" aria-label="Buy Reva Belted Jumpsuit now">Buy now</a></article>
         <article class="card"><a href="products/rr-162/">
           <div class="card-photo"><img src="images/boutique/rr-162.webp" alt="Vivaan Tuxedo Blazer in ivory. Wide black lapels and a dark pocket square stand out against pale tailoring." loading="lazy" decoding="async"></div>
-          <h3>Vivaan Tuxedo Blazer</h3><span>₹32,999</span>
+          <h3>Vivaan Tuxedo Blazer</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹29,699</strong> <s>MRP ₹32,999</s> <span class="sale-rate">10% off</span><small class="saved-value">Save ₹3,300</small></span>
         </a><a href="products/rr-162/#select-product" class="btn quick-buy" aria-label="Buy Vivaan Tuxedo Blazer now">Buy now</a></article>
         <article class="card"><a href="products/rr-174/">
           <div class="card-photo"><img src="images/boutique/rr-174.webp" alt="Scout Utility Playsuit in olive. Turned-up sleeves and roomy shorts balance the front pockets and waist belt." loading="lazy" decoding="async"></div>
-          <h3>Scout Utility Playsuit</h3><span>₹32,999</span>
+          <h3>Scout Utility Playsuit</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹29,699</strong> <s>MRP ₹32,999</s> <span class="sale-rate">10% off</span><small class="saved-value">Save ₹3,300</small></span>
         </a><a href="products/rr-174/#select-product" class="btn quick-buy" aria-label="Buy Scout Utility Playsuit now">Buy now</a></article>
         <article class="card"><a href="products/rr-186/">
           <div class="card-photo"><img src="images/boutique/rr-186.webp" alt="Court Side Trainers in ivory. A tan side panel breaks up the clean upper above a low tonal sole." loading="lazy" decoding="async"></div>
-          <h3>Court Side Trainers</h3><span>₹32,999</span>
+          <h3>Court Side Trainers</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹29,699</strong> <s>MRP ₹32,999</s> <span class="sale-rate">10% off</span><small class="saved-value">Save ₹3,300</small></span>
         </a><a href="products/rr-186/#select-product" class="btn quick-buy" aria-label="Buy Court Side Trainers now">Buy now</a></article>
         <article class="card"><a href="products/rr-198/">
           <div class="card-photo"><img src="images/boutique/rr-198.webp" alt="Luna Woven Hobo in ivory. A curved handle follows the shape of a tightly woven crescent bag." loading="lazy" decoding="async"></div>
-          <h3>Luna Woven Hobo</h3><span>₹32,999</span>
+          <h3>Luna Woven Hobo</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹29,699</strong> <s>MRP ₹32,999</s> <span class="sale-rate">10% off</span><small class="saved-value">Save ₹3,300</small></span>
         </a><a href="products/rr-198/#select-product" class="btn quick-buy" aria-label="Buy Luna Woven Hobo now">Buy now</a></article>
         <article class="card"><a href="products/rr-151/">
           <div class="card-photo"><img src="images/boutique/rr-151.webp" alt="Rhea Border Saree in dusty rose. A shimmering silver-toned border traces the shoulder drape and the line of the pleats." loading="lazy" decoding="async"></div>
-          <h3>Rhea Border Saree</h3><span>₹32,999</span>
+          <h3>Rhea Border Saree</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹26,399</strong> <s>MRP ₹32,999</s> <span class="sale-rate">20% off</span><small class="saved-value">Save ₹6,600</small></span>
         </a><a href="products/rr-151/#select-product" class="btn quick-buy" aria-label="Buy Rhea Border Saree now">Buy now</a></article>
         <article class="card"><a href="products/rr-163/">
           <div class="card-photo"><img src="images/boutique/rr-163.webp" alt="Nile Knit Polo in forest green. An open placket and fitted ribbed cuffs give this knit polo a relaxed shape." loading="lazy" decoding="async"></div>
-          <h3>Nile Knit Polo</h3><span>₹32,999</span>
+          <h3>Nile Knit Polo</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹26,399</strong> <s>MRP ₹32,999</s> <span class="sale-rate">20% off</span><small class="saved-value">Save ₹6,600</small></span>
         </a><a href="products/rr-163/#select-product" class="btn quick-buy" aria-label="Buy Nile Knit Polo now">Buy now</a></article>
         <article class="card"><a href="products/rr-175/">
           <div class="card-photo"><img src="images/boutique/rr-175.webp" alt="Sailor Rugby Shirt in navy. Broad navy and ivory stripes continue from the body onto the long sleeves." loading="lazy" decoding="async"></div>
-          <h3>Sailor Rugby Shirt</h3><span>₹32,999</span>
+          <h3>Sailor Rugby Shirt</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹26,399</strong> <s>MRP ₹32,999</s> <span class="sale-rate">20% off</span><small class="saved-value">Save ₹6,600</small></span>
         </a><a href="products/rr-175/#select-product" class="btn quick-buy" aria-label="Buy Sailor Rugby Shirt now">Buy now</a></article>
         <article class="card"><a href="products/rr-187/">
           <div class="card-photo"><img src="images/boutique/rr-187.webp" alt="Muse Mary Janes in black. A glossy rounded toe and slim instep strap frame the open top." loading="lazy" decoding="async"></div>
-          <h3>Muse Mary Janes</h3><span>₹32,999</span>
+          <h3>Muse Mary Janes</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹26,399</strong> <s>MRP ₹32,999</s> <span class="sale-rate">20% off</span><small class="saved-value">Save ₹6,600</small></span>
         </a><a href="products/rr-187/#select-product" class="btn quick-buy" aria-label="Buy Muse Mary Janes now">Buy now</a></article>
         <article class="card"><a href="products/rr-199/">
           <div class="card-photo"><img src="images/boutique/rr-199.webp" alt="Executive Zip Folio in navy. A slim rectangular folio with a textured surface and a single zip pull." loading="lazy" decoding="async"></div>
-          <h3>Executive Zip Folio</h3><span>₹32,999</span>
+          <h3>Executive Zip Folio</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹26,399</strong> <s>MRP ₹32,999</s> <span class="sale-rate">20% off</span><small class="saved-value">Save ₹6,600</small></span>
         </a><a href="products/rr-199/#select-product" class="btn quick-buy" aria-label="Buy Executive Zip Folio now">Buy now</a></article>
         <article class="card"><a href="products/rr-152/">
           <div class="card-photo"><img src="images/boutique/rr-152.webp" alt="Indira Floral Midi in blue. Blue botanical prints cover a fitted bodice that opens into a full, mid-calf skirt." loading="lazy" decoding="async"></div>
-          <h3>Indira Floral Midi</h3><span>₹32,999</span>
+          <h3>Indira Floral Midi</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹31,349</strong> <s>MRP ₹32,999</s> <span class="sale-rate">5% off</span><small class="saved-value">Save ₹1,650</small></span>
         </a><a href="products/rr-152/#select-product" class="btn quick-buy" aria-label="Buy Indira Floral Midi now">Buy now</a></article>
         <article class="card"><a href="products/rr-164/">
           <div class="card-photo"><img src="images/boutique/rr-164.webp" alt="Kabir Striped Shirt in sky blue. Fine blue stripes run from the open collar to the curved hem." loading="lazy" decoding="async"></div>
-          <h3>Kabir Striped Shirt</h3><span>₹32,999</span>
+          <h3>Kabir Striped Shirt</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹31,349</strong> <s>MRP ₹32,999</s> <span class="sale-rate">5% off</span><small class="saved-value">Save ₹1,650</small></span>
         </a><a href="products/rr-164/#select-product" class="btn quick-buy" aria-label="Buy Kabir Striped Shirt now">Buy now</a></article>
         <article class="card"><a href="products/rr-176/">
           <div class="card-photo"><img src="images/boutique/rr-176.webp" alt="Lemon Blossom Lehenga in lemon. A floral skirt pairs with a sleeveless top and a light shoulder drape." loading="lazy" decoding="async"></div>
-          <h3>Lemon Blossom Lehenga</h3><span>₹32,999</span>
+          <h3>Lemon Blossom Lehenga</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹31,349</strong> <s>MRP ₹32,999</s> <span class="sale-rate">5% off</span><small class="saved-value">Save ₹1,650</small></span>
         </a><a href="products/rr-176/#select-product" class="btn quick-buy" aria-label="Buy Lemon Blossom Lehenga now">Buy now</a></article>
         <article class="card"><a href="products/rr-188/">
           <div class="card-photo"><img src="images/boutique/rr-188.webp" alt="Aabha Festive Juttis in emerald. Rows of gold-toned floral details follow the curved opening and toe." loading="lazy" decoding="async"></div>
-          <h3>Aabha Festive Juttis</h3><span>₹32,999</span>
+          <h3>Aabha Festive Juttis</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹31,349</strong> <s>MRP ₹32,999</s> <span class="sale-rate">5% off</span><small class="saved-value">Save ₹1,650</small></span>
         </a><a href="products/rr-188/#select-product" class="btn quick-buy" aria-label="Buy Aabha Festive Juttis now">Buy now</a></article>
       </div><!-- end catalogue -->
       <div class="centre"><button id="more" class="btn outline">Show more</button></div>

@@ -28,9 +28,9 @@ async function customerAccount(request,env,url) {
     if (await request.text()!==JSON.stringify({confirm:"unlink"})) return deskBad();
     // Account data consists solely of these associations. Keep legally required
     // sale and fulfilment records, with no remaining link to the sign-in ID.
-    await env.DB.batch(["royal_orders","royal_transfers"].map(table=>env.DB.prepare(
+    await env.DB.batch([env.DB.prepare("DELETE FROM royal_addresses WHERE customer_key=?").bind(key), ...["royal_orders","royal_transfers"].map(table=>env.DB.prepare(
       `UPDATE ${table} SET details=json_remove(details,'$.customerKey')
-       WHERE json_extract(details,'$.customerKey')=?`).bind(key)));
+       WHERE json_extract(details,'$.customerKey')=?`).bind(key))]);
     return json({ok:true});
   }
   return json({error:"Unknown request"},404);

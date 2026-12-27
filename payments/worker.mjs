@@ -101,12 +101,14 @@ async function createOrder(env, data, mode, transfer = false, customerKey) {
   const validText = (s,min,max) => typeof s === "string" && s.trim().length >= min && s.length <= max;
   if (!referenceOK(reference) || mode !== data.mode || !canOrder(cart,products) ||
       typeof promo !== "string" || (promo && !Object.hasOwn(COUPONS,promo)) ||
-      !validText(customer,1,90) || !validText(address,8,480) || !validText(phone,10,20) ||
+      !validText(customer,1,90) || !validPin(data.pin) || !validText(address,8,480) || !validText(phone,10,20) ||
       !/^(?:91|0)?[6-9]\d{9}$/.test(phone.replace(/[\s()+-]/g,"")) ||
       typeof gift !== "boolean" || !validText(note,0,180)) return reject();
   const variants = new Set(cart.map(p => JSON.stringify([p.id,p.colour,p.size])));
   if (variants.size !== cart.length) return reject();
-  const {subtotal, productSavings, discount, total} = bagTotals(cart, promo, products);
+  if(data.billing!==undefined&&!validText(data.billing,8,480))return reject();
+  const event=await activeEvent(env.DB);
+  const {subtotal, productSavings, discount, total} = bagTotals(cart, promo, products,event);
   const plan = paymentPlan(total, method);
   if (!plan || total !== data.expectedTotal || (method === "cod" && consent !== true)) return reject();
   const items = cart.map(({id, colour, size, qty}) => {
@@ -115,7 +117,7 @@ async function createOrder(env, data, mode, transfer = false, customerKey) {
     const option=selectionOf(item,colour,size);
     return {id,name,price,originalPrice,discountPercent,colour,size,qty,sku:option.sku,opening:option.units};
   });
-  const details = JSON.stringify({items,subtotal,productSavings,discount,promo,customer,phone,address,gift,note:gift ? note : "",customerKey});
+  const details = JSON.stringify({items,subtotal,productSavings,discount,promo,billing:data.billing,event:event?.id,customer,phone,address:address.trim()+" · "+data.pin.trim(),gift,note:gift ? note : "",customerKey});
   if (transfer) return transferRequest(env,reference,total,details);
   const db = env.DB;
   // Reserve the reference before contacting Razorpay. Concurrent retries use one order.
@@ -259,9 +261,16 @@ async function merchantFeed(env,request){
 export default {
   async fetch(request,env) {
     const url = new URL(request.url);
+    if(request.method==="POST"&&url.pathname.startsWith("/api/")){
+      try{if(await limitRequests(request,env.DB,url))return deskError(429,"Please wait a minute before trying again.");}
+      catch{return reject(503);}
+    }
     if(url.pathname==="/catalogue.xml" && ["GET","HEAD"].includes(request.method)){
       try {return await merchantFeed(env,request);}
       catch { return reject(503); }
+    }
+    if(url.pathname.startsWith("/api/commerce/")){
+      try{return await commerce(request,env,url);}catch{return reject(503);}
     }
     if (url.pathname.startsWith("/api/customer/")) {
       try { return await customerAccount(request,env,url); }

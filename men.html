@@ -44,11 +44,11 @@
         <label class="search-field"><span data-icon="search"></span><input type="search" id="query" placeholder="Search the collection" aria-label="Search the collection"></label>
         <button type="button" class="plain" id="filter-toggle" aria-expanded="false" aria-controls="filters"><span data-icon="filter"></span> Filters</button>
         <label class="sort">Sort by
-          <select id="sort" aria-label="Sort products"><option value="">Featured</option><option value="new">New arrivals</option><option value="low">Price low to high</option><option value="high">Price high to low</option></select>
+          <select id="sort" aria-label="Sort products"><option value="">Featured</option><option value="saving">Highest discount</option><option value="new">New arrivals</option><option value="low">Price low to high</option><option value="high">Price high to low</option></select>
         </label>
       </div>
       <section id="filters" aria-label="Filter products" hidden>
-        <label>Category<select id="category"></select></label>
+        <label>Type<select id="group"></select></label><label>Upper material<select id="material"></select></label><label>Category<select id="category"></select></label>
         <label>Collection<select id="collection"></select></label>
         <label>Colour<select id="colour"></select></label>
         <label>Size<select id="size"></select></label>
@@ -62,195 +62,195 @@
       <div class="product-grid" id="catalogue">
         <article class="card"><a href="products/rr-160/">
           <div class="card-photo"><img src="images/boutique/rr-160.webp" alt="Adil Asymmetric Kurta in teal. A diagonal row of metal-tone buttons crosses the front of a long, clean-cut kurta." decoding="async"></div>
-          <h3>Adil Asymmetric Kurta</h3><span>₹32,999</span>
+          <h3>Adil Asymmetric Kurta</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹24,749</strong> <s>MRP ₹32,999</s> <span class="sale-rate">25% off</span><small class="saved-value">Save ₹8,250</small></span>
         </a><a href="products/rr-160/#select-product" class="btn quick-buy" aria-label="Buy Adil Asymmetric Kurta now">Buy now</a></article>
         <article class="card"><a href="products/rr-161/">
           <div class="card-photo"><img src="images/boutique/rr-161.webp" alt="Milan Zip Bomber in tobacco. A soft textured finish contrasts with the rounded collar and fitted waistband." decoding="async"></div>
-          <h3>Milan Zip Bomber</h3><span>₹32,999</span>
+          <h3>Milan Zip Bomber</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹28,049</strong> <s>MRP ₹32,999</s> <span class="sale-rate">15% off</span><small class="saved-value">Save ₹4,950</small></span>
         </a><a href="products/rr-161/#select-product" class="btn quick-buy" aria-label="Buy Milan Zip Bomber now">Buy now</a></article>
         <article class="card"><a href="products/rr-162/">
           <div class="card-photo"><img src="images/boutique/rr-162.webp" alt="Vivaan Tuxedo Blazer in ivory. Wide black lapels and a dark pocket square stand out against pale tailoring." decoding="async"></div>
-          <h3>Vivaan Tuxedo Blazer</h3><span>₹32,999</span>
+          <h3>Vivaan Tuxedo Blazer</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹29,699</strong> <s>MRP ₹32,999</s> <span class="sale-rate">10% off</span><small class="saved-value">Save ₹3,300</small></span>
         </a><a href="products/rr-162/#select-product" class="btn quick-buy" aria-label="Buy Vivaan Tuxedo Blazer now">Buy now</a></article>
         <article class="card"><a href="products/rr-163/">
           <div class="card-photo"><img src="images/boutique/rr-163.webp" alt="Nile Knit Polo in forest green. An open placket and fitted ribbed cuffs give this knit polo a relaxed shape." decoding="async"></div>
-          <h3>Nile Knit Polo</h3><span>₹32,999</span>
+          <h3>Nile Knit Polo</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹26,399</strong> <s>MRP ₹32,999</s> <span class="sale-rate">20% off</span><small class="saved-value">Save ₹6,600</small></span>
         </a><a href="products/rr-163/#select-product" class="btn quick-buy" aria-label="Buy Nile Knit Polo now">Buy now</a></article>
         <article class="card"><a href="products/rr-164/">
           <div class="card-photo"><img src="images/boutique/rr-164.webp" alt="Kabir Striped Shirt in sky blue. Fine blue stripes run from the open collar to the curved hem." loading="lazy" decoding="async"></div>
-          <h3>Kabir Striped Shirt</h3><span>₹32,999</span>
+          <h3>Kabir Striped Shirt</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹31,349</strong> <s>MRP ₹32,999</s> <span class="sale-rate">5% off</span><small class="saved-value">Save ₹1,650</small></span>
         </a><a href="products/rr-164/#select-product" class="btn quick-buy" aria-label="Buy Kabir Striped Shirt now">Buy now</a></article>
         <article class="card"><a href="products/rr-165/">
           <div class="card-photo"><img src="images/boutique/rr-165.webp" alt="Dev Shawl Cardigan in navy. A broad fold-over collar frames a single row of dark buttons." loading="lazy" decoding="async"></div>
-          <h3>Dev Shawl Cardigan</h3><span>₹32,999</span>
+          <h3>Dev Shawl Cardigan</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹23,100</strong> <s>MRP ₹32,999</s> <span class="sale-rate">30% off</span><small class="saved-value">Save ₹9,899</small></span>
         </a><a href="products/rr-165/#select-product" class="btn quick-buy" aria-label="Buy Dev Shawl Cardigan now">Buy now</a></article>
         <article class="card"><a href="products/rr-166/">
           <div class="card-photo"><img src="images/boutique/rr-166.webp" alt="Arin Dinner Suit in burgundy. Two neat columns of bright buttons accent a sharply cut suit with angled lapels." loading="lazy" decoding="async"></div>
-          <h3>Arin Dinner Suit</h3><span>₹32,999</span>
+          <h3>Arin Dinner Suit</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹29,699</strong> <s>MRP ₹32,999</s> <span class="sale-rate">10% off</span><small class="saved-value">Save ₹3,300</small></span>
         </a><a href="products/rr-166/#select-product" class="btn quick-buy" aria-label="Buy Arin Dinner Suit now">Buy now</a></article>
         <article class="card"><a href="products/rr-167/">
           <div class="card-photo"><img src="images/boutique/rr-167.webp" alt="Palash Resort Shirt in saffron. An oversized leaf print and relaxed collar bring a holiday feel to this button-down." loading="lazy" decoding="async"></div>
-          <h3>Palash Resort Shirt</h3><span>₹32,999</span>
+          <h3>Palash Resort Shirt</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹28,049</strong> <s>MRP ₹32,999</s> <span class="sale-rate">15% off</span><small class="saved-value">Save ₹4,950</small></span>
         </a><a href="products/rr-167/#select-product" class="btn quick-buy" aria-label="Buy Palash Resort Shirt now">Buy now</a></article>
         <article class="card"><a href="products/rr-168/">
           <div class="card-photo"><img src="images/boutique/rr-168.webp" alt="Ishaan Motif Kurta in slate blue. Small gold-toned motifs echo the narrow trim surrounding a short button placket." loading="lazy" decoding="async"></div>
-          <h3>Ishaan Motif Kurta</h3><span>₹32,999</span>
+          <h3>Ishaan Motif Kurta</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹26,399</strong> <s>MRP ₹32,999</s> <span class="sale-rate">20% off</span><small class="saved-value">Save ₹6,600</small></span>
         </a><a href="products/rr-168/#select-product" class="btn quick-buy" aria-label="Buy Ishaan Motif Kurta now">Buy now</a></article>
         <article class="card"><a href="products/rr-169/">
           <div class="card-photo"><img src="images/boutique/rr-169.webp" alt="Ridge Utility Overshirt in olive. Two generous flap pockets sit above a row of buttons on this easy layering piece." loading="lazy" decoding="async"></div>
-          <h3>Ridge Utility Overshirt</h3><span>₹32,999</span>
+          <h3>Ridge Utility Overshirt</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹28,049</strong> <s>MRP ₹32,999</s> <span class="sale-rate">15% off</span><small class="saved-value">Save ₹4,950</small></span>
         </a><a href="products/rr-169/#select-product" class="btn quick-buy" aria-label="Buy Ridge Utility Overshirt now">Buy now</a></article>
         <article class="card"><a href="products/rr-170/">
           <div class="card-photo"><img src="images/boutique/rr-170.webp" alt="Coast Two-Piece Suit in sand. A pale tailored blazer and matching trousers pair easily with a white crew neck." loading="lazy" decoding="async"></div>
-          <h3>Coast Two-Piece Suit</h3><span>₹32,999</span>
+          <h3>Coast Two-Piece Suit</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹26,399</strong> <s>MRP ₹32,999</s> <span class="sale-rate">20% off</span><small class="saved-value">Save ₹6,600</small></span>
         </a><a href="products/rr-170/#select-product" class="btn quick-buy" aria-label="Buy Coast Two-Piece Suit now">Buy now</a></article>
         <article class="card"><a href="products/rr-171/">
           <div class="card-photo"><img src="images/boutique/rr-171.webp" alt="Avi Embroidered Shirt in black. Fine gold-toned vines climb either side of the open neckline." loading="lazy" decoding="async"></div>
-          <h3>Avi Embroidered Shirt</h3><span>₹32,999</span>
+          <h3>Avi Embroidered Shirt</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹29,699</strong> <s>MRP ₹32,999</s> <span class="sale-rate">10% off</span><small class="saved-value">Save ₹3,300</small></span>
         </a><a href="products/rr-171/#select-product" class="btn quick-buy" aria-label="Buy Avi Embroidered Shirt now">Buy now</a></article>
         <article class="card"><a href="products/rr-1/">
           <div class="card-photo"><img src="images/men-1.webp" alt="Rana Goldwork Bandhgala in black. Gold vines frame a fitted jacket with a stand collar and a single row of decorative buttons." loading="lazy" decoding="async"></div>
-          <h3>Rana Goldwork Bandhgala</h3><span>₹1,55,799</span>
+          <h3>Rana Goldwork Bandhgala</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹1,32,429</strong> <s>MRP ₹1,55,799</s> <span class="sale-rate">15% off</span><small class="saved-value">Save ₹23,370</small></span>
         </a><a href="products/rr-1/#select-product" class="btn quick-buy" aria-label="Buy Rana Goldwork Bandhgala now">Buy now</a></article>
         <article class="card"><a href="products/rr-7/">
           <div class="card-photo"><img src="images/men-2.webp" alt="Arav Nehru Waistcoat in olive. A textured olive waistcoat over a pale kurta gives the set its quiet contrast." loading="lazy" decoding="async"></div>
-          <h3>Arav Nehru Waistcoat</h3><span>₹50,599</span>
+          <h3>Arav Nehru Waistcoat</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹40,479</strong> <s>MRP ₹50,599</s> <span class="sale-rate">20% off</span><small class="saved-value">Save ₹10,120</small></span>
         </a><a href="products/rr-7/#select-product" class="btn quick-buy" aria-label="Buy Arav Nehru Waistcoat now">Buy now</a></article>
         <article class="card"><a href="products/rr-12/">
           <div class="card-photo"><img src="images/evening-2.webp" alt="Arjun Dinner Jacket in ivory. A pale double-breasted jacket with contrasting buttons and a dark bow tie." loading="lazy" decoding="async"></div>
-          <h3>Arjun Dinner Jacket</h3><span>₹1,30,199</span>
+          <h3>Arjun Dinner Jacket</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹1,04,159</strong> <s>MRP ₹1,30,199</s> <span class="sale-rate">20% off</span><small class="saved-value">Save ₹26,040</small></span>
         </a><a href="products/rr-12/#select-product" class="btn quick-buy" aria-label="Buy Arjun Dinner Jacket now">Buy now</a></article>
         <article class="card"><a href="products/rr-13/">
           <div class="card-photo"><img src="images/men-3.webp" alt="Neel Silk Sherwani in blue. A tonal woven pattern catches the light along the high neckline." loading="lazy" decoding="async"></div>
-          <h3>Neel Silk Sherwani</h3><span>₹1,31,139</span>
+          <h3>Neel Silk Sherwani</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹1,11,468</strong> <s>MRP ₹1,31,139</s> <span class="sale-rate">15% off</span><small class="saved-value">Save ₹19,671</small></span>
         </a><a href="products/rr-13/#select-product" class="btn quick-buy" aria-label="Buy Neel Silk Sherwani now">Buy now</a></article>
         <article class="card"><a href="products/rr-19/">
           <div class="card-photo"><img src="images/men-4.webp" alt="Rumi Velvet Tuxedo in burgundy. A dark shawl lapel sets off the richness of wine velvet." loading="lazy" decoding="async"></div>
-          <h3>Rumi Velvet Tuxedo</h3><span>₹1,21,799</span>
+          <h3>Rumi Velvet Tuxedo</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹97,439</strong> <s>MRP ₹1,21,799</s> <span class="sale-rate">20% off</span><small class="saved-value">Save ₹24,360</small></span>
         </a><a href="products/rr-19/#select-product" class="btn quick-buy" aria-label="Buy Rumi Velvet Tuxedo now">Buy now</a></article>
         <article class="card"><a href="products/rr-24/">
           <div class="card-photo"><img src="images/evening-4.webp" alt="Sahil Evening Sherwani in emerald. A long embroidered coat with a matching drape in deep green." loading="lazy" decoding="async"></div>
-          <h3>Sahil Evening Sherwani</h3><span>₹2,23,999</span>
+          <h3>Sahil Evening Sherwani</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹1,79,199</strong> <s>MRP ₹2,23,999</s> <span class="sale-rate">20% off</span><small class="saved-value">Save ₹44,800</small></span>
         </a><a href="products/rr-24/#select-product" class="btn quick-buy" aria-label="Buy Sahil Evening Sherwani now">Buy now</a></article>
         <article class="card"><a href="products/rr-25/">
           <div class="card-photo"><img src="images/men-5.webp" alt="Kesar Embroidered Kurta in ivory. Delicate embroidery follows the placket and sleeves of this relaxed kurta." loading="lazy" decoding="async"></div>
-          <h3>Kesar Embroidered Kurta</h3><span>₹45,499</span>
+          <h3>Kesar Embroidered Kurta</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹38,674</strong> <s>MRP ₹45,499</s> <span class="sale-rate">15% off</span><small class="saved-value">Save ₹6,825</small></span>
         </a><a href="products/rr-25/#select-product" class="btn quick-buy" aria-label="Buy Kesar Embroidered Kurta now">Buy now</a></article>
         <article class="card"><a href="products/rr-31/">
           <div class="card-photo"><img src="images/men-6.webp" alt="Gulab Floral Sherwani in pink. Fine floral detailing covers a rose ground, finished with a high collar." loading="lazy" decoding="async"></div>
-          <h3>Gulab Floral Sherwani</h3><span>₹2,04,999</span>
+          <h3>Gulab Floral Sherwani</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹1,63,999</strong> <s>MRP ₹2,04,999</s> <span class="sale-rate">20% off</span><small class="saved-value">Save ₹41,000</small></span>
         </a><a href="products/rr-31/#select-product" class="btn quick-buy" aria-label="Buy Gulab Floral Sherwani now">Buy now</a></article>
         <article class="card"><a href="products/rr-36/">
           <div class="card-photo"><img src="images/evening-6.webp" alt="Rohan Evening Kurta in black. All-over tonal embroidery and a band collar on a dark evening kurta." loading="lazy" decoding="async"></div>
-          <h3>Rohan Evening Kurta</h3><span>₹73,099</span>
+          <h3>Rohan Evening Kurta</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹58,479</strong> <s>MRP ₹73,099</s> <span class="sale-rate">20% off</span><small class="saved-value">Save ₹14,620</small></span>
         </a><a href="products/rr-36/#select-product" class="btn quick-buy" aria-label="Buy Rohan Evening Kurta now">Buy now</a></article>
         <article class="card"><a href="products/rr-37/">
           <div class="card-photo"><img src="images/men-7.webp" alt="Arman Dinner Suit in black. A satin lapel and single button draw a clean line across a crisp white shirt." loading="lazy" decoding="async"></div>
-          <h3>Arman Dinner Suit</h3><span>₹1,19,000</span>
+          <h3>Arman Dinner Suit</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹1,01,150</strong> <s>MRP ₹1,19,000</s> <span class="sale-rate">15% off</span><small class="saved-value">Save ₹17,850</small></span>
         </a><a href="products/rr-37/#select-product" class="btn quick-buy" aria-label="Buy Arman Dinner Suit now">Buy now</a></article>
         <article class="card"><a href="products/rr-43/">
           <div class="card-photo"><img src="images/men-8.webp" alt="Rahat Embroidered Kurta in brown. A scattered gold motif along the collar and shoulders complements deep cocoa tones." loading="lazy" decoding="async"></div>
-          <h3>Rahat Embroidered Kurta</h3><span>₹73,599</span>
+          <h3>Rahat Embroidered Kurta</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹58,879</strong> <s>MRP ₹73,599</s> <span class="sale-rate">20% off</span><small class="saved-value">Save ₹14,720</small></span>
         </a><a href="products/rr-43/#select-product" class="btn quick-buy" aria-label="Buy Rahat Embroidered Kurta now">Buy now</a></article>
         <article class="card"><a href="products/rr-48/">
           <div class="card-photo"><img src="images/evening-8.webp" alt="Neil Tuxedo in navy. A midnight blue dinner jacket with a lustrous shawl collar." loading="lazy" decoding="async"></div>
-          <h3>Neil Tuxedo</h3><span>₹1,61,499</span>
+          <h3>Neil Tuxedo</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹1,29,199</strong> <s>MRP ₹1,61,499</s> <span class="sale-rate">20% off</span><small class="saved-value">Save ₹32,300</small></span>
         </a><a href="products/rr-48/#select-product" class="btn quick-buy" aria-label="Buy Neil Tuxedo now">Buy now</a></article>
         <article class="card"><a href="products/rr-49/">
           <div class="card-photo"><img src="images/men-9.webp" alt="Sheesh Brocade Sherwani in gold. An all-over brocade motif gives this wedding coat a sculpted profile." loading="lazy" decoding="async"></div>
-          <h3>Sheesh Brocade Sherwani</h3><span>₹2,97,499</span>
+          <h3>Sheesh Brocade Sherwani</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹2,52,874</strong> <s>MRP ₹2,97,499</s> <span class="sale-rate">15% off</span><small class="saved-value">Save ₹44,625</small></span>
         </a><a href="products/rr-49/#select-product" class="btn quick-buy" aria-label="Buy Sheesh Brocade Sherwani now">Buy now</a></article>
         <article class="card"><a href="products/rr-55/">
           <div class="card-photo"><img src="images/men-10.webp" alt="Veer Evening Shirt in black. Tonal embroidery sweeps across an open collar and relaxed sleeves." loading="lazy" decoding="async"></div>
-          <h3>Veer Evening Shirt</h3><span>₹37,599</span>
+          <h3>Veer Evening Shirt</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹30,079</strong> <s>MRP ₹37,599</s> <span class="sale-rate">20% off</span><small class="saved-value">Save ₹7,520</small></span>
         </a><a href="products/rr-55/#select-product" class="btn quick-buy" aria-label="Buy Veer Evening Shirt now">Buy now</a></article>
         <article class="card"><a href="products/rr-60/">
           <div class="card-photo"><img src="images/evening-10.webp" alt="Aakash Silk Kurta in blue. A pale blue kurta with a broad embroidered placket and collar." loading="lazy" decoding="async"></div>
-          <h3>Aakash Silk Kurta</h3><span>₹54,809</span>
+          <h3>Aakash Silk Kurta</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹43,847</strong> <s>MRP ₹54,809</s> <span class="sale-rate">20% off</span><small class="saved-value">Save ₹10,962</small></span>
         </a><a href="products/rr-60/#select-product" class="btn quick-buy" aria-label="Buy Aakash Silk Kurta now">Buy now</a></article>
         <article class="card"><a href="products/rr-61/">
           <div class="card-photo"><img src="images/men-11.webp" alt="Ayaan Kurta in sage. Fine threadwork and a soft green weave for a daytime celebration." loading="lazy" decoding="async"></div>
-          <h3>Ayaan Kurta</h3><span>₹39,009</span>
+          <h3>Ayaan Kurta</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹33,158</strong> <s>MRP ₹39,009</s> <span class="sale-rate">15% off</span><small class="saved-value">Save ₹5,851</small></span>
         </a><a href="products/rr-61/#select-product" class="btn quick-buy" aria-label="Buy Ayaan Kurta now">Buy now</a></article>
         <article class="card"><a href="products/rr-67/">
           <div class="card-photo"><img src="images/men-12.webp" alt="Samar Double-Breasted Jacket in ivory. A wide lapel and warm metallic buttons frame a soft, double-breasted jacket." loading="lazy" decoding="async"></div>
-          <h3>Samar Double-Breasted Jacket</h3><span>₹1,42,499</span>
+          <h3>Samar Double-Breasted Jacket</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹1,13,999</strong> <s>MRP ₹1,42,499</s> <span class="sale-rate">20% off</span><small class="saved-value">Save ₹28,500</small></span>
         </a><a href="products/rr-67/#select-product" class="btn quick-buy" aria-label="Buy Samar Double-Breasted Jacket now">Buy now</a></article>
         <article class="card"><a href="products/rr-72/">
           <div class="card-photo"><img src="images/evening-12.webp" alt="Rang Waistcoat Set in red. A vivid brocade waistcoat with a pale long-sleeved kurta." loading="lazy" decoding="async"></div>
-          <h3>Rang Waistcoat Set</h3><span>₹83,519</span>
+          <h3>Rang Waistcoat Set</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹66,815</strong> <s>MRP ₹83,519</s> <span class="sale-rate">20% off</span><small class="saved-value">Save ₹16,704</small></span>
         </a><a href="products/rr-72/#select-product" class="btn quick-buy" aria-label="Buy Rang Waistcoat Set now">Buy now</a></article>
         <article class="card"><a href="products/rr-73/">
           <div class="card-photo"><img src="images/men-13.webp" alt="Agni Kurta in rust. A narrow embroidered placket brings a little shine to a warm terracotta weave." loading="lazy" decoding="async"></div>
-          <h3>Agni Kurta</h3><span>₹38,699</span>
+          <h3>Agni Kurta</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹32,894</strong> <s>MRP ₹38,699</s> <span class="sale-rate">15% off</span><small class="saved-value">Save ₹5,805</small></span>
         </a><a href="products/rr-73/#select-product" class="btn quick-buy" aria-label="Buy Agni Kurta now">Buy now</a></article>
         <article class="card"><a href="products/rr-79/">
           <div class="card-photo"><img src="images/men-14.webp" alt="Kabir Nehru Set in navy. An ink blue waistcoat with a folded pocket square sits over an ivory kurta." loading="lazy" decoding="async"></div>
-          <h3>Kabir Nehru Set</h3><span>₹64,969</span>
+          <h3>Kabir Nehru Set</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹51,975</strong> <s>MRP ₹64,969</s> <span class="sale-rate">20% off</span><small class="saved-value">Save ₹12,994</small></span>
         </a><a href="products/rr-79/#select-product" class="btn quick-buy" aria-label="Buy Kabir Nehru Set now">Buy now</a></article>
         <article class="card"><a href="products/rr-84/">
           <div class="card-photo"><img src="images/evening-14.webp" alt="Shahi Goldwork Sherwani in black. An all-over pattern of gold vines and blossoms on a black wedding coat." loading="lazy" decoding="async"></div>
-          <h3>Shahi Goldwork Sherwani</h3><span>₹2,88,599</span>
+          <h3>Shahi Goldwork Sherwani</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹2,30,879</strong> <s>MRP ₹2,88,599</s> <span class="sale-rate">20% off</span><small class="saved-value">Save ₹57,720</small></span>
         </a><a href="products/rr-84/#select-product" class="btn quick-buy" aria-label="Buy Shahi Goldwork Sherwani now">Buy now</a></article>
         <article class="card"><a href="products/rr-85/">
           <div class="card-photo"><img src="images/men-15.webp" alt="Mehr Woven Bandhgala in charcoal. A tone-on-tone floral pattern runs across a close-fitting jacket." loading="lazy" decoding="async"></div>
-          <h3>Mehr Woven Bandhgala</h3><span>₹1,32,799</span>
+          <h3>Mehr Woven Bandhgala</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹1,12,879</strong> <s>MRP ₹1,32,799</s> <span class="sale-rate">15% off</span><small class="saved-value">Save ₹19,920</small></span>
         </a><a href="products/rr-85/#select-product" class="btn quick-buy" aria-label="Buy Mehr Woven Bandhgala now">Buy now</a></article>
         <article class="card"><a href="products/rr-91/">
           <div class="card-photo"><img src="images/men-16.webp" alt="Suraj Brocade Kurta in ochre. Golden thread draws a pattern of small flowers against a turmeric ground." loading="lazy" decoding="async"></div>
-          <h3>Suraj Brocade Kurta</h3><span>₹55,439</span>
+          <h3>Suraj Brocade Kurta</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹44,351</strong> <s>MRP ₹55,439</s> <span class="sale-rate">20% off</span><small class="saved-value">Save ₹11,088</small></span>
         </a><a href="products/rr-91/#select-product" class="btn quick-buy" aria-label="Buy Suraj Brocade Kurta now">Buy now</a></article>
         <article class="card"><a href="products/rr-96/">
           <div class="card-photo"><img src="images/evening-16.webp" alt="Zain Wool Blazer in brown. Dark buttons and broad lapels bring structure to a warm brown jacket." loading="lazy" decoding="async"></div>
-          <h3>Zain Wool Blazer</h3><span>₹1,03,359</span>
+          <h3>Zain Wool Blazer</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹82,687</strong> <s>MRP ₹1,03,359</s> <span class="sale-rate">20% off</span><small class="saved-value">Save ₹20,672</small></span>
         </a><a href="products/rr-96/#select-product" class="btn quick-buy" aria-label="Buy Zain Wool Blazer now">Buy now</a></article>
         <article class="card"><a href="products/rr-97/">
           <div class="card-photo"><img src="images/category-1.webp" alt="Aarav Palace Sherwani in ivory. Light catches the textured thread of a high-collared ivory wedding coat." loading="lazy" decoding="async"></div>
-          <h3>Aarav Palace Sherwani</h3><span>₹2,52,299</span>
+          <h3>Aarav Palace Sherwani</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹2,14,454</strong> <s>MRP ₹2,52,299</s> <span class="sale-rate">15% off</span><small class="saved-value">Save ₹37,845</small></span>
         </a><a href="products/rr-97/#select-product" class="btn quick-buy" aria-label="Buy Aarav Palace Sherwani now">Buy now</a></article>
         <article class="card"><a href="products/rr-106/">
           <div class="card-photo signed-photo"><img src="images/winter/rr-w04.webp" alt="Forest Ribbed Sweater in forest green. A forest green turtleneck with vertical ribbing and a folded collar." loading="lazy" decoding="async"></div>
-          <small class="style-code">Men · RR-W04</small><h3>Forest Ribbed Sweater</h3><span>₹32,999</span>
+          <small class="style-code">Men · RR-W04</small><h3>Forest Ribbed Sweater</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹29,699</strong> <s>MRP ₹32,999</s> <span class="sale-rate">10% off</span><small class="saved-value">Save ₹3,300</small></span>
         </a><a href="products/rr-106/#select-product" class="btn quick-buy" aria-label="Buy Forest Ribbed Sweater now">Buy now</a></article>
         <article class="card"><a href="products/rr-107/">
           <div class="card-photo signed-photo"><img src="images/winter/rr-w05.webp" alt="Charcoal Overcoat in charcoal. A long double-breasted coat with wide lapels and dark buttons." loading="lazy" decoding="async"></div>
-          <small class="style-code">Men · RR-W05</small><h3>Charcoal Overcoat</h3><span>₹51,099</span>
+          <small class="style-code">Men · RR-W05</small><h3>Charcoal Overcoat</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹43,434</strong> <s>MRP ₹51,099</s> <span class="sale-rate">15% off</span><small class="saved-value">Save ₹7,665</small></span>
         </a><a href="products/rr-107/#select-product" class="btn quick-buy" aria-label="Buy Charcoal Overcoat now">Buy now</a></article>
         <article class="card"><a href="products/rr-108/">
           <div class="card-photo signed-photo"><img src="images/winter/rr-w06.webp" alt="Cognac Flight Jacket in cognac. A brown flight jacket with a contrasting cream collar and zip front." loading="lazy" decoding="async"></div>
-          <small class="style-code">Men · RR-W06</small><h3>Cognac Flight Jacket</h3><span>₹41,499</span>
+          <small class="style-code">Men · RR-W06</small><h3>Cognac Flight Jacket</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹33,199</strong> <s>MRP ₹41,499</s> <span class="sale-rate">20% off</span><small class="saved-value">Save ₹8,300</small></span>
         </a><a href="products/rr-108/#select-product" class="btn quick-buy" aria-label="Buy Cognac Flight Jacket now">Buy now</a></article>
         <article class="card"><a href="products/rr-115/">
           <div class="card-photo signed-photo"><img src="images/winter/rr-w13.webp" alt="Pouch Pocket Hoodie in espresso. A deep drawstring hood and a roomy front pocket finish this dark brown pullover." loading="lazy" decoding="async"></div>
-          <small class="style-code">Men · RR-W13</small><h3>Pouch Pocket Hoodie</h3><span>₹32,999</span>
+          <small class="style-code">Men · RR-W13</small><h3>Pouch Pocket Hoodie</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹26,399</strong> <s>MRP ₹32,999</s> <span class="sale-rate">20% off</span><small class="saved-value">Save ₹6,600</small></span>
         </a><a href="products/rr-115/#select-product" class="btn quick-buy" aria-label="Buy Pouch Pocket Hoodie now">Buy now</a></article>
         <article class="card"><a href="products/rr-116/">
           <div class="card-photo signed-photo"><img src="images/winter/rr-w14.webp" alt="Windowpane Overshirt in navy. Grey windowpane checks cross a button front and two chest pockets." loading="lazy" decoding="async"></div>
-          <small class="style-code">Men · RR-W14</small><h3>Windowpane Overshirt</h3><span>₹32,999</span>
+          <small class="style-code">Men · RR-W14</small><h3>Windowpane Overshirt</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹31,349</strong> <s>MRP ₹32,999</s> <span class="sale-rate">5% off</span><small class="saved-value">Save ₹1,650</small></span>
         </a><a href="products/rr-116/#select-product" class="btn quick-buy" aria-label="Buy Windowpane Overshirt now">Buy now</a></article>
         <article class="card"><a href="products/rr-117/">
           <div class="card-photo signed-photo"><img src="images/winter/rr-w15.webp" alt="Half-Zip Sweater in oxblood. A gold half zip opens the standing collar on this ribbed knit." loading="lazy" decoding="async"></div>
-          <small class="style-code">Men · RR-W15</small><h3>Half-Zip Sweater</h3><span>₹32,999</span>
+          <small class="style-code">Men · RR-W15</small><h3>Half-Zip Sweater</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹23,100</strong> <s>MRP ₹32,999</s> <span class="sale-rate">30% off</span><small class="saved-value">Save ₹9,899</small></span>
         </a><a href="products/rr-117/#select-product" class="btn quick-buy" aria-label="Buy Half-Zip Sweater now">Buy now</a></article>
         <article class="card"><a href="products/rr-122/">
           <div class="card-photo signed-photo"><img src="images/winter/rr-w20.webp" alt="Midnight Bomber Jacket in black. A satin sheen contrasts with the ribbed collar and cuffs on this zip jacket." loading="lazy" decoding="async"></div>
-          <small class="style-code">Men · RR-W20</small><h3>Midnight Bomber Jacket</h3><span>₹46,499</span>
+          <small class="style-code">Men · RR-W20</small><h3>Midnight Bomber Jacket</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹37,199</strong> <s>MRP ₹46,499</s> <span class="sale-rate">20% off</span><small class="saved-value">Save ₹9,300</small></span>
         </a><a href="products/rr-122/#select-product" class="btn quick-buy" aria-label="Buy Midnight Bomber Jacket now">Buy now</a></article>
         <article class="card"><a href="products/rr-133/">
           <div class="card-photo signed-photo"><img src="images/summer/rr-s04.webp" alt="Tipped Collar Polo in pine. Cream tipping trims the collar and sleeves of a deep green polo." loading="lazy" decoding="async"></div>
-          <small class="style-code">Men · RR-S04</small><h3>Tipped Collar Polo</h3><span>₹32,999</span>
+          <small class="style-code">Men · RR-S04</small><h3>Tipped Collar Polo</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹28,049</strong> <s>MRP ₹32,999</s> <span class="sale-rate">15% off</span><small class="saved-value">Save ₹4,950</small></span>
         </a><a href="products/rr-133/#select-product" class="btn quick-buy" aria-label="Buy Tipped Collar Polo now">Buy now</a></article>
         <article class="card"><a href="products/rr-134/">
           <div class="card-photo signed-photo"><img src="images/summer/rr-s05.webp" alt="Camp Collar Shirt in sky blue. Blue and white stripes meet an open collar and a straight, relaxed hem." loading="lazy" decoding="async"></div>
-          <small class="style-code">Men · RR-S05</small><h3>Camp Collar Shirt</h3><span>₹32,999</span>
+          <small class="style-code">Men · RR-S05</small><h3>Camp Collar Shirt</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹26,399</strong> <s>MRP ₹32,999</s> <span class="sale-rate">20% off</span><small class="saved-value">Save ₹6,600</small></span>
         </a><a href="products/rr-134/#select-product" class="btn quick-buy" aria-label="Buy Camp Collar Shirt now">Buy now</a></article>
         <article class="card"><a href="products/rr-135/">
           <div class="card-photo signed-photo"><img src="images/summer/rr-s06.webp" alt="Tailored Summer Shorts in sand. Beige shorts with belt loops, side pockets and a straight cut above the knee." loading="lazy" decoding="async"></div>
-          <small class="style-code">Men · RR-S06</small><h3>Tailored Summer Shorts</h3><span>₹32,999</span>
+          <small class="style-code">Men · RR-S06</small><h3>Tailored Summer Shorts</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹29,699</strong> <s>MRP ₹32,999</s> <span class="sale-rate">10% off</span><small class="saved-value">Save ₹3,300</small></span>
         </a><a href="products/rr-135/#select-product" class="btn quick-buy" aria-label="Buy Tailored Summer Shorts now">Buy now</a></article>
         <article class="card"><a href="products/rr-140/">
           <div class="card-photo signed-photo"><img src="images/summer/rr-s11.webp" alt="Band Collar Kurta in ivory. A short button placket, long sleeves and side slits shape this ivory kurta." loading="lazy" decoding="async"></div>
-          <small class="style-code">Men · RR-S11</small><h3>Band Collar Kurta</h3><span>₹32,999</span>
+          <small class="style-code">Men · RR-S11</small><h3>Band Collar Kurta</h3><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹31,349</strong> <s>MRP ₹32,999</s> <span class="sale-rate">5% off</span><small class="saved-value">Save ₹1,650</small></span>
         </a><a href="products/rr-140/#select-product" class="btn quick-buy" aria-label="Buy Band Collar Kurta now">Buy now</a></article>
       </div><!-- end catalogue -->
       <div class="centre"><button id="more" class="btn outline">Show more</button></div>

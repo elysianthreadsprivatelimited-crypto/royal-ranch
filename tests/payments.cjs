@@ -13,7 +13,7 @@ const env = {
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync(require.resolve("../payments/0000_orders.sql"), "utf8"));
 db.exec(readFileSync(require.resolve("../payments/0001_transfers.sql"), "utf8"));
-for(const tag of ["0003_store","0004_inventory_staff"])db.exec(readFileSync(require.resolve("../payments/"+tag+".sql"),"utf8"));
+for(const tag of ["0003_store","0004_inventory_staff","0005_commerce"])db.exec(readFileSync(require.resolve("../payments/"+tag+".sql"),"utf8"));
 env.DB = {prepare(sql) {
   const statement = db.prepare(sql);
   return {bind(...args) {
@@ -22,7 +22,7 @@ env.DB = {prepare(sql) {
 }};
 const line = {id:1, qty:1, colour:"Black", size:"S"};
 const body = {cart:[line], promo:"", method:"cod", consent:true, reference:crypto.randomUUID(),
-  customer:"Example", phone:"9876543210", address:"Sample address", gift:false, note:"", expectedTotal:50000, mode:"test"};
+  customer:"Example", phone:"9876543210", pin:"110001", address:"Sample address", gift:false, note:"", expectedTotal:50000, mode:"test"};
 const signature = (value,secret) => createHmac("sha256",secret).update(value).digest("hex");
 async function main() {
   // Exercise the deployed policy first. Use a separate in-memory fixture to test
@@ -75,18 +75,18 @@ async function main() {
     assert.equal((await call("order",body,{})).status,503);
     assert.equal((await call("order",body,{...env,RAZORPAY_WEBHOOK_SECRET:""})).status,503);
   });
-  await test("All 207 checkout styles and ROYAL10 remain inside the approved price range",()=>{
-    assert.equal(actual.products.length,207);
+  await test("All 242 checkout styles have verified MRPs and a 30% combined savings cap",()=>{
+    assert.equal(actual.products.length,242);
     for (const item of actual.products) {
-      assert.ok(Number.isInteger(item.price) && item.price>=32999 && item.price<=1054999);
-      assert.ok(!item.originalPrice && item.discountPercent===0);
+      assert.ok(Number.isInteger(item.price) && item.originalPrice>=32999 && item.originalPrice<=1054999);
+      assert.ok(item.originalPrice>item.price && item.discountPercent>=5 && item.discountPercent<=30);
       const minimum=item.couponFloor;
-      assert.ok(minimum>=32999 && minimum<=item.price);
+      assert.ok(minimum===Math.ceil(item.originalPrice*70/100) && minimum<=item.price);
       for(const qty of [1,2,7,99]) {
         const cart = [{id:item.id,qty}];
         const bag = actual.bagTotals(cart,"ROYAL10",actual.products);
         assert.equal(bag.total,Math.max(minimum*qty,item.price*qty-Math.round(item.price*qty/10)));
-        assert.ok((bag.productSavings+bag.discount)*100 <= 30*qty*item.price);
+        assert.ok((bag.productSavings+bag.discount)*100 <= 30*qty*item.originalPrice);
       }
     }
     const catalogue = [
@@ -124,7 +124,7 @@ async function main() {
     assert.deepEqual(await config.json(),{mode:"off",transfer:true,qr:true});
     assert.equal(actual.paymentPlan(29999,"cod"),null);
     assert.equal(actual.paymentPlan(50000,"cod"),null);
-    assert.equal(actual.products.length,207);
+    assert.equal(actual.products.length,242);
     const hostedURL = "https://razorpay.me/@royalranchluxury";
     // Only a matching hosted link may be offered for manual payment.
     server.ROYAL_RAZORPAY_LINK="https://invalid.example/";
@@ -200,7 +200,7 @@ async function main() {
   await test("Reject untrusted checkout fields, disabled COD and unverified variants",async()=>{
     for (const changes of [{cart:[line,{...line,id:2}]},{cart:[{...line,qty:0}]},{cart:[{...line,qty:1.2}]},
       {cart:[{...line,qty:2}],expectedTotal:100000},{cart:[{...line,size:"XL"}]},{consent:false},
-      {consent:"true"},{promo:"FREE"},{expectedTotal:100},{method:"other"},{phone:"x"},{mode:"live"}]) {
+      {consent:"true"},{promo:"FREE"},{expectedTotal:100},{method:"other"},{pin:"000000"},{pin:""},{phone:"x"},{mode:"live"}]) {
       assert.equal((await call("order",{...body,...changes})).status,400);
     }
     products[0].availability="OutOfStock";

@@ -14,7 +14,7 @@ const payment=vm.runInNewContext(logic+"\n({canOrder,bagTotals,paymentPlan})");
 test("Each SKU has a description, a valid price, valid stock and an individual quantity limit",()=>{
   const codes=new Set();
   for(const p of products){
-    assert.ok(p.description.trim() && p.price>=32999 && p.price<=1054999 && p.colours.length===1);
+    assert.ok(p.description.trim() && p.originalPrice>=32999 && p.originalPrice<=1054999 && p.colours.length===1);
     const markup=read(productInfo(p).path+"index.html");
     assert.match(markup,/Product description/);
     assert.match(markup,/Pay on Delivery is not available for any product\./);
@@ -35,7 +35,7 @@ test("Each SKU has a description, a valid price, valid stock and an individual q
       assert.equal(payment.paymentPlan(total,"cod"),null);
     }
   }
-  assert.equal(codes.size,941);
+  assert.equal(codes.size,1081);
 });
 
 test("Explore, drawer and footer link the same accounts and profiles. Chat stays local",()=>{
@@ -44,9 +44,10 @@ test("Explore, drawer and footer link the same accounts and profiles. Chat stays
   const app=vm.runInNewContext(logic+"\n"+read("js/main.js").split("\nnavigation();")[0]+
     "\nnavigation();footer();({shopAnswer,STORE,availableUnits,stockMessage})",{document,location:{protocol:"https:",search:""},window:{},URLSearchParams});
   find("#menu").onclick();
-  const links=["admin.html","admin.html#staff","account.html","admin.html#portal","investors.html","franchise.html",...Object.values(app.STORE.social)];
-  assert.equal(links.length,10);
+  const links=["account.html","admin.html#portal","investors.html","franchise.html",...Object.values(app.STORE.social)];
+  assert.equal(links.length,12);
   for(const page of [read("explore.html"),find("#dialog").innerHTML,find("#footer").innerHTML]){
+    assert.doesNotMatch(page,/href="admin.html(#staff)?"/);
     for(const link of links)assert.ok(page.includes('href="'+link+'"'),link);
     assert.ok(page.match(/noopener noreferrer/g).length>=4);
   }
@@ -65,7 +66,7 @@ test("Explore, drawer and footer link the same accounts and profiles. Chat stays
     assert.ok(answer.includes(item.name.replaceAll("&","&amp;").replaceAll("'","&#39;")));
     assert.ok(answer.includes("₹") && answer.includes("Sizes") && answer.includes("Colours"));
   }
-  assert.match(app.shopAnswer("Staff login"),/admin.html#staff/);
+  assert.match(app.shopAnswer("Staff login"),/private management/);
   assert.match(app.shopAnswer("Instagram"),/explore.html#profiles-title/);
   assert.match(app.shopAnswer("Pay on delivery"),/unavailable/);
   assert.match(app.shopAnswer("RR-103-01-02"),/rr-103/);
@@ -74,15 +75,15 @@ test("Explore, drawer and footer link the same accounts and profiles. Chat stays
 });
 
 test("Each new listing has an illustrated product, approval, merchant information and a valid price",()=>{
-  const launch=products.filter(p=>p.id>=148);
+  const launch=products.filter(p=>p.id>=148 && p.id<=207);
   assert.equal(new Set(launch.map(p=>p.image)).size,60);
-  assert.equal(new Set(products.map(p=>p.name)).size,207);
+  assert.equal(new Set(products.map(p=>p.name)).size,242);
   for(const p of products){
     const detail=read(productInfo(p).path+"index.html");
     for(const heading of ["Specifications","Features","Key product highlights","Product information","Marketed by","Elysian Threads Private Limited"])assert.ok(detail.includes(heading));
     assert.ok(!productInfo(p).schema.manufacturer);
-    assert.equal(p.features.length,2);
-    if(p.id>=148)assert.equal(p.price,32999);
+    assert.ok(p.features.length>=2);
+    if(p.id>=148 && p.id<=207)assert.equal(p.originalPrice,32999);
   }
 });
 
@@ -109,9 +110,9 @@ test("Style pages show one colour and use the correct image and stock link",()=>
   assert.equal(new Set(catalog.sneakers.map(p=>p.id)).size,35);
   for (const p of catalog.sneakers){
     const html=read(p.path+"index.html");
-    assert.ok(html.includes(p.market) && html.includes("wa.me/919973010775") && !html.includes("data-buy"));
-    assert.ok(p.photos.every(f=>html.includes(f)) && p.price>=32999 && p.price<=1054999);
-    assert.ok(!payment.canOrder([{id:p.id,qty:1,size:"6",colour:p.colours[0]}],products));
+    assert.ok(html.includes("Buy now") && app.card(p).includes(`data-buy="${p.id}"`));
+    assert.ok(p.photos.every(f=>html.includes(f)) && p.originalPrice>=32999 && p.originalPrice<=1054999);
+    for(const size of p.sizes){assert.ok(payment.canOrder([{id:p.id,qty:1,size,colour:p.colours[0]}],products));assert.ok(!payment.canOrder([{id:p.id,qty:2,size,colour:p.colours[0]}],products));}
     assert.ok(app.card(p).includes(p.path));
   }
   const link="https://razorpay.me/@royalranchluxury";

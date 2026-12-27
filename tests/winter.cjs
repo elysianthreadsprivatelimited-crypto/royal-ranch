@@ -42,7 +42,7 @@ function view(season,search="",protocol="https:") {
   };
 }
 
-const arrivals = products.filter(p => p.styleCode);
+const arrivals = products.filter(p => p.styleCode && !p.market);
 test("The first nine winter pieces have the agreed prices, stock, product links and sizes", () => {
   const page = view("winter");
   assert.equal(page.results(), "43 pieces");
@@ -54,7 +54,7 @@ test("The first nine winter pieces have the agreed prices, stock, product links 
   for (const p of arrivals.slice(0,9)) {
     const info = productInfo(p);
     const html = read(info.path+"index.html");
-    assert.ok(p.price>=32999 && p.price<=69999);
+    assert.ok(p.originalPrice>=32999 && p.originalPrice<=69999);
     assert.equal(info.schema.offers.price,p.price);
     assert.equal(info.schema.offers.availability,"https://schema.org/InStock");
     assert.ok(html.includes(p.name) && html.includes(info.shareImage));
@@ -146,7 +146,7 @@ test("Buy now requires a size and sends the selected piece straight to the corre
         customer.submit("");
         assert.deepEqual(customer.cart(),[]);
         assert.equal(customer.checkout(),false);
-      } else assert.match(html,/One size/);
+      } else assert.ok(html.includes("<p>"+p.sizes[0]+"</p>"));
       const size = p.sizes.at(-1);
       customer.submit(size,"checkout",p.colours.at(-1));
       assert.equal(customer.checkout(),true);
@@ -259,7 +259,7 @@ test("Every catalogue tile links to the correct Buy now options with the same sa
   const shop = view("","");
   for(let n=24;n<products.length;n+=24)shop.more();
   assert.deepEqual(shop.buys().slice(0,5),[148,160,172,184,196]);
-  assert.deepEqual(shop.buys().sort((a,b)=>a-b),products.map(item=>item.id));
+  assert.deepEqual(shop.buys().sort((a,b)=>a-b),products.map(item=>item.id).sort((a,b)=>a-b));
   for(const name of ["index","shop","winter","summer","women","men","kids","accessories","footwear"]){
     const html=read(name+".html");
     const cards=[...html.matchAll(/<article class="card"><a href="products\/rr-(\d+)\/">([\s\S]*?)<\/article>/g)];
@@ -278,7 +278,7 @@ test("Every catalogue tile links to the correct Buy now options with the same sa
     const html=read(productInfo(p).path+"index.html");
     const offer=JSON.parse(html.match(/<script id="product-schema" type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]).offers;
     assert.equal(offer.price,p.price);
-    assert.equal(offer.priceSpecification,undefined);
+    assert.equal(offer.priceSpecification.price,p.originalPrice);
     assert.ok(html.includes(productPriceHTML(p)));
   }
 });
@@ -291,4 +291,25 @@ test("A customer already at the sale limit can see and remove a zero-value coupo
   assert.match(summary,/id="remove-code"/);
   assert.doesNotMatch(summary,/−₹0/);
   assert.equal(customer.evaluate("totals().total"),p.price);
+});
+
+test("Add to bag and quick view are available for every confirmed style",()=>{
+  for(const p of products){
+    const user=buyer("https:");
+    assert.ok(user.evaluate("card(productById("+p.id+"))").includes('data-preview="'+p.id+'"'));
+    user.open(p.id);
+    user.submit(p.sizes[0],"bag");
+    assert.deepEqual(user.cart(),[{id:p.id,qty:1,colour:p.colours[0],size:p.sizes[0]}]);
+    assert.equal(user.checkout(),false);
+  }
+});
+test("Concierge gives catalogue-only recommendations, budgets and Hindi help",()=>{
+  const user=buyer("https:");
+  const matches=JSON.parse(user.evaluate('JSON.stringify(budgetSearch("black shoes under 50000"))'));
+  assert.ok(matches.length && matches.every(p=>p.price<=50000 && p.category==="Footwear"));
+  assert.equal(user.evaluate('budgetSearch("shoes under 500").length'),0);
+  assert.match(user.evaluate('assistantReply("रिटर्न की जानकारी")'),/7 दिनों/);
+  assert.match(user.evaluate('assistantReply("compare")'),/compare.html/);
+  assert.match(user.evaluate('assistantReply("Track order")'),/tracking.html/);
+  assert.ok(user.evaluate('typoMatches("sneekers").length')>0);
 });

@@ -165,7 +165,7 @@ test("Customer identity is server-bound. Guest orders and admin notes stay priva
     const response=await (await worker).fetch(new Request(origin+"/api/payments/transfer",{
       method:"POST",headers:{...actor,origin,"content-type":"application/json"},
       body:JSON.stringify({reference,customerKey:"fake",mode:"transfer",cart:[{id:1,qty:1,colour:"Black",size:"S"}],
-        method:"transfer",promo:"ROYAL10",expectedTotal:140219,customer:"Example",phone:"9876543210",address:"Private address",gift:false,note:""})
+        method:"transfer",promo:"ROYAL10",expectedTotal:119186,customer:"Example",phone:"9876543210",address:"Private address",pin:"110001",gift:false,note:""})
     }),shop);
     assert.equal(response.status,200);
     return reference;
@@ -204,7 +204,7 @@ test("Mobile bag handoff validates merchandise, ignores client prices, requires 
     vm.runInNewContext(read(browser+"js/products.js")+"\n"+read(browser+"js/payments.js")+"\n"+read(browser+"js/account.js"),context);
     assert.equal(state.cart[0].id,6);
     if(tamper===""||tamper==="cancel"){
-      assert.match($("#app-selection").innerHTML,/140219/);
+      assert.match($("#app-selection").innerHTML,/119186/);
       $("#app-confirm").onclick();
       if(tamper==="cancel"){assert.equal(state.cart[0].id,6);continue;}
       assert.equal(state.cart[0].price,undefined);
@@ -229,4 +229,82 @@ test("Staff inventory is read-only, bound to an approved identity and revocable"
   }
   assert.equal((await request("staff",{...entry,active:false})).status,200);
   assert.equal((await request("stockroom",null,member)).status,403);
+});
+
+async function commerceTest(path,body,actor={},originHeader=origin){
+  const request=new Request(origin+"/api/commerce/"+path,{method:body?"POST":"GET",
+    headers:{Origin:originHeader,"content-type":"application/json",...actor},body:body?JSON.stringify(body):undefined});
+  const res=await (await worker).fetch(request,env);
+  assert.equal(res.headers.get("cache-control"),"no-store");
+  return {status:res.status,data:await res.json()};
+}
+test("Newsletter requires consent, same origin and one record per address",async()=>{
+  const signup={email:"Somebody@example.test",consent:true};
+  assert.equal((await commerceTest("subscribe",{...signup,consent:false})).status,400);
+  assert.equal((await commerceTest("subscribe",signup,{},"https://other.example")).status,403);
+  for(let i=0;i<2;i++)assert.equal((await commerceTest("subscribe",signup)).status,200);
+  assert.equal(db.prepare("select count(*) n from royal_subscriptions").get().n,1);
+  assert.equal((await request("permissions",null,{})).status,401);
+  assert.equal((await request("unsubscribe",{email:signup.email})).status,200);
+  assert.equal(db.prepare("select count(*) n from royal_subscriptions").get().n,0);
+});
+test("Only the customer can access a saved delivery address, and clearing removes it",async()=>{
+  const address={customer:"Example",address:"Sample address",pin:"110001",phone:"9876543210"};
+  assert.equal((await commerceTest("address",address)).status,401);
+  assert.equal((await commerceTest("address",{...address,pin:"100000"},a)).status,400);
+  assert.equal((await commerceTest("address",address,a)).status,200);
+  assert.deepEqual((await commerceTest("address",null,a)).data.address,address);
+  assert.equal((await commerceTest("address",null,b)).data.address,null);
+  assert.equal((await commerceTest("address",{remove:true},a)).status,200);
+  assert.equal((await commerceTest("address",null,a)).data.address,null);
+});
+test("Guest status requires reference and phone and never includes private delivery fields",async()=>{
+  const reference=crypto.randomUUID(), phone="9822222222";
+  db.prepare("INSERT INTO royal_transfers (reference,total_paise,details) VALUES (?,?,?)")
+    .run(reference,2500000,JSON.stringify({customer:"Private",address:"Private",phone,items:[{id:1,qty:1,name:"Example item",price:25000,opening:1}],discount:0}));
+  assert.equal((await commerceTest("track",{reference},a)).status,404);
+  assert.equal((await commerceTest("track",{reference,phone:"9822222221"})).status,404);
+  const r=await commerceTest("track",{reference,phone:"+91 "+phone});
+  assert.equal(r.status,200);
+  assert.equal(r.data.total,2500000);
+  assert.equal(r.data.paid,false);
+  assert.doesNotMatch(JSON.stringify(r.data),/Private|opening|9822222222/);
+  assert.equal((await commerceTest("bestsellers")).status,200);
+});
+test("Only the owner can edit or export revisions. Drafts are never published directly",async()=>{
+  const draft={title:"Approved price proposal",rows:[{code:"RR-001",discount:10}]};
+  assert.equal((await request("draft",draft,b)).status,403);
+  assert.equal((await request("draft",{...draft,rows:[{code:"RR-001",discount:90}]})).status,400);
+  assert.equal((await request("draft",draft)).status,200);
+  assert.equal((await request("studio")).rows[0].n,1);
+  assert.deepEqual(await request("revision",{id:1}),{status:200,...draft});
+  assert.ok((await request("audit")).rows.length>=2);
+  assert.equal((await request("audit",null,b)).status,403);
+});
+
+
+test("Promotion windows, scope, authorisation and cancellation",async()=>{
+  const event={begins:Date.now()-5000,ends:Date.now()+60000,scope:"RR-1",title:"Winter Sale",theme:"gold",rate:9};
+  assert.equal((await request("calendar",event,b)).status,403);
+  for(const change of [{scope:"Unknown"},{ends:1},{rate:11},{rate:0},{title:"<script>"}])
+    assert.equal((await request("calendar",{...event,...change})).status,400);
+  assert.equal((await request("calendar",{...event,begins:Date.now()+30000})).status,200);
+  assert.equal((await commerceTest("event")).data.sale,null);
+  assert.equal((await request("calendar",event)).status,200);
+  const current=(await commerceTest("event")).data.sale;
+  assert.equal(current.rate,9);
+  assert.equal((await request("calendar",{cancel:current.id})).status,200);
+  assert.equal((await commerceTest("event")).data.sale,null);
+  const totals=vm.runInNewContext(read(browser+"js/products.js")+"\n"+read(browser+"js/payments.js")+"\nbagTotals");
+  const sample=[{id:1,price:900,originalPrice:1000,category:"Men"},{id:2,price:700,originalPrice:1000,category:"Women"}];
+  const bag=sample.map(p=>({id:p.id,qty:1}));
+  assert.equal(totals(bag,"",sample,event).discount,81);
+  assert.equal(totals(bag,"ROYAL10",sample,event).discount,90);
+  assert.equal(totals(bag,"",sample,{...event,scope:"Women"}).discount,0);
+  assert.equal(totals(bag,"",sample,{...event,scope:"Men"}).discount,81);
+});
+test("Repeated subscription submissions are limited without retaining client IPs",async()=>{
+  const actor={"cf-connecting-ip":"192.0.2.1"};
+  for(let n=1;n<=6;n++)assert.equal((await commerceTest("subscribe",{consent:true,email:"sample@example.test"},actor)).status,n===6?429:200);
+  assert.doesNotMatch(JSON.stringify(db.prepare("SELECT * FROM royal_limits").all()),/192\.0\.2\.1/);
 });

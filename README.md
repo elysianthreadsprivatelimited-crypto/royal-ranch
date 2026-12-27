@@ -2,7 +2,7 @@
 
 Royal Ranch is a mobile-friendly fashion store for men, women and children in India. It uses plain HTML, CSS and JavaScript. The images and Google Fonts are included, so you can preview the store without installing anything.
 
-The store lists 207 checkout styles and 35 authorised sneaker references for enquiry. Filter by collection or colour, select a size, and save favourites locally.
+The store lists 242 checkout styles including 35 authorised sneaker styles. Filter by category, type and colour, compare three pieces and save favourites locally.
 
 ## Preview the website
 
@@ -16,7 +16,7 @@ Keep the folders together. For a local preview, use one tab and allow browser st
 
 Open the files in a text editor. Save your changes and refresh the browser.
 
-**Buy now** is available for all 207 in-stock products, including the [Winter Collection](winter.html) and [Summer Collection](summer.html). Shoppers confirm the colour and size, then continue to checkout with any items already in their bag.
+**Buy now** is available for all 242 in-stock products, including the [Winter Collection](winter.html) and [Summer Collection](summer.html). Shoppers confirm the colour and size, then continue to checkout with any items already in their bag.
 
 The two collections use the `winterIds` and `summerIds` lists in [js/products.js](js/products.js). Each number points to one existing product. To change the order, move its number in that list. Run `node tools/refresh-seo.cjs` to refresh the saved pages for search engines after a catalogue change.
 
@@ -33,7 +33,7 @@ The two collections use the `winterIds` and `summerIds` lists in [js/products.js
 
 ## How checkout works
 
-Full payment is required. A fixed selling price of ₹32,999 to ₹10,54,999 applies to each style. ROYAL10 saves up to 10% subject to each style’s floor. No random sale or unverified MRP appears.
+Full payment is required. Discounts are 5% to 30% of verified printed MRP. Apply the better of the active event and ROYAL10 per item, with total savings capped at 30%. Owner-approved schedules are entered in India time in the Promotions tab.
 
 Cash on delivery is paused. Razorpay requires separate merchant credentials. Opening the files locally or hosting only static files supports browsing and enquiries. For payments use the [hosted store](https://royalranchluxury.shop/). Never put payment secrets or customer records in the project.
 
@@ -56,9 +56,9 @@ Each product has its own share link, such as `https://royalranchluxury.shop/prod
 
 ### Catalogue and staff access
 
-The [active stock CSV](catalogue/Royal-Ranch-941.csv) lists opening quantities for 941 size SKUs. The earlier 2,192 and 2,468 files are historical snapshots. Always check current reservations in the store before committing stock.
+The [active stock CSV](catalogue/Royal-Ranch-1081.csv) lists opening quantities for 1081 size SKUs. The earlier 941, 2,192 and 2,468 files are historical snapshots. Always check current reservations in the store before committing stock.
 
-Under **Explore**, customers can use My Account, visitors can open Investors or Franchise, and approved team members can use Staff login. The owner grants and revokes individual email addresses under **Admin login → Staff & stock**. No staff are granted access automatically. Staff can search the stock list and download the catalogue. Only the owner can manage access. Simulated 3–5 star examples are confined to a collapsed owner preview. Public ratings use approved purchase reviews.
+Customer navigation includes My Account and the Partner Portal. Owners use /admin and approved staff use /admin#staff. Authorisation is checked in the Worker.
 
 The local shopping assistant finds products and answers common questions without sending chat text to a server. The separate WhatsApp option opens a new draft. All items require full prepayment. The return window is 7 days from delivery. Exchanges are unavailable.
 
@@ -67,7 +67,7 @@ The local shopping assistant finds products and answers common questions without
 Use a new style ID for another colour and matching photos. Preserve existing IDs, sizes and their order. Each stock row is the original opening quantity per size, before reservations. Leave earlier stock records in place.
 
 
-1. In [js/products.js](js/products.js) set one colour per style. Verify image, detailImage and shareImage. Set the final price in whole rupees and couponFloor between ₹32,999 and the selling price. Keep discountPercent at zero. Keep partner enquiries in the separate sneakers array.
+1. In [js/products.js](js/products.js) enter the verified printed MRP as price, a 5–30 discountPercent, one matching colour and authorised photos. New style MRPs must fall between ₹48,599 and ₹78,54,999. Existing styles retain their approved printed MRPs. Never renumber stock positions.
 2. Only after checking the product, price and stock, change `verified: false` to `verified: true, availability: "InStock"`. Use `"OutOfStock"` or `"PreOrder"` when appropriate. Keep every other sample marked `false`.
 3. After any catalogue change, refresh the saved product pages, sharing previews, category listings and sitemap. From the project folder on a computer with Node.js, run the following command. This editing helper uses no extra packages. Browsing and hosting the finished site require no Node.js installation.
 

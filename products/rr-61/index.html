@@ -28,6 +28,7 @@
   <link rel="apple-touch-icon" href="images/touch-icon.png">
   <link rel="preload" href="fonts/garamond.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
+  <script defer src="js/postcodes.js"></script>
   <script defer src="js/products.js"></script>
   <script defer src="js/main.js"></script>
   <script id="product-schema" type="application/ld+json">
@@ -73,12 +74,18 @@
   "offers": {
     "@type": "Offer",
     "url": "https://royalranchluxury.shop/products/rr-61/",
-    "price": 39009,
+    "price": 33158,
     "priceCurrency": "INR",
     "availability": "https://schema.org/InStock",
     "seller": {
       "@type": "Organization",
       "name": "Royal Ranch"
+    },
+    "priceSpecification": {
+      "@type": "UnitPriceSpecification",
+      "priceType": "https://schema.org/StrikethroughPrice",
+      "priceCurrency": "INR",
+      "price": 39009
     }
   }
 }
@@ -97,7 +104,7 @@
         <div class="product-info">
           <p class="eyebrow">The Royal Edit</p>
           <h1>Ayaan Kurta</h1>
-          <p class="price"><span>₹39,009</span></p>
+          <p class="price"><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹33,158</strong> <s>MRP ₹39,009</s> <span class="sale-rate">15% off</span><small class="saved-value">Save ₹5,851</small></span></p>
           <h2 class="description-heading">Product description</h2>
           <p>Fine threadwork and a soft green weave for a daytime celebration.</p>
           <div class="piece-highlights"><h2 class="description-heading">Key product highlights</h2><strong>Threadwork · Textured weave</strong><p>Wear with simple footwear to keep the focus on the neckline.</p></div>
@@ -111,16 +118,16 @@
   </div>
           <div class="piece-details">
     <details><summary>Features</summary><ul><li>Threadwork</li><li>Textured weave</li></ul></details>
-    <details><summary>Specifications</summary><dl><dt>Brand</dt><dd>Royal Ranch</dd><dt>Style</dt><dd>RR-61</dd><dt>Category</dt><dd>Men</dd><dt>Collection</dt><dd>The Royal Edit</dd><dt>Edit</dt><dd>Premium</dd><dt>Colour</dt><dd>Sage</dd><dt>Sizes</dt><dd>XS, S, M, L, XL, XXL</dd></dl></details>
-    <details><summary>Product information</summary>
-      <p>Marketed by <strong>Elysian Threads Private Limited</strong></p>
-    </details>
+    <details><summary>Specifications</summary><dl><dt>Brand</dt><dd>Royal Ranch</dd><dt>Style</dt><dd>RR-61</dd><dt>Category</dt><dd>Men</dd><dt>Collection</dt><dd>The Royal Edit</dd><dt>Edit</dt><dd>Premium</dd><dt>Colour</dt><dd>Sage</dd><dt>Composition and origin</dt><dd>Please confirm the garment or product label with our team before purchase.</dd><dt>Care</dt><dd>Follow the item label. See Product Care for storage guidance.</dd><dt>Sizes</dt><dd>XS, S, M, L, XL, XXL</dd></dl></details>
+    <details><summary>Product information</summary><p>Marketed by <strong>Elysian Threads Private Limited</strong></p><a class="text-link" href="product-care.html">Product care</a></details>
   </div>
           <small class="sample-note">In stock</small>
           <small>AI illustration. Ask a stylist for photos of the actual piece.</small>
           <p>Colour · Sage</p>
           <p>Sizes · XS, S, M, L, XL, XXL</p>
           <p>Reference RR-61</p>
+
+          <a class="btn" href="products/rr-61/#select-product">Buy now</a>
           <a class="text-link" href="contact.html?topic=product">Ask a stylist</a>
         </div>
       </section>

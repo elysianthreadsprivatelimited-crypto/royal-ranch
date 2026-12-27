@@ -5,13 +5,15 @@ const COD_LIMIT = 50000;
 const COD_ENABLED = false;
 const COUPONS = { ROYAL10: 10 };
 
-function bagTotals(lines, code, catalogue) {
+function bagTotals(lines, code, catalogue, event=null) {
   // Cap each piece separately. An item already at 30% cannot use another
   // item's remaining allowance. Keep paise until the final coupon rounding.
-  const percent = Object.hasOwn(COUPONS, code) ? COUPONS[code] : 0;
+  const couponPercent = Object.hasOwn(COUPONS, code) ? COUPONS[code] : 0;
   let subtotal = 0, productSavings = 0, couponPaise = 0;
   for (const line of lines) {
     const item = catalogue.find(p => p.id === Number(line.id));
+    const eligible=event && ["All",item.category,"RR-"+item.id].includes(event.scope);
+    const percent=Math.max(couponPercent,eligible?event.rate:0);
     const original = item.originalPrice ?? item.price;
     const alreadySaved = original - item.price;
     const remaining = Math.max(0, Math.min(maxSaving(original) - alreadySaved, item.price - (item.couponFloor || 0)));

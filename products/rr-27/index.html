@@ -28,6 +28,7 @@
   <link rel="apple-touch-icon" href="images/touch-icon.png">
   <link rel="preload" href="fonts/garamond.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
+  <script defer src="js/postcodes.js"></script>
   <script defer src="js/products.js"></script>
   <script defer src="js/main.js"></script>
   <script id="product-schema" type="application/ld+json">
@@ -68,12 +69,18 @@
   "offers": {
     "@type": "Offer",
     "url": "https://royalranchluxury.shop/products/rr-27/",
-    "price": 43459,
+    "price": 39113,
     "priceCurrency": "INR",
     "availability": "https://schema.org/InStock",
     "seller": {
       "@type": "Organization",
       "name": "Royal Ranch"
+    },
+    "priceSpecification": {
+      "@type": "UnitPriceSpecification",
+      "priceType": "https://schema.org/StrikethroughPrice",
+      "priceCurrency": "INR",
+      "price": 43459
     }
   }
 }
@@ -92,7 +99,7 @@
         <div class="product-info">
           <p class="eyebrow">Finishing Touches</p>
           <h1>Zari Potli</h1>
-          <p class="price"><span>₹43,459</span></p>
+          <p class="price"><span class="sale-price"><strong><span class="sr-only">Sale price </span>₹39,113</strong> <s>MRP ₹43,459</s> <span class="sale-rate">10% off</span><small class="saved-value">Save ₹4,346</small></span></p>
           <h2 class="description-heading">Product description</h2>
           <p>A gathered evening bag with a beaded handle and tasseled drawstrings.</p>
           <div class="piece-highlights"><h2 class="description-heading">Key product highlights</h2><strong>Beaded handle · Tasselled ties</strong><p>Ask the boutique for dimensions and close-up photos.</p></div>
@@ -106,16 +113,16 @@
   </div>
           <div class="piece-details">
     <details><summary>Features</summary><ul><li>Beaded handle</li><li>Tasselled ties</li></ul></details>
-    <details><summary>Specifications</summary><dl><dt>Brand</dt><dd>Royal Ranch</dd><dt>Style</dt><dd>RR-27</dd><dt>Category</dt><dd>Accessories</dd><dt>Collection</dt><dd>Finishing Touches</dd><dt>Edit</dt><dd>Premium</dd><dt>Colour</dt><dd>Emerald</dd><dt>Sizes</dt><dd>One size</dd></dl></details>
-    <details><summary>Product information</summary>
-      <p>Marketed by <strong>Elysian Threads Private Limited</strong></p>
-    </details>
+    <details><summary>Specifications</summary><dl><dt>Brand</dt><dd>Royal Ranch</dd><dt>Style</dt><dd>RR-27</dd><dt>Category</dt><dd>Accessories</dd><dt>Collection</dt><dd>Finishing Touches</dd><dt>Edit</dt><dd>Premium</dd><dt>Colour</dt><dd>Emerald</dd><dt>Composition and origin</dt><dd>Please confirm the garment or product label with our team before purchase.</dd><dt>Care</dt><dd>Follow the item label. See Product Care for storage guidance.</dd><dt>Sizes</dt><dd>One size</dd></dl></details>
+    <details><summary>Product information</summary><p>Marketed by <strong>Elysian Threads Private Limited</strong></p><a class="text-link" href="product-care.html">Product care</a></details>
   </div>
           <small class="sample-note">In stock</small>
           <small>AI illustration. Ask a stylist for photos of the actual piece.</small>
           <p>Colour · Emerald</p>
           <p>Sizes · One size</p>
           <p>Reference RR-27</p>
+
+          <a class="btn" href="products/rr-27/#select-product">Buy now</a>
           <a class="text-link" href="contact.html?topic=product">Ask a stylist</a>
         </div>
       </section>

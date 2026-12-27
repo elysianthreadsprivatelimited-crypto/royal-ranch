@@ -38,11 +38,15 @@
   <header id="masthead"></header>
   <main id="content">
     <div class="wrap page narrow">
-      <header class="page-title"><h1>Track an Order</h1><p>Enter the reference from your boutique confirmation to request an update or a courier tracking link.</p></header>
+      <header class="page-title"><h1>Track an Order</h1><p>Enter the reference from checkout to see your order and print a summary.</p></header>
       <form class="stack" id="track">
         <label>Order reference<input name="reference" required maxlength="100" pattern=".*\S.*" placeholder="Your confirmed order reference"></label>
-        <button class="btn">Request status on WhatsApp</button>
+        <label>Mobile number used at checkout<input type="tel" inputmode="tel" maxlength="20" name="phone" autocomplete="tel"></label>
+        <small>You can leave the mobile number blank when signed in to the account used for this order.</small>
+        <button class="btn">View order</button>
       </form>
+      <div id="order-update" role="status"></div>
+      <a class="text-link" href="contact.html">Get help with an order</a>
     </div>
   </main>
   <footer id="footer">

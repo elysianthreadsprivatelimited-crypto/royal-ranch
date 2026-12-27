@@ -7,7 +7,7 @@ const { products, detailsHTML, highlightHTML, buyingTerms, productInfo, productP
 const {crumbs,buildFootwear}=require("./footwear.cjs");
 const root = path.resolve(__dirname, "..");
 const read = name => fs.readFileSync(path.join(root, name), "utf8");
-const write = (name, contents) => fs.writeFileSync(path.join(root, name), contents);
+const write = (name, contents) => fs.writeFileSync(path.join(root, name), contents.replace(/[ \t]+$/gm, ""));
 const escape = value => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;")
   .replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 const money = n => "₹" + n.toLocaleString("en-IN");
@@ -15,9 +15,15 @@ const productTemplate = read("product.html");
 const labels = {InStock: "In stock", OutOfStock: "Out of stock", PreOrder: "Available for pre-order"};
 const productURLs = [];
 const ids = new Set();
+// Preserve the previously approved printed MRPs. Validate new styles and image mapping at release.
+const approved = require("../catalogue/approved-mrps.json");
 for (const p of products) {
   if (!Number.isSafeInteger(p.id) || p.id < 1 || ids.has(p.id)) throw Error("Check product ID " + p.id);
   ids.add(p.id);
+  if(p.verified && (p.originalPrice!==approved[p.id]?.mrp &&
+    (!Number.isSafeInteger(p.originalPrice)||p.originalPrice<48599||p.originalPrice>7854999)))throw Error("Verify the printed MRP for "+p.id);
+  if(p.verified && (p.discountPercent<5 || p.discountPercent>30 || p.colours.length!==1))throw Error("Review colour or discount on "+p.id);
+  if(p.verified && approved[p.id] && approved[p.id].shade!==p.colours[0] && (p.image===approved[p.id].image||p.detailImage===approved[p.id].detail))throw Error("Supply matching photography for changed colour "+p.id);
   if (p.verified && !productInfo(p).verified) throw Error("Check price and availability on " + p.name);
   for (const image of [p.image, p.shareImage].filter(Boolean)) {
     if (!fs.existsSync(path.join(root, image))) throw Error("Missing image " + image);
@@ -53,10 +59,12 @@ for (const p of products) {
           ${buyingTerms()}
           ${detailsHTML(p,escape)}
           <small class="sample-note">${status}</small>
-          <small>AI illustration. Ask a stylist for photos of the actual piece.</small>
+          <small>${p.market?"Royal Ranch product photography":"AI illustration. Ask a stylist for photos of the actual piece."}</small>
           <p>Colour · ${escape(p.colours.join(", "))}</p>
           <p>Sizes · ${escape(p.sizes.join(", "))}</p>
           <p>Reference RR-${p.id}</p>
+          ${p.photos ? p.photos.slice(1).map((src,i)=>`<img loading="lazy" src="${escape(src)}" alt="${escape(info.alt)} · view ${i+2}">`).join("") : ""}
+          <a class="btn" href="${info.path}#select-product">Buy now</a>
           <a class="text-link" href="contact.html?topic=product">Ask a stylist</a>
         </div>
       </section>
@@ -112,7 +120,7 @@ function fillGrid(file, id, list, season) {
 }
 fillGrid("index.html","boutique",[148,160,172,196].map(id=>products.find(p=>p.id===id)));
 fillGrid("index.html","featured",products.filter(p=>p.featured));
-const shopOrder=[...products].sort((a,b)=> (a.id>=148?(a.id-148)%12:12)-(b.id>=148?(b.id-148)%12:12));
+const shopOrder=[...products].sort((a,b)=> (a.market?13:a.id>=148?(a.id-148)%12:12)-(b.market?13:b.id>=148?(b.id-148)%12:12));
 fillGrid("shop.html","catalogue",shopOrder.slice(0,24));
 for (const [key, season] of Object.entries(seasons)) {
   if (new Set(season.ids).size !== season.ids.length || season.items.length !== season.ids.length) {

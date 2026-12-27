@@ -42,7 +42,7 @@
             <strong>${escapeHTML(p.name)}</strong><small>${escapeHTML(line.size)} · ${escapeHTML(line.colour)} · Qty ${line.qty}</small>
             ${money(p.price*line.qty)}</div></article>`;
         }).join("")+
-        (offer ? (summary.discount ? `<p>ROYAL10 &nbsp; −${money(summary.discount)}</p><small>Prices stay at or above ₹32,999 per item.</small>` :
+        (offer ? (summary.discount ? `<p>ROYAL10 &nbsp; −${money(summary.discount)}</p><small>Savings are capped at 30% per item.</small>` :
           "<small>These items are at their lowest eligible price. ROYAL10 gives no further discount.</small>") : "")+
         `<p><strong>Total ${money(summary.total)}</strong></p>
         <small>This will replace any bag in this browser. Your app bag stays on this device until you clear it.</small>
@@ -84,7 +84,7 @@
         ${orders.map(o=>`<article><small>${new Date(o.created_at*1000).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"})} · ${escapeHTML(o.stage)}</small>
           <strong>${escapeHTML(o.firstItem)}${o.lines>1?" + "+(o.lines-1)+" more":""}</strong>
           <p>${money(o.total_paise/100)} · ${o.paid?"Payment confirmed":"Payment pending"}</p>
-          <small>Order ${escapeHTML(o.reference)}</small>
+          <small>Order ${escapeHTML(o.reference)}</small><a class="text-link" href="tracking.html#${escapeHTML(o.reference)}">Track &amp; print summary</a>
           ${o.tracking?`<p>${escapeHTML(o.courier||"Tracking")} · ${escapeHTML(o.tracking)}</p>`:""}</article>`).join("")}
         <a class="text-link" target="_top" href="${signOut}">Sign out</a>
         <details id="delete" ${deletion?"open":""}><summary>Delete customer account</summary>

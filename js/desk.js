@@ -8,7 +8,7 @@
   const sections = {
     search:"Search",home:"Home",listings:"Listings and Inventory",pricing:"Pricing",
     customers:"Impressions and Customers",orders:"Orders and Returns",growth:"Growth",payments:"Payments",
-    reports:"Reports",fbm:"FBM",support:"Support",advertising:"Advertising",mdirect:"mdirect",staff:"Staff & stock",portal:"Partner portal"
+    reports:"Reports",fbm:"FBM",support:"Support",advertising:"Advertising",mdirect:"mdirect",staff:"Staff & stock",studio:"Catalogue studio",calendar:"Promotions",permissions:"Newsletter requests",audit:"Activity log",portal:"Partner portal"
   };
   const owner=()=>session?.role==="owner";
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -161,10 +161,10 @@
     const d=r.details;
     openDialog("Order details",`<p class="desk-ref">${esc(o.reference)}</p>
       <p>${esc(r.channel)} · ${money(r.total_paise/100)} · ${r.paid?"Confirmed "+date(r.paid):"Payment unconfirmed"}</p>
-      <p><strong>${esc(d.customer)}</strong> ${esc(d.phone)}</p><p>${esc(d.address)}</p>
+      <p><strong>${esc(d.customer)}</strong> ${esc(d.phone)}</p><p>${esc(d.address)}</p>${d.billing?`<p>Billing · ${esc(d.billing)}</p>`:""}
       ${d.gift?`<p>Gift wrap · ${esc(d.note)}</p>`:""}
       ${table(["Product","Size / colour","Qty"],d.items.map(p=>[esc(p.name||"RR-"+p.id),esc(p.size+" · "+p.colour),num(p.qty)]))}
-      ${d.promo?`<p>${esc(d.promo)} · ${money(d.discount)} off</p>`:""}
+      ${d.discount?`<p>Promotion ${esc(d.promo)} · ${money(d.discount)} off</p>`:""}
       <form id="fulfil" class="desk-form">
         ${r.paid?"":'<label class="check"><input type="checkbox" name="confirm"> I have independently verified receipt of the full payment.</label>'}
         <label>Fulfilment stage<select name="stage">${option(["New","Packing","Shipped","Delivered","Return requested","Returned","Cancelled"],r.stage)}</select></label>
@@ -325,6 +325,124 @@
     }catch(e){error(e);}
     finally{submitter.disabled=false;}
   }
+  async function calendar(seq){
+    const {rows}=await api("calendar");
+    if(seq!==revision)return;
+    const events=["New Year","Valentine’s Day","Holi","Eid","Independence Day","Raksha Bandhan","Durga Puja","Dussehra","Diwali","Chhath Puja","Christmas","Black Friday","Cyber Monday","Wedding Season","Summer Sale","Winter Sale","Brand Anniversary","Weekend Special Sale"];
+    const dates=n=>esc(new Date(n).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}));
+    view.innerHTML=panel("Schedule a promotion",`<form id="occasion" class="desk-form">
+      <p>Enter India time. The newest active event takes priority. The better of this offer and ROYAL10 applies on each eligible line, capped at 30% combined. Cancel and reschedule to change a promotion.</p>
+      <label>Occasion<select name="title">${option(events)}</select></label>
+      <label>Theme<select name="theme">${option(["gold","berry","jade","sapphire"])}</select></label>
+      <label>Eligibility<select name="scope">${option(["All",...new Set(products.map(p=>p.category))])}${products.map(p=>`<option value="RR-${p.id}">RR-${p.id} · ${esc(p.name)}</option>`).join("")}</select></label>
+      <label>Additional %<select name="rate">${option([5,6,7,8,9,10])}</select></label>
+      <label>Start (IST)<input name="begins" type="datetime-local" required></label>
+      <label>End (IST)<input name="ends" type="datetime-local" required></label>
+      ${submit("Schedule promotion")}</form>`)+panel("Promotions · India time",table(["Occasion","Theme","Eligibility","Rate","Start","End","Status"],rows.map(r=>[esc(r.title),esc(r.theme),esc(r.scope),r.rate+"%",dates(r.begins),dates(r.ends),r.cancelled?"Cancelled":r.ends<=Date.now()?"Ended":button("Cancel",`data-stop="${r.id}"`)])));
+    $("#occasion").onsubmit=async e=>{
+      e.preventDefault();
+      const d=Object.fromEntries(new FormData(e.target));
+      if(!confirm("Approve this discount and schedule on the public store?"))return;
+      try{
+        await api("calendar",{...d,rate:+d.rate,begins:Date.parse(d.begins+"+05:30"),ends:Date.parse(d.ends+"+05:30")});
+        await show(true,"Scheduled.");
+      }catch(e){error(e);}
+    };
+    for(const b of view.querySelectorAll("[data-stop]"))b.onclick=async()=>{
+      if(!confirm("Cancel this promotion?"))return;
+      try{await api("calendar",{cancel:+b.dataset.stop});await show(true,"Cancelled.");}catch(e){error(e);}
+    };
+  }
+
+  // Accept Excel's UTF-8 CSV export. Quoted cells may include commas and line breaks.
+  function importCSV(text){
+    const rows=[];let row=[],cell="",quoted=false;
+    const source=text.replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n")+"\n";
+    for(let i=0;i<source.length;i++){
+      const c=source[i];
+      if(c==='"'){
+        if(quoted&&source[i+1]==='"'){cell+='"';i++;}else quoted=!quoted;
+      }else if(!quoted&&(c===","||c==="\n")){
+        row.push(cell.trim());cell="";
+        if(c==="\n"){if(row.some(Boolean))rows.push(row);row=[];}
+      }else cell+=c;
+    }
+    const keys=rows.shift()||[];
+    if(quoted||!keys.includes("code")||new Set(keys).size!==keys.length||!keys.every(k=>/^[a-zA-Z]+$/.test(k)))throw Error("Check the CSV headers and quotes.");
+    return rows.map(values=>{
+      if(keys.length!==values.length)throw Error("A CSV row is missing a column.");
+      return Object.fromEntries(keys.flatMap((k,i)=>values[i]!==""?[[k,["discount","units","mrp"].includes(k)?Number(values[i]):values[i]]]:[]));
+    });
+  }
+  function exportListing(){
+    const keys=["code","name","description","category","colour","mrp","discount","image"];
+    const quote=v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';
+    const rows=products.map(p=>["RR-"+p.id,p.name,p.description,p.category,p.colours[0],p.originalPrice,p.discountPercent,p.image]);
+    const csv="\uFEFF"+[keys,...rows].map(r=>r.map(quote).join(",")).join("\r\n");
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+    a.download="Royal-Ranch-Edit.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+  }
+
+  function saveFile(name,data){
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));
+    a.download=name+".json";
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+  }
+  async function manage(seq){
+    const records=(await api(section)).rows;
+    if(seq!==revision)return;
+    if(section==="permissions"){
+      view.innerHTML=panel("Email newsletter requests",
+        "<p>Verify each address before mailing. Remove it promptly on withdrawal. WhatsApp requests arrive separately in the business chat.</p>"+
+        table(["Email","Requested","Unsubscribe"],records.map((r,i)=>[esc(r.email),date(r.consented_at),button("Remove",`data-withdraw="${i}"`)])),button("Export requests",'id="export-list"'));
+      $("#export-list").onclick=()=>saveFile("newsletter-requests",JSON.stringify(records,null,2));
+      for(const btn of view.querySelectorAll("[data-withdraw]"))btn.onclick=async()=>{
+        if(!confirm("Remove this subscription request?"))return;
+        try{await api("unsubscribe",{email:records[btn.dataset.withdraw].email});await show(true,"Request removed.");}catch(e){error(e);}
+      };
+    }else if(section==="audit"){
+      view.innerHTML=panel("Owner actions",table(["Time (India)","Action","Response"],records.map(r=>[esc(new Date(r.created_at*1000).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})),esc(r.action),r.status])));
+    }else{
+      view.innerHTML=panel("Prepare changes",`<p>Upload CSV or JSON with up to 250 records, or open a saved version. Each save keeps the previous revision. These private drafts need verification and release before customers see them.</p>
+        <form id="batch" class="desk-form">
+        <label>Revision name<input name="title" maxlength="90" required></label>
+        <label>CSV or JSON upload<input id="import-records" type="file" accept=".json,.csv"></label>
+        <label>Catalogue, SEO and content<textarea name="rows" rows="12" required maxlength="230000" placeholder='[{"code":"RR-001-01-01","discount":10}]'></textarea></label>
+        <small>Use a unique code for each SKU or page. Fields include name, category, description, size, colour, units, mrp, discount, image, seoTitle, seoDescription and copy. Use plain text and whole numbers.</small>
+        ${submit("Save private revision")}</form>`,button("Export CSV",'id="export-listing"')+" "+button("Export JSON",'id="get-catalogue"'))+
+        panel("Revision history",table(["Version","Date","Name","Rows","Actions"],records.map(r=>[r.id,date(r.created_at),esc(r.title),r.n,button("Open",`data-revision="${r.id}"`)+" "+button("Download",`data-file="${r.id}"`)])));
+      const form=$("#batch"),f=form.elements;
+      $("#export-listing").onclick=exportListing;
+      $("#get-catalogue").onclick=()=>saveFile("catalogue",JSON.stringify(products.map(p=>({code:"RR-"+p.id,name:p.name,description:p.description,category:p.category,colour:p.colours[0],mrp:p.originalPrice,discount:p.discountPercent,image:p.image})),null,2));
+      $("#import-records").onchange=async e=>{
+        const file=e.target.files[0];
+        if(!file)return;
+        if(file.size>240000){status.textContent="Split the records into files smaller than 240 KB.";return;}
+        try{
+          const input=await file.text();
+          f.rows.value=file.name.toLowerCase().endsWith(".csv")?JSON.stringify(importCSV(input)):input;
+          status.textContent="Review the draft records before saving.";
+        }catch(e){f.rows.value="";status.textContent=e.message;}
+      };
+      for(const btn of view.querySelectorAll("[data-revision],[data-file]"))btn.onclick=async()=>{
+        try{
+          const id=Number(btn.dataset.revision||btn.dataset.file), data=await api("revision",{id});
+          if(btn.dataset.file)return saveFile("revision-"+id,JSON.stringify(data.rows,null,2));
+          f.title.value=data.title;f.rows.value=JSON.stringify(data.rows,null,2);f.title.focus();
+        }catch(e){error(e);}
+      };
+      form.onsubmit=async e=>{
+        e.preventDefault();
+        try{
+          const rows=JSON.parse(f.rows.value);
+          await api("draft",{title:f.title.value,rows});await show(true,"Private revision saved.");
+        }catch(e){status.textContent=e instanceof SyntaxError?"Check JSON formatting.":e.message;}
+      };
+    }
+  }
+
   async function show(refresh=false,note=""){
     const seq=++revision;
     orderTask++;
@@ -340,6 +458,8 @@
     $("#range-label").hidden=!["home","customers","growth","reports"].includes(section);
     try {
       let html;
+      if(section==="calendar"){await calendar(seq);if(seq===revision)status.textContent=note;return;}
+      if(["studio","permissions","audit"].includes(section)){await manage(seq);if(seq===revision)status.textContent=note;return;}
       if(section==="staff"){
         const stockroom=await api("stockroom");
         const people=owner()?(await api("staff")).rows:[];
