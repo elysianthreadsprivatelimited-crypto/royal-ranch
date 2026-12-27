@@ -1,0 +1,382 @@
+// Royal Ranch operations. Only server-side settings can enable paid providers.
+const one=(db,sql,...args)=>db.prepare(sql).bind(...args).first();
+const settings=(env,key)=>{try{return JSON.parse(env[key]||"null")||{};}catch{return {};}};
+const liveRow=(db,reference)=>one(db,deskOrders+"SELECT * FROM ledger WHERE source IN ('online','transfer') AND reference=?",reference);
+const closedSale=r=>r && ["Returned","Cancelled"].includes(r.stage);
+async function auditService(db,kind,status){
+  try{await writeDesk(db,"INSERT INTO royal_events(action,status) VALUES(?,?)",kind,status);}
+  catch{console.error("Service audit unavailable");}
+}
+async function gatewayStatus(env,row,payment,kind){
+  if(!row||row.mode!==activeMode(env)||!payment||payment.order_id!==row.order_id||
+    !/^pay_[A-Za-z0-9]+$/.test(payment.id)||payment.currency!=="INR"||payment.amount!==row.now_paise||
+    payment.status!==kind||!["captured","authorized","failed"].includes(kind))return false;
+  if(kind==="captured" && !await recordCapture(env.DB,row,payment))return false;
+  const db=env.DB;
+  const result=await writeDesk(db,`INSERT OR IGNORE INTO royal_gateway_events(provider_id,reference,kind,amount)
+    VALUES(?,?,?,?)`,payment.id+"/"+kind,row.reference,kind,payment.amount);
+  if(row.mode==="live" && result.meta.changes){
+    await auditService(db,"payment."+kind,200);
+    if(kind==="captured")await serviceEvent(env,row.reference,"Paid");
+    if(kind==="failed"&&!row.captured_at)await serviceEvent(env,row.reference,"Payment failed");
+  }
+  return true;
+}
+async function reconcilePayment(env,d){
+  if(!referenceOK(d.reference)||activeMode(env)==="off")return deskBad();
+  const row=await one(env.DB,"SELECT * FROM royal_orders WHERE reference=? AND mode=?",d.reference,activeMode(env));
+  if(!row?.order_id||!/^order_[A-Za-z0-9]+$/.test(row.order_id))return deskBad();
+  if(row.captured_at)return json({state:"captured"});
+  const list=await razorpay(env,"orders/"+row.order_id+"/payments");
+  if(!Array.isArray(list.items))return reject(502);
+  let state="pending";
+  for(const p of list.items){
+    if(!await gatewayStatus(env,row,p,p.status))return reject(409);
+    if(p.status==="captured")return json({state:"captured"});
+    if(p.status==="authorized"||state==="pending")state=p.status;
+  }
+  return json({state});
+}
+// Persist the claim before the POST. Ambiguous timeouts require provider review.
+async function gatewayRefund(env,d){
+  if(env.RR_REFUNDS!=="enabled"||activeMode(env)==="off"||!referenceOK(d.reference)||d.checked!==true)return reject(403);
+  const db=env.DB;
+  const row=await one(db,`SELECT r.* FROM royal_orders r JOIN royal_fulfilment f ON
+    f.reference=r.reference AND f.source='online' WHERE r.reference=? AND r.mode=? AND
+    r.captured_at IS NOT NULL AND f.stage IN ('Cancelled','Returned') AND r.delivery_paise=0
+    AND NOT EXISTS (SELECT 1 FROM royal_refunds u WHERE u.source='online' AND u.reference=r.reference)`,d.reference,activeMode(env));
+  if(!row||!/^pay_[a-z0-9]+$/i.test(row.payment_id))return reject(409);
+  const payment=await razorpay(env,"payments/"+row.payment_id);
+  if(payment.id!==row.payment_id||payment.status!=="captured"||payment.amount!==row.now_paise||
+     payment.currency!=="INR"||payment.amount_refunded!==0||payment.order_id!==row.order_id)return reject(409);
+  const claim=await writeDesk(db,"INSERT OR IGNORE INTO royal_refund_jobs(reference,payment,amount,state) VALUES(?,?,?,'Review')",row.reference,row.payment_id,row.now_paise);
+  if(!claim.meta.changes)return deskError(409,"This refund already has a request. Reconcile with the provider.");
+  try{
+    const p=await razorpay(env,"payments/"+row.payment_id+"/refund",{amount:row.now_paise,speed:"normal",receipt:"RR"+row.reference.replaceAll("-","")});
+    if(!await receiveRefund(env,p))throw Error();
+    return json({state:p.status});
+  }catch{await auditService(db,"refund.review",502);return deskError(502,"Verify the refund with Razorpay before taking any other action.");}
+}
+async function receiveRefund(env,p){
+  if(!p||!/^rfnd_[A-Za-z0-9]+$/.test(p.id)||!/^pay_[A-Za-z0-9]+$/.test(p.payment_id)||
+     p.currency!=="INR"||!["processed","pending","failed"].includes(p.status))return false;
+  const db=env.DB;
+  const job=await one(db,`SELECT j.* FROM royal_refund_jobs j JOIN royal_orders r ON r.reference=j.reference
+    WHERE j.payment=? AND r.mode=? AND j.amount=?`,p.payment_id,activeMode(env),p.amount);
+  if(!job||(job.provider&&job.provider!==p.id))return false;
+  const state=({processed:"Completed",pending:"Initiated",failed:"Failed"})[p.status];
+  if(job.state==="Completed"||job.state==="Failed"&&state==="Initiated")return true;
+  await writeDesk(db,"UPDATE royal_refund_jobs SET provider=?,state=?,updated=unixepoch() WHERE reference=? AND state<>'Completed' AND (provider IS NULL OR provider=?)",p.id,state,job.reference,p.id);
+  if(state!=="Failed"){
+    await writeDesk(db,`INSERT INTO royal_refunds(source,reference,state,actor,provider_ref)
+      VALUES('online',?,?,'gateway',?) ON CONFLICT(source,reference) DO UPDATE SET state=excluded.state,updated_at=unixepoch()
+      WHERE royal_refunds.state='Initiated' AND royal_refunds.provider_ref=excluded.provider_ref`,job.reference,state,p.id);
+    if(activeMode(env)==="live")await serviceEvent(env,job.reference,"Refund "+state.toLowerCase());
+  }
+  await auditService(db,"refund."+state,state==="Failed"?502:200);
+  return true;
+}
+
+// Only an authenticated order lookup can initiate a return. No automatic credit or stock release.
+const returnReasons=["Size or fit","Damaged on arrival","Wrong item","Changed my mind","Other"];
+async function returnWindow(db,row){
+  if(row.stage!=="Delivered"||!row.paid||row.refund)return false;
+  return !!await one(db,`SELECT delivered FROM royal_deliveries WHERE source=? AND reference=?
+    AND unixepoch() BETWEEN delivered AND delivered+604800`,row.source,row.reference);
+}
+async function requestReturn(env,row,reason){
+  if(!returnReasons.includes(reason))return deskBad();
+  if(row.stage==="Return requested")return json({ok:true});
+  if(!await returnWindow(env.DB,row))return deskError(409,"Please contact customer care to check your return window.");
+  const changed=await writeDesk(env.DB,`UPDATE royal_fulfilment SET stage='Return requested',updated_at=unixepoch(),revision=revision+1
+    WHERE source=? AND reference=? AND stage='Delivered' AND revision=? AND EXISTS
+    (SELECT 1 FROM royal_deliveries WHERE source=? AND reference=? AND delivered>=unixepoch()-604800)`,
+    row.source,row.reference,row.revision,row.source,row.reference);
+  if(!changed.meta.changes)return reject(409);
+  await writeDesk(env.DB,"INSERT OR IGNORE INTO royal_return_requests(source,reference,reason) VALUES(?,?,?)",row.source,row.reference,reason);
+  await auditService(env.DB,"customer.return",200);
+  await serviceEvent(env,row.reference,"Return requested");
+  return json({ok:true});
+}
+
+
+// Retail, intra-India, tax-inclusive B2C orders only. Exact rates are supplied as
+// basis points (1/100th of a percent) for each verified SKU. All math in paise.
+function fiscalData(env,row){
+  const t=settings(env,"RR_GST_PROFILE"), d=JSON.parse(row.details);
+  if(t.approved!==true||t.gstin!=="20AAICE2786L1ZG"||t.type!=="domestic-b2c-inclusive"||!row.paid||closedSale(row)||row.refund||
+     !/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(t.gstin||"")||
+     !deskText(t.address,400,15)||!deskText(t.declaration,240,3)||!d.items?.length||!d.customer||!d.address)return;
+  const supply=t.destinations?.[d.address.match(/\b\d{6}$/)?.[0]];
+  if(!supply||!/^\d{2}$/.test(supply.code)||!deskText(supply.state,50,2)||!Array.isArray(t.interstate))return;
+  const local=supply.code===t.gstin.slice(0,2);
+  if(!local&&!t.interstate.includes(supply.code))return;
+  if(local&&t.stateTax!=="SGST")return;
+  const subtotal=d.items.reduce((a,v)=>a+v.price*v.qty*100,0);
+  if(!Number.isSafeInteger(subtotal)||row.total_paise!==subtotal-(d.discount||0)*100)return;
+  let accumulated=0,prior=0;
+  const lines=[];
+  for(const it of d.items){
+    const rule=t.skus?.[it.sku];
+    if(!rule||!/^(\d{4}|\d{6}|\d{8})$/.test(rule.hsn)||!deskInt(rule.rateBps,10000)||!deskInt(it.qty,999,1)||
+       !Number.isSafeInteger(it.originalPrice)||it.originalPrice<it.price)return;
+    accumulated+=it.price*it.qty*100;
+    const share=Number((BigInt(accumulated)*BigInt(row.total_paise)*2n+BigInt(subtotal))/(2n*BigInt(subtotal)));
+    const amount=share-prior;prior=share;
+    const base=Math.round(amount*10000/(10000+rule.rateBps)), tax=amount-base;
+    const cgst=local?Math.floor(tax/2):0;
+    lines.push({name:it.name,sku:it.sku,qty:it.qty,mrp:it.originalPrice*100,hsn:rule.hsn,
+      discount:it.originalPrice*it.qty*100-amount,base,rate:rule.rateBps/100,
+      cgst,sgst:local?tax-cgst:0,igst:local?0:tax,amount});
+  }
+  const snapshot={gstin:t.gstin,address:t.address,buyer:d.customer,bill:(d.billing||d.address).replaceAll(" · ",", "),
+    ship:d.address.replaceAll(" · ",", "),supply:supply.code+" "+supply.state,local,lines,total:row.total_paise,declaration:t.declaration};
+  // No replacement characters on a statutory document. Unsupported scripts require manual handling.
+  if(/[^\x20-\x7E]/.test(JSON.stringify(snapshot)))return;
+  return snapshot;
+}
+async function issueInvoice(env,row){
+  const t=fiscalData(env,row);if(!t)return;
+  const day=indiaDay(Date.now()), fy=Number(day.slice(0,4))-(Number(day.slice(5,7))<4?1:0);
+  const created=await writeDesk(env.DB,`INSERT INTO royal_tax_docs(reference,fiscal,snapshot)
+    SELECT ?,?,? WHERE NOT EXISTS(SELECT 1 FROM royal_tax_docs WHERE reference=?) ON CONFLICT(reference) DO NOTHING`,
+    row.reference,String(fy).slice(-2)+String(fy+1).slice(-2),JSON.stringify(t),row.reference);
+  if(created.meta.changes)await auditService(env.DB,"invoice.created",200);
+}
+const invoiceNumber=t=>"RR/"+t.fiscal+"/"+String(t.id).padStart(7,"0");
+function taxPDF(t){
+  const s=JSON.parse(t.snapshot), n=invoiceNumber(t);
+  const money=p=>(p/100).toFixed(2);
+  const escape=v=>String(v).replace(/[^\x20-\x7e]/g," ").replace(/([\\()])/g,"\\$1");
+  const pages=[];let buf="",y=0;
+  function text(x,yy,line,font=10,bold=false){buf+=`BT /${bold?"B":"R"} ${font} Tf ${x} ${yy} Td (${escape(line)}) Tj ET\n`;}
+  function start(){
+    buf="0.09 0.09 0.10 rg\n";y=741;
+    text(40,799,"ROYAL RANCH",20,true);text(371,801,"TAX INVOICE    "+n,12,true);
+    text(40,775,"Elysian Threads Private Limited",12,true);
+    text(371,776,"Date "+indiaDay(t.issued*1000)+"    /    Page "+(pages.length+1));
+    text(40,757,"GSTIN "+s.gstin+"      |      INR");
+  }
+  function room(h){if(y-h<42){pages.push(buf);start();}}
+  function row(label,v){
+    const parts=escape(String(v).replace(/\s+/g," ")).replace(/\\([\\()])/g,"$1").match(/.{1,76}/g)||[""];
+    for(const [i,part] of parts.entries()){
+      room(18);text(40,y,i?"":label,10,true);text(153,y,part,9);y-=15;
+    }
+  }
+  start();y-=12;
+  row("Registered office",s.address);row("Order",t.reference);row("Customer",s.buyer);
+  row("Bill to",s.bill);row("Ship to",s.ship);row("Place of supply",s.supply);
+  y-=10;
+  for(const line of s.lines){
+    room(84);
+    text(40,y,line.sku+"   "+line.name,11,true);y-=17;
+    row("HSN "+line.hsn,"Quantity "+line.qty+"  x  MRP "+money(line.mrp)+"     Discount "+money(line.discount));
+    row("Taxable amount",money(line.base)+"     "+(s.local?
+      "CGST "+line.rate/2+"% "+money(line.cgst)+"     SGST "+line.rate/2+"% "+money(line.sgst):
+      "IGST "+line.rate+"% "+money(line.igst)));
+    row("Line total",money(line.amount));y-=12;
+  }
+  room(145);
+  const sum=key=>money(s.lines.reduce((a,l)=>a+l[key],0));
+  row("Taxable total",sum("base"));row("Tax totals","CGST "+sum("cgst")+"   SGST "+sum("sgst")+"   IGST "+sum("igst"));
+  row("Total discount",sum("discount"));y-=6;text(40,y,"Invoice total   INR "+money(s.total),14,true);y-=25;
+  row("Declaration",s.declaration);pages.push(buf);
+  const objects=["<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids ["+pages.map((_,i)=>(5+i*2)+" 0 R").join(" ")+"] /Count "+pages.length+" >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>","<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>"];
+  pages.forEach((stream,i)=>objects.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /R 3 0 R /B 4 0 R >> >> /Contents "+(6+i*2)+" 0 R >>",
+    "<< /Length "+stream.length+" >>\nstream\n"+stream+"endstream"));
+  let pdf="%PDF-1.4\n",refs="0000000000 65535 f \n";
+  objects.forEach((obj,i)=>{refs+=String(pdf.length).padStart(10,"0")+" 00000 n \n";pdf+=(i+1)+" 0 obj\n"+obj+"\nendobj\n";});
+  return pdf+"xref\n0 "+(objects.length+1)+"\n"+refs+"trailer\n<< /Size "+(objects.length+1)+" /Root 1 0 R >>\nstartxref\n"+pdf.length+"\n%%EOF\n";
+}
+
+
+// An explicit, independently approved no-charge sending route is required per channel.
+// No message bodies, customer phone numbers or tokens in the activity dashboard.
+function readyChannels(env){
+  const m=settings(env,"RR_MESSAGES");
+  if(m.approved!==true||m.freeOnly!==true)return [];
+  return [
+    m.email?.enabled===true&&m.email.from&&env.RESEND_API_KEY&&"email",
+    m.sms?.enabled===true&&m.sms.service&&env.TWILIO_ACCOUNT_SID&&env.TWILIO_AUTH_TOKEN&&"sms",
+    m.whatsapp?.enabled===true&&/^\d+$/.test(m.whatsapp.phoneId)&&env.WHATSAPP_TOKEN&&"whatsapp"
+  ].filter(Boolean);
+}
+const notices={
+  "Order placed":"Your order request was received. We will check the payment.",
+  Paid:"Payment confirmed.", "Payment failed":"The payment attempt failed. Check the status before retrying.",
+  Packing:"We are preparing your order.",Shipped:"Your order has shipped.","Out for delivery":"Your order is out for delivery.",
+  Delivered:"Your order was delivered.",Cancelled:"Your order was cancelled.",
+  "Return requested":"Your return request was received.", Returned:"Your return was recorded.",
+  "Refund initiated":"Your refund was initiated.","Refund completed":"Your refund was completed."
+};
+function channelApproved(d,channel){
+  return channel==="email"?d.notify===true&&d.email:channel==="sms"?d.sms===true:d.whatsapp===true;
+}
+async function serviceEvent(env,reference,event){
+  // A delivery failure must never roll back or duplicate a payment.
+  try{
+    const db=env.DB;
+    let row=await liveRow(db,reference);
+    if(!row&&event==="Payment failed")row=await one(db,"SELECT reference,details,total_paise FROM royal_orders WHERE reference=? AND mode='live' AND captured_at IS NULL",reference);
+    if(!row||!Object.hasOwn(notices,event)||event==="Payment failed"&&row.paid)return;
+    if(event==="Paid"&&settings(env,"RR_GST_PROFILE").approved===true){
+      try{await issueInvoice(env,row);}catch{await auditService(db,"invoice.review",503);}
+    }
+    const d=JSON.parse(row.details);
+    for(const channel of readyChannels(env)){
+      if(!channelApproved(d,channel))continue;
+      await writeDesk(db,"INSERT OR IGNORE INTO royal_dispatch(reference,event,channel) VALUES(?,?,?)",reference,event,channel);
+    }
+    if(readyChannels(env).length)await flushDispatch(env,reference);
+  }catch{await auditService(env.DB,"service.review",503);}
+}
+async function sendNotice(env,job,row,d){
+  const cfg=settings(env,"RR_MESSAGES")[job.channel];
+  const recipient="+91"+d.phone.replace(/\D/g,"").slice(-10);
+  const variables=[job.reference,notices[job.event],(row.total_paise/100).toFixed(2),
+    row.courier&&row.tracking?row.courier+" "+row.tracking:"Check order status"];
+  const options={method:"POST",redirect:"error",signal:AbortSignal.timeout(6500)};
+  let url;
+  if(job.channel==="email"){
+    url="https://api.resend.com/emails";
+    options.headers={Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"rr-"+job.id+"-"+job.reference};
+    const mail={from:cfg.from,to:[d.email],subject:"Royal Ranch | "+job.event,
+      text:[variables[1],"Royal Ranch · "+job.reference,"Total INR "+variables[2],variables[3],"https://royalranchluxury.shop/tracking"].join("\n")};
+    if(job.event==="Paid"){
+      const doc=await one(env.DB,"SELECT * FROM royal_tax_docs WHERE reference=?",job.reference);
+      if(doc)mail.attachments=[{filename:"Royal-Ranch-"+doc.id+".pdf",content:btoa(taxPDF(doc))}];
+    }
+    options.body=JSON.stringify(mail);
+  }else{
+    const template=cfg.templates?.[job.event];
+    if(!template)return {status:"review"};
+    if(job.channel==="whatsapp"){
+      if(!/^v\d+\.\d+$/.test(cfg.version))return {status:"review"};
+      url="https://graph.facebook.com/"+cfg.version+"/"+cfg.phoneId+"/messages";
+      options.headers={Authorization:"Bearer "+env.WHATSAPP_TOKEN,"Content-Type":"application/json"};
+      options.body=JSON.stringify({messaging_product:"whatsapp",to:recipient.slice(1),type:"template",
+        template:{name:template,language:{code:cfg.language||"en"},components:[{type:"body",parameters:variables.map(text=>({type:"text",text}))}]}});
+    }else{
+      const sid=env.TWILIO_ACCOUNT_SID;if(!/^AC[a-f0-9]{32}$/i.test(sid))return {status:"review"};
+      url="https://api.twilio.com/2010-04-01/Accounts/"+sid+"/Messages.json";
+      options.headers={Authorization:"Basic "+btoa(sid+":"+env.TWILIO_AUTH_TOKEN),"Content-Type":"application/x-www-form-urlencoded"};
+      options.body=new URLSearchParams({To:recipient,MessagingServiceSid:cfg.service,ContentSid:template,
+        ContentVariables:JSON.stringify(Object.fromEntries(variables.map((v,i)=>[String(i+1),v])))});
+    }
+  }
+  const res=await fetch(url,options);
+  if(res.status===429||job.channel==="email"&&res.status>=500)return {status:"queued"};
+  if(!res.ok)return {status:"review"};
+  const data=await res.json(),id=data.messages?.[0]?.id||data.sid||data.id;
+  return id?{status:"accepted",id}:{status:"review"};
+}
+async function flushDispatch(env,ref=""){
+  const db=env.DB;
+  const jobs=await staffRows(db,`SELECT * FROM royal_dispatch WHERE status='queued' AND next_try<=unixepoch()
+    AND (?='' OR reference=?) ORDER BY id LIMIT 4`,ref,ref);
+  for(const job of jobs){
+    if(!readyChannels(env).includes(job.channel))continue;
+    const lock=await writeDesk(db,`UPDATE royal_dispatch SET status='sending',attempts=attempts+1,updated=unixepoch()
+      WHERE id=? AND status='queued' AND attempts=?`,job.id,job.attempts);
+    if(!lock.meta.changes)continue;
+    let status="review",id=null;
+    try{
+      const row=await liveRow(db,job.reference)||await one(db,"SELECT details,total_paise FROM royal_orders WHERE mode='live' AND captured_at IS NULL AND reference=?",job.reference);
+      const d=JSON.parse(row.details);
+      if(channelApproved(d,job.channel)&&!(job.event==="Payment failed"&&row.paid)){
+        ({status,id=null}=await sendNotice(env,job,row,d));
+      }
+    }catch{/* an ambiguous provider response is held for reconciliation */}
+    if(status==="queued"&&job.attempts>=2)status="review";
+    await writeDesk(db,"UPDATE royal_dispatch SET status=?,provider_id=?,updated=unixepoch(),next_try=unixepoch()+? WHERE id=?",status,id,60*4**job.attempts,job.id);
+    await auditService(db,"message."+job.channel+"."+status,status==="accepted"?202:503);
+  }
+  return json({ok:true});
+}
+
+
+// The publisher snapshot is a dated import. Store measurements come from D1.
+async function importCampaign(db,d){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d.day)||d.day>indiaDay(Date.now()))return deskBad();
+  const data={day:d.day};
+  for(const key of ["photos","videos","photoPosts","videoPosts","scheduled","failed","impressions","remaining"]){
+    if(!deskInt(d[key],1000000000)&&!(key==="impressions"&&d[key]===null))return deskBad();
+    data[key]=d[key];
+  }
+  await writeDesk(db,"INSERT INTO royal_campaign_runs(day,snapshot) VALUES(?,?) ON CONFLICT(day) DO UPDATE SET snapshot=excluded.snapshot,updated=unixepoch()",data.day,JSON.stringify(data));
+  return json({ok:true});
+}
+async function operations(env){
+  const db=env.DB,day=indiaDay(Date.now());
+  const [metrics,sales,tax,events,delivery,pending,last,payment,refund,docs]=await Promise.all([
+    staffRows(db,"SELECT kind,sum(n) n FROM royal_activity WHERE day=? GROUP BY kind",day),
+    one(db,deskOrders+`SELECT count(*) orders,count(CASE WHEN paid IS NOT NULL AND stage NOT IN ('Cancelled','Returned') THEN 1 END) confirmed,
+      coalesce(sum(CASE WHEN paid IS NOT NULL AND stage NOT IN ('Cancelled','Returned') THEN total_paise ELSE 0 END),0) revenue
+      FROM ledger WHERE date(created_at,'unixepoch','+330 minutes')=?`,day),
+    one(db,"SELECT count(*) n FROM royal_tax_docs"),
+    staffRows(db,"SELECT action,status,created_at FROM royal_events WHERE status>=400 ORDER BY id DESC LIMIT 8"),
+    staffRows(db,"SELECT channel,status,count(*) n FROM royal_dispatch GROUP BY 1,2"),
+    staffRows(db,`SELECT reference,created_at FROM royal_orders WHERE captured_at IS NULL AND order_id IS NOT NULL AND mode=?
+      ORDER BY created_at DESC LIMIT 12`,activeMode(env)),
+    one(db,"SELECT snapshot FROM royal_campaign_runs ORDER BY day DESC LIMIT 1"),
+    staffRows(db,"SELECT kind,count(*) n FROM royal_gateway_events WHERE date(created_at,'unixepoch','+330 minutes')=? GROUP BY kind",day),
+    one(db,"SELECT count(*) n FROM royal_refund_jobs WHERE state IN ('Review','Failed')"),
+    staffRows(db,"SELECT id,fiscal,issued,reference FROM royal_tax_docs ORDER BY id DESC LIMIT 25")]);
+  const snapshot=last?JSON.parse(last.snapshot):settings(env,"RR_CAMPAIGN_SUMMARY");
+  return json({documents:docs.map(d=>({number:invoiceNumber(d),issued:d.issued,reference:d.reference})),logistics:env.RR_LOGISTICS==="approved-free"&&(!!env.DELHIVERY_TOKEN||!!env.RR_QUOTE_TOKEN),day,metrics,sales,tax:tax.n,taxReady:settings(env,"RR_GST_PROFILE").approved===true,
+    events,delivery,pending,payment,channels:readyChannels(env),refund:refund.n,
+    snapshot:snapshot.day?snapshot:null,gateway:activeMode(env),bank:!!transferSettings(env)});
+}
+
+
+// PIN directory and a separately authorised courier check. No customer details
+// go to lookup providers. Delhivery pin-code service does not promise a date.
+function postalPlace(pin){
+  if(!validPin(pin))return null;
+  const [states,places,directory]=postalDirectory,key=directory[pin];
+  if(!Number.isInteger(key))return null;
+  return {pin,area:places[Math.floor(key/100)],state:states[key%100]};
+}
+async function deliveryResult(env,pin){
+  if(typeof pin!=="string"||!/^[1-9]\d{5}$/.test(pin))return null;
+  const place=postalPlace(pin);if(!place)return null;
+  const info={...place,cod:false,prepaid:null,pickup:null,express:null,eta:null,dispatch:null,days:null,charge:null,source:"directory"};
+  if(env.RR_LOGISTICS!=="approved-free")return info;
+  try{
+    if(env.DELHIVERY_TOKEN){
+      const res=await fetch("https://track.delhivery.com/c/api/pin-codes/json/?filter_codes="+pin,{
+        headers:{Authorization:"Token "+env.DELHIVERY_TOKEN,Accept:"application/json"},redirect:"error",signal:AbortSignal.timeout(4000)});
+      if(res.ok){
+        const items=(await res.json()).delivery_codes;
+        const data=items?.map(r=>r.postal_code).find(r=>String(r.pin)===pin);
+        if(data){
+          const yesNo=v=>v==="Y"?true:v==="N"?false:null;
+          info.prepaid=yesNo(data.pre_paid);
+          info.pickup=yesNo(data.pickup);info.source="Delhivery";
+        }
+      }
+    }
+    // Optional merchant-owned, carrier-backed PIN estimates for standard parcels.
+    if(env.RR_QUOTE_URL&&env.RR_QUOTE_TOKEN){
+      const url=new URL(env.RR_QUOTE_URL);
+      if(url.protocol!=="https:"||url.username||url.password)return info;
+      url.searchParams.set("pin",pin);
+      const r=await fetch(url,{headers:{Authorization:"Bearer "+env.RR_QUOTE_TOKEN},redirect:"error",signal:AbortSignal.timeout(4000)});
+      if(!r.ok)return info;
+      const q=await r.json(),today=indiaDay(Date.now());
+      const real=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&new Date(s).toISOString().slice(0,10)===s;
+      if(q.pin===pin&&q.currency==="INR"&&q.validUntil>Date.now()&&typeof q.prepaid==="boolean"){
+        info.prepaid=q.prepaid;info.source="Courier";
+        for(const k of ["express","pickup"])if(typeof q[k]==="boolean")info[k]=q[k];
+        if(q.prepaid&&real(q.dispatch)&&real(q.eta)&&q.dispatch>=today&&q.eta>=q.dispatch){
+          info.dispatch=q.dispatch;info.eta=q.eta;info.days=(Date.parse(q.eta)-Date.parse(today))/86400000;
+        }
+        if(q.charge===0&&q.prepaid)info.charge=0;
+      }
+    }
+  }catch{/* Only directory information is available during an outage. */}
+  return info;
+}

@@ -91,6 +91,7 @@ async function transferRequest(env, reference, total, details) {
     const row = await pendingTransfer(env.DB,reference);
     if (!row || row.total_paise !== amount || row.details !== details) return reject(409);
   }
+  if(inserted.meta.changes&&readyChannels(env).length)await serviceEvent(env,reference,"Order placed");
   return json({reference, now:amount, delivery:0, status:"pending", beneficiary});
 }
 
@@ -104,9 +105,12 @@ async function createOrder(env, data, mode, transfer = false, customerKey) {
       !validText(customer,1,90) || !validPin(data.pin) || !validText(address,8,480) || !validText(phone,10,20) ||
       !/^(?:91|0)?[6-9]\d{9}$/.test(phone.replace(/[\s()+-]/g,"")) ||
       typeof gift !== "boolean" || !validText(note,0,180)) return reject();
+  if(env.RR_LOGISTICS==="approved-free"&&(await deliveryResult(env,data.pin.trim()))?.prepaid===false)
+    return deskError(409,"Prepaid delivery is unavailable at this PIN. Contact customer care.");
   const variants = new Set(cart.map(p => JSON.stringify([p.id,p.colour,p.size])));
   if (variants.size !== cart.length) return reject();
   if(data.email!==undefined && (!validText(data.email,5,150)||!/^[\w.+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(data.email)))return reject();
+  if([data.sms,data.whatsapp].some(v=>v!==undefined&&v!==true))return reject();
   if(data.notify!==undefined && (!data.email||data.notify!==true))return reject();
   if(data.billing!==undefined&&!validText(data.billing,8,480))return reject();
   const event=await activeEvent(env.DB);
@@ -119,7 +123,7 @@ async function createOrder(env, data, mode, transfer = false, customerKey) {
     const option=selectionOf(item,colour,size);
     return {id,name,price,originalPrice,discountPercent,colour,size,qty,sku:option.sku,opening:option.units};
   });
-  const details = JSON.stringify({items,subtotal,productSavings,discount,promo,billing:data.billing,email:data.email,notify:data.notify,event:event?.id,customer,phone,address:address.trim()+" · "+data.pin.trim(),gift,note:gift ? note : "",customerKey});
+  const details = JSON.stringify({items,subtotal,productSavings,discount,promo,billing:data.billing,email:data.email,notify:data.notify,sms:data.sms,whatsapp:data.whatsapp,event:event?.id,customer,phone,address:address.trim()+" · "+data.pin.trim(),gift,note:gift ? note : "",customerKey});
   if (transfer) return transferRequest(env,reference,total,details);
   const db = env.DB;
   // Reserve the reference before contacting Razorpay. Concurrent retries use one order.
@@ -165,16 +169,24 @@ async function verifyCheckout(env,data) {
       !(await signatureOK(env.RAZORPAY_KEY_SECRET,encode(row.order_id + "|" + id),signature))) return reject(403);
   const payment = await razorpay(env,"payments/" + id);
   if (payment.id !== id || !(await recordCapture(env.DB,row,payment,signature))) return reject(409);
+  if(row.mode==="live")await serviceEvent(env,row.reference,"Paid");
   return json({captured:true,reference,mode:row.mode,now:row.now_paise,delivery:row.delivery_paise});
 }
 async function webhook(env,request,raw) {
   if (!(await signatureOK(env.RAZORPAY_WEBHOOK_SECRET,raw,request.headers.get("X-Razorpay-Signature")))) return reject(403);
   const event = JSON.parse(new TextDecoder().decode(raw));
-  if (event.event !== "payment.captured") return json({received:true});
+  if(["refund.processed","refund.failed","refund.created"].includes(event.event)){
+    const r=event.payload?.refund?.entity;
+    if(!r||r.status!==({"refund.processed":"processed","refund.failed":"failed","refund.created":"pending"})[event.event])return reject();
+    if(!await receiveRefund(env,r))await auditService(env.DB,"refund.unmatched",409);
+    return json({received:true});
+  }
+  if (!["payment.captured","payment.authorized","payment.failed"].includes(event.event)) return json({received:true});
   const payment = event.payload?.payment?.entity;
   if (!payment?.order_id) return reject();
   const row = await env.DB.prepare("SELECT * FROM royal_orders WHERE order_id=?").bind(payment.order_id).first();
-  if (row && !(await recordCapture(env.DB,row,payment))) return reject(409);
+  if (!row)return reject(409);
+  if (!(await gatewayStatus(env,row,payment,event.event.split(".")[1]))) return reject(409);
   return json({received:true});
 }
 
@@ -210,7 +222,8 @@ async function payments(request,env,url) {
   if (route === "config" && request.method === "GET") {
     const bank = transferSettings(env);
     const transfer = Boolean(bank && products.some(item => item.verified === true && item.availability === "InStock"));
-    return json({mode, transfer, qr: Boolean(transfer && bank.qr), ...(transfer && bank.paymentPage ? {hostedLink:true} : {})});
+    const channels=readyChannels(env);
+    return json({mode, transfer, ...(channels.length?{channels}:{}), qr: Boolean(transfer && bank.qr), ...(transfer && bank.paymentPage ? {hostedLink:true} : {})});
   }
   if (request.method !== "POST" || !["order","transfer","verify","webhook","link"].includes(route)) return reject(404);
   if (route !== "webhook" && (request.headers.get("Origin") !== url.origin ||
@@ -299,7 +312,29 @@ async function stockPage(request,env,url){
 
 
 export default {
-  async fetch(request,env) {
+  async fetch(request,env,ctx) {
+    const response=await serveRoyal(request,env);
+    const headers=new Headers(response.headers);
+    headers.set("X-Content-Type-Options","nosniff");
+    headers.set("Referrer-Policy","strict-origin-when-cross-origin");
+    headers.set("Permissions-Policy","geolocation=(), camera=()");
+    headers.set("Content-Security-Policy","base-uri 'self'; object-src 'none'");
+    const pathname=new URL(request.url).pathname;
+    if(/^\/(account|admin|checkout|cart|tracking|pay|review-admin)(?:\.html)?\/?$/.test(pathname)){
+      headers.set("Cache-Control","no-store");
+      headers.set("X-Robots-Tag","noindex, nofollow");
+    }
+    if(pathname.startsWith("/api/")){
+      headers.set("Cache-Control","no-store");
+      if(response.status>=500&&env.DB){
+        const task=auditService(env.DB,"service."+pathname.split("/")[2].replace(/[^a-z]/gi,"").slice(0,20),response.status);
+        if(ctx?.waitUntil)ctx.waitUntil(task);else await task;
+      }
+    }
+    return new Response(response.body,{headers,status:response.status,statusText:response.statusText});
+  }
+};
+async function serveRoyal(request,env) {
     const url = new URL(request.url);
     if(request.method==="POST"&&url.pathname.startsWith("/api/")){
       try{if(await limitRequests(request,env.DB,url))return deskError(429,"Please wait a minute before trying again.");}
@@ -329,4 +364,3 @@ export default {
     try { return await payments(request,env,url); }
     catch { return reject(502); }
   }
-};

@@ -9,6 +9,7 @@ const STORE = {
   phone: "9241916402",
   email: "elysianthreadsprivatelimited@gmail.com",
   cin: "U74101JH2024PTC022913",
+  gstin: "20AAICE2786L1ZG",
   // Profile links used by navigation, contact and footer. Keep explore.html in sync.
   social: {
     Facebook: "https://www.facebook.com/profile.php?id=61587482413194",
@@ -335,7 +336,7 @@ function assistantReply(query,item){
     if(/पेमेंट|भुगतान/.test(query))return 'डिस्पैच से पहले पूरा भुगतान करना होता है। कैश ऑन डिलीवरी उपलब्ध नहीं है।';
   }
   if(/track(ing)?|order status/i.test(query))return '<a href="tracking.html">Track your order and print a summary</a>. Enter your details on the secure tracking page.';
-  if(/compare|तुलना/i.test(query))return '<a href="compare.html">Compare saved choices</a> · Choose Compare on up to three pieces.';
+  if(/compare|तुलना/i.test(query))return '<a href="compare.html">Compare saved choices</a> · Choose Compare on up to four pieces.';
   if(/appointment|stylist|अपॉइंटमेंट/i.test(query))return '<a href="contact.html?topic=appointment">Request a private appointment</a>';
   if(/cart|shopping bag|basket/i.test(query))return '<a href="cart.html">Open your bag</a> to review quantities and savings.';
   if(/\b(pin|otp|password|cvv)\b|\d{9,}/i.test(query))return shopAnswer(query,item);
@@ -377,25 +378,96 @@ async function imageMatches(file,results){
     results.innerHTML='<p>Approximate matches by colour</p>'+picks.map(p=>`<a class="suggestion" href="${productLink(p)}">${itemImage(p)}<span>${escapeHTML(p.name)} · ${escapeHTML(p.colours[0])}</span></a>`).join("");
   }catch{results.textContent="Unable to read that photo. Try a different image.";}
 }
-function comparePage(){
-  const area=$("#comparison"), list=readList("compare").map(productById).filter(Boolean).slice(-3);
-  area.innerHTML=!list.length?empty("Choose pieces to compare","Select Compare beneath a product to add it here."):
-    `<div class="comparison">${list.map(p=>`<article class="stack"><a href="${productLink(p)}">${itemImage(p)}<h2>${escapeHTML(p.name)}</h2></a>
-      ${productPriceHTML(p)}<strong>${escapeHTML(p.colours[0])}</strong><p>${escapeHTML(p.sizes.join(" · "))}</p>
-      <p>${escapeHTML(p.features.join(" · "))}</p><button class="btn" data-buy="${p.id}">Buy now</button>
-      <button class="text-link" data-compare="${p.id}">Remove</button></article>`).join("")}</div><a class="text-link" href="shop.html">Continue shopping</a>`;
+// The directory identifies postal areas only. Live courier responses are optional.
+let pinRead=0;
+async function showPin(code,result){
+  const seq=++pinRead;
+  code=code.trim();
+  if(!result)return;
+  if(!validPin(code)){result.textContent=code.length===6?"PIN not listed. Contact us to check delivery.":"Enter a six-digit Indian PIN.";return;}
+  result.textContent="Looking up the postal area…";
+  try{
+    const d=await customerTool("delivery",{pin:code});
+    if(seq!==pinRead||d.pin!==code)return;
+    const answer=v=>v===true?"Available":v===false?"Unavailable":"Confirm with us";
+    const date=v=>v?new Date(v+"T12:00:00+05:30").toLocaleDateString("en-IN",{month:"short",day:"numeric",year:"numeric",timeZone:"Asia/Kolkata"}):"To confirm";
+    const rows=[
+      ["Prepaid delivery",answer(d.prepaid)],["Cash on delivery","Unavailable"],
+      ["Estimated dispatch",date(d.dispatch)],["Estimated delivery",date(d.eta)],
+      ["Duration",d.days==null?"To confirm":d.days===0?"Today":d.days+" day"+(d.days===1?"":"s")],
+      ["Shipping",d.charge===0?"Included":"Confirm before paying"],
+      ["Express delivery",answer(d.express)],["Return pickup",answer(d.pickup)]];
+    result.innerHTML=`<span class="pin-panel"><strong>${escapeHTML(d.area)}, ${escapeHTML(d.state)} · ${code}</strong>
+      <span>${d.source==="directory"?"Postal area only. Courier coverage is unconfirmed.":escapeHTML(d.source)+" · Check the parcel details before paying."}</span>
+      ${rows.map(([label,value])=>`<span class="pin-line"><span>${label}</span><b>${escapeHTML(value)}</b></span>`).join("")}
+      <a class="text-link" target="_blank" rel="noopener" href="${waLink("Please confirm delivery, shipping charges and pickup for PIN "+code+".")}">Confirm delivery with Royal Ranch</a></span>`;
+  }catch{if(seq===pinRead)result.textContent="PIN listed. Courier check unavailable. Contact us before paying.";}
 }
+
+function comparePage(){
+  const area=$("#comparison");
+  const list=[...new Set(readList("compare"))].map(productById).filter(Boolean).slice(-4);
+  if(!list.length){
+    area.innerHTML=empty("Choose pieces to compare","Select Compare beneath a product to add it here.");
+    return;
+  }
+  const specs=list.map(p=>Object.fromEntries(specifications(p)));
+  const sizes=list.map(p=>inventoryFor(p).filter(v=>availableUnits.get(v.sku)>0));
+  const known=list.map(p=>inventoryFor(p).every(v=>availableUnits.has(v.sku)));
+  const rows=[];
+  function field(label,read){
+    const values=list.map((p,i)=>String(read(p,specs[i],i)??"Not supplied"));
+    const different=list.length>1&&new Set(values).size>1;
+    rows.push(`<tr class="${different?"different":"same"}"><th scope="row">${escapeHTML(label)}</th>${values.map(v=>`<td>${escapeHTML(v)}</td>`).join("")}</tr>`);
+  }
+  field("Brand",()=>"Royal Ranch");field("Style ID",p=>"RR-"+p.id);
+  field("Selling price",p=>money(p.price));field("MRP",p=>money(p.originalPrice));
+  field("Discount",p=>p.discountPercent+"%");field("Savings",p=>money(p.originalPrice-p.price));
+  field("Available sizes",(p,s,i)=>known[i]?sizes[i].map(v=>v.size).join(", ")||"Sold out":"Check sizes");
+  field("Stock",(p,s,i)=>known[i]?sizes[i].length?"In stock":"Out of stock":"Check on product page");
+  field("Colour",p=>p.colours[0]);
+  field("Material",(p,s)=>s.Material||s.Upper||s.Composition);
+  for(const key of ["Dimensions","Weight","Pattern","Upper","Sole","Closure","Insole","Toe","Occasion","Origin","Warranty"])field(key,(p,s)=>s[key]);
+  field("Features",p=>p.features.join(" · "));
+  field("Design",p=>p.description);
+  for(const key of [...new Set(specs.flatMap(s=>Object.keys(s)))].filter(k=>!["Style","Colour","Sizes","Brand","Dimensions","Weight","Pattern","Upper","Sole","Closure","Insole","Toe","Occasion","Origin","Warranty","Material"].includes(k)))field(key,(_,s)=>s[key]);
+  field("Verified reviews",p=>{const r=verifiedRatings.get(p.id);return r?r.average.toFixed(1)+" / 5 · "+r.count+" reviews":"No verified rating shown";});
+  field("Delivery",()=>"Check your PIN above");field("Shipping",()=>"Confirm before payment");
+  field("Returns",()=>"Within 7 days of delivery");field("Exchanges",()=>"Unavailable");
+  field("Size and SKU",p=>inventoryFor(p).map(v=>v.size+" · "+v.sku).join("\n"));
+  const heading=list.map((p,i)=>`<th scope="col"><a href="${productLink(p)}">${itemImage(p)}<strong>${escapeHTML(p.name)}</strong></a>
+    <button class="text-link" data-compare="${p.id}" aria-label="Remove ${escapeHTML(p.name)}">Remove</button></th>`);
+  const actions=list.map((p,i)=>known[i]&&!sizes[i].length?`<td><a class="text-link" href="${productLink(p)}">Size alerts</a></td>`:
+    `<td><button class="btn" data-buy="${p.id}">Buy now</button><button type="button" class="btn outline" data-preview="${p.id}" data-bag-first="true">Add to cart</button></td>`);
+  const checked=area.querySelector?.("#only-differences")?.checked;
+  const old=area.querySelector?.(".compare-scroll")?.scrollLeft||0;
+  const remembered=area.querySelector?.("#compare-pin")?.value||"";
+  area.innerHTML=`<div class="compare-bar"><label class="check"><input id="only-differences" type="checkbox" ${checked?"checked":""} ${list.length<2?"disabled":""}>Only differences</label>
+    <a href="shop.html" class="text-link">${list.length<4?"Choose another style":"Continue shopping"}</a></div>
+    <details class="compare-delivery"><summary>Delivery for all selected styles</summary><label>Delivery PIN<input id="compare-pin" inputmode="numeric" maxlength="6" placeholder="Six-digit PIN"></label><small role="status"></small></details>
+    <p class="compare-tip">Scroll across to compare. Gold highlights show differences.</p>
+    <div class="compare-scroll" tabindex="0" role="region" aria-label="Comparison of selected styles">
+    <table class="compare-table"><thead><tr><th scope="col">${list.length} of 4 styles</th>${heading.join("")}</tr></thead>
+    <tbody><tr><th scope="row">Shop</th>${actions.join("")}</tr>${rows.join("")}</tbody></table></div>`;
+  const control=$("#only-differences"),scroller=$(".compare-scroll");
+  control.onchange=()=>scroller.classList.toggle("show-changes",control.checked);
+  control.onchange();scroller.scrollLeft=old;
+  const inp=$("#compare-pin");
+  inp.oninput=()=>showPin(inp.value,$(".compare-delivery [role=status]"));
+  if(remembered){inp.value=remembered;$(".compare-delivery").open=true;inp.oninput();}
+}
+
 function compareClick(e){
   const button=e.target.closest("[data-compare]");
   if(!button)return;
   const id=Number(button.dataset.compare), list=readList("compare").filter(n=>productById(n));
   const removing=list.includes(id);
-  if(!removing&&list.length>=3){modal("Compare three pieces",'<p>Remove one item before adding another.</p><a class="btn" href="compare.html">View comparison</a>');return;}
+  if(!removing&&list.length>=4){modal("Compare four pieces",'<p>Remove one item before adding another.</p><a class="btn" href="compare.html">View comparison</a>');return;}
   save("compare",removing?list.filter(n=>n!==id):[...list,id]);
   if(page==="compare")return comparePage();
   if(removing){button.textContent="Compare";return toast("Removed from comparison");}
   button.textContent="Remove";
-  modal("Added to comparison",`<p>${escapeHTML(productById(id).name)} · ${list.length+1} of 3</p><div class="stack"><a class="btn" href="compare.html">View comparison</a><button type="button" class="btn outline" id="more-compare">Continue shopping</button></div>`);
+  modal("Added to comparison",`<p>${escapeHTML(productById(id).name)} · ${list.length+1} of 4</p><div class="stack"><a class="btn" href="compare.html">View comparison</a><button type="button" class="btn outline" id="more-compare">Continue shopping</button></div>`);
   $("#more-compare").onclick=()=>$("#dialog").close();
 }
 // Calendar artwork changes only the editorial banner. Paid offers always
@@ -533,20 +605,20 @@ function footer() {
       ${phoneLink("Customer Care · +91 ")}${emailLink()}
       <form id="newsletter"><label for="mailing">Email newsletter</label>
         <div class="inline"><input id="mailing" type="email" name="email" autocomplete="email" placeholder="Email address" required maxlength="150"><button>Subscribe</button></div>
-        <small>Subscribe for collection news and private previews. Unsubscribe through customer care.</small>
+        <small>Subscribe for collection news and private previews. Enter your email above to subscribe or unsubscribe.</small><button class="text-link mail-stop" type="submit" value="leave">Unsubscribe</button>
         <p role="status"></p>
       </form>
       <a class="subscribe-wa" href="${waLink("Please subscribe me to Royal Ranch collection updates on WhatsApp. I can reply STOP to unsubscribe.")}" target="_blank" rel="noopener noreferrer">${icon("whatsapp")} Subscribe on WhatsApp</a>
       <small>Send the message to request updates. Reply STOP to opt out.</small>
     </div>
     <nav class="house-social" aria-label="Social media"><h3>Social Media</h3>${socialLinks()}</nav>
-    <div class="house-fine"><span>© ${new Date().getFullYear()} Royal Ranch. All Rights Reserved.</span><span>Marketed by Elysian Threads Private Limited</span><span>CIN: ${escapeHTML(STORE.cin)}</span>
+    <div class="house-fine"><span>© ${new Date().getFullYear()} Royal Ranch. All Rights Reserved.</span><span>Marketed by Elysian Threads Private Limited</span><span>CIN: ${escapeHTML(STORE.cin)}</span><span>GSTIN: ${STORE.gstin}</span>
       <a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms &amp; Conditions</a>
       <a href="payment-policy.html">Secure payments</a><a href="grievance.html">Grievance redressal</a></div>
     </div>
 
     <a class="floating" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp" href="${waLink("Hello Royal Ranch, I’d like help with the collection.")}">${icon("whatsapp")}</a>
-    <button type="button" class="shop-help" aria-label="Ask Royal Ranch" aria-haspopup="dialog">${icon("chat")}> Ask Royal Ranch</button>
+    <button type="button" class="shop-help" aria-label="Ask Royal Ranch" aria-haspopup="dialog">${icon("chat")} Ask Royal Ranch</button>
     <dialog id="dialog"></dialog><div id="notice" role="status"></div>`;
   $(".shop-help").onclick = shoppingChat;
   $("#newsletter").onsubmit=async event=>{
@@ -554,9 +626,10 @@ function footer() {
     const form=event.currentTarget, msg=$("[role=status]",form), button=$("button",form);
     button.disabled=true;
     try{
-      await customerTool("subscribe",{email:form.elements.email.value.trim(),consent:true});
+      const leaving=event.submitter?.value==="leave";
+      await customerTool(leaving?"unsubscribe":"subscribe",{email:form.elements.email.value.trim(),consent:true});
       form.reset();
-      msg.textContent="Thank you. Your newsletter request is saved.";
+      msg.textContent=leaving?"You have been unsubscribed from collection emails.":"Thank you. Your newsletter request is saved.";
     }catch{msg.textContent="We couldn’t save your request. Please try the live store or contact customer care.";}
     finally{button.disabled=false;}
   };
@@ -614,12 +687,13 @@ function ratingMarkup(id) {
   return `<span class="rating-strip"><span aria-hidden="true">★</span> ${average.toFixed(1)}<span class="sr-only"> out of 5</span> · ${count} verified ${count===1?"review":"reviews"}</span>`;
 }
 async function loadRatings() {
-  if (directFile || !["shop","index","product","wishlist","account"].includes(page)) return;
+  if (directFile || !["shop","index","product","wishlist","account","compare"].includes(page)) return;
   try {
     const {ratings} = await reviewRequest("summary");
     verifiedRatings.clear();
     for (const row of ratings) verifiedRatings.set(row.product_id,row);
     $$("[data-rating]").forEach(el => { el.innerHTML = ratingMarkup(Number(el.dataset.rating)); });
+    if(page==="compare"&&!$(".compare-delivery")?.open)comparePage();
     const link = $("#rating-jump");
     if (link) link.hidden = !link.textContent;
   } catch {
@@ -759,7 +833,8 @@ function card(p,choice) {
   const label=selected ? [shade,size].filter(Boolean).join(" · ") : p.colours[0];
   const style = p.market ? `<small class="style-code">Men’s sneakers</small>` : p.styleCode ? `<small class="style-code">${p.category} · ${escapeHTML(p.styleCode)}</small>` : "";
   const action = canBuyNow(p) ?
-    `<button class="btn quick-buy" type="button" data-buy="${p.id}" ${stockLabel(p,size)==="Out of stock"?"disabled":""} data-shade="${escapeHTML(shade)}" data-fit="${escapeHTML(size)}" aria-label="Buy ${escapeHTML(p.name)} now" aria-haspopup="dialog">Buy now</button>` : "";
+    `<button class="btn quick-buy" type="button" data-buy="${p.id}" ${stockLabel(p,size)==="Out of stock"?"disabled":""} data-shade="${escapeHTML(shade)}" data-fit="${escapeHTML(size)}" aria-label="Buy ${escapeHTML(p.name)} now" aria-haspopup="dialog">Buy now</button>
+       <button class="btn outline quick-cart" type="button" data-preview="${p.id}" data-bag-first="true" data-shade="${escapeHTML(shade)}" data-fit="${escapeHTML(size)}" ${stockLabel(p,size)==="Out of stock"?"disabled":""} aria-label="Add ${escapeHTML(p.name)} to cart" aria-haspopup="dialog">Add to cart</button>` : "";
   return `<article class="card">
     <a href="${to}">
       <div data-piece="${p.id}" class="card-photo${p.styleCode ? " signed-photo" : ""}">${itemImage(p,false,shade)}</div>
@@ -807,6 +882,10 @@ document.addEventListener("click", event => {
       </div>
     </form>`, "quick-order");
   const form = $("#quick-order");
+  if(button.dataset.bagFirst){
+    const bag=form.querySelector('[value="bag"]'),pay=form.querySelector('[value="checkout"]');
+    bag.className="btn";pay.className="btn outline";bag.textContent="Add to cart";pay.before(bag);
+  }
   if (form.elements) {
     chooseOptions(form,p,button.dataset.shade,button.dataset.fit);
     form.onchange=()=>{
@@ -1134,11 +1213,10 @@ function productPage() {
   if($(".zoom img")?.tagName==="IMG")productGallery(p);
   else $(".zoom").onclick = () => modal(p.name, itemImage(p,true,form.elements.colour.value), "photo-view");
   $("#size-chart").onclick = () => modal("Size Guide", sizeGuide());
-  $("#postal-check").onsubmit=e=>{
-    e.preventDefault();
-    const code=e.target.elements.pin.value;
-    $("[role=status]",e.target).textContent=validPin(code)?"PIN listed in India. Confirm courier availability and timing with a stylist before paying.":"PIN not found. Check the number or contact us for delivery help.";
-  };
+  const postal=$("#postal-check");
+  const lookup=()=>showPin($("#postcode").value,$("[role=status]",postal));
+  postal.onsubmit=e=>{e.preventDefault();lookup();};
+  postal.oninput=lookup;
   const form = $("#select-product");
   const requested=inventoryFor(p).find(v=>v.sku===params.get("sku"));
   if ((params.has("sku") && !requested) || (params.has("colour") && !p.colours.includes(params.get("colour")))) {
@@ -1200,7 +1278,10 @@ async function syncAvailability(){
       el.textContent=label;
       const quick=el.closest(".card")?.querySelector("[data-buy]");
       if(quick)quick.disabled=label==="Out of stock";
+      const add=el.closest(".card")?.querySelector("[data-bag-first]");
+      if(add)add.disabled=label==="Out of stock";
     }
+    if(page==="compare"&&!$(".compare-delivery")?.open)comparePage();
     if(page==="cart"){
       const proceed=$(".order-summary a.btn");
       if(cartReady()&&!proceed&&$(".order-summary [role=alert]")){
@@ -1630,7 +1711,7 @@ function checkout() {
     form.elements.pin.oninput=e=>{
       e.target.setCustomValidity("");
       const hint=$("#delivery-check");
-      if(hint)hint.textContent=validPin(e.target.value)?"PIN listed in India. Ask a stylist to confirm the courier and delivery date before payment.":"Enter a listed six-digit India PIN.";
+      if(hint)showPin(e.target.value,hint);
     };
     if(form.elements.notify)form.elements.notify.onchange=e=>{form.elements.email.required=e.target.checked;};
     savedDelivery(form);
@@ -1713,6 +1794,10 @@ function checkout() {
     notice.textContent = "Checking available payment methods…";
     $("#bank-info").textContent = "Checking payment options…";
     paymentAPI("config").then(config => {
+      for(const ch of ["sms","whatsapp"]){
+        const field=form.elements[ch];
+        if(field&&config.channels?.includes(ch)){field.disabled=false;field.closest("label").hidden=false;}
+      }
       if (["live","test"].includes(config.mode)) mode = config.mode;
       $("#bank-info").textContent = "Bank transfers are currently unavailable.";
       if (config.transfer === true && mode !== "test") {
@@ -1771,7 +1856,7 @@ function checkout() {
       if (!result.captured || result.reference !== order.reference ||
           result.now !== order.now || result.delivery !== order.delivery || result.mode !== mode) throw Error();
       view.className = "panel stack pay-result";
-      view.innerHTML = `<h2>${mode === "test" ? "Test completed · No charge" : result.delivery ? "Advance received" : "Payment received"}</h2>
+      view.innerHTML = `<p>Royal Ranch · Elysian Threads Private Limited · GSTIN ${STORE.gstin}</p><h2>${mode === "test" ? "Test completed · No charge" : result.delivery ? "Advance received" : "Payment received"}</h2>
         <p>Order reference <strong>${escapeHTML(result.reference)}</strong></p>
         ${mode==="live"?`<a class="text-link" href="tracking.html#${escapeHTML(result.reference)}">Track order &amp; print summary</a>`:""}
         <p>${mode === "test" ? "Test amount" : "Paid online"} · ${paiseText(result.now)}</p>
@@ -1795,7 +1880,7 @@ function checkout() {
   function orderDetails(data) {
     const details = {
       cart, promo, method:data.method, consent:data.consent === "on",
-      customer:data.customer.trim(), email:data.email?.trim()||undefined, notify:data.notify==="on"&&data.email?.trim()?true:undefined, phone:data.phone.trim(), address:data.address.trim(),pin:data.pin,billing:data.alternate==="on"?data.billing.trim():undefined,
+      customer:data.customer.trim(), email:data.email?.trim()||undefined, sms:data.sms==="on"?true:undefined,whatsapp:data.whatsapp==="on"?true:undefined,notify:data.notify==="on"&&data.email?.trim()?true:undefined, phone:data.phone.trim(), address:data.address.trim(),pin:data.pin,billing:data.alternate==="on"?data.billing.trim():undefined,
       gift, note:gift ? data.giftMessage.trim() : "", expectedTotal:total,
       mode:data.method === "transfer" ? "transfer" : mode
     };
@@ -1816,7 +1901,7 @@ function checkout() {
       const link = transferLink(order.reference);
       const html = `<p class="eyebrow">${order.beneficiary.paymentPage?"Awaiting payment confirmation":"Awaiting bank confirmation"}</p>
         <h2>Amount due · ${paiseText(order.now)}</h2>
-        <p>Save your order reference <strong>${reference}</strong>. We’ll confirm your order after verifying receipt.</p>
+        <p>Royal Ranch · Elysian Threads Private Limited · GSTIN ${STORE.gstin}</p><p>Save your order reference <strong>${reference}</strong>. We’ll confirm your order after verifying receipt.</p>
         <a class="text-link" href="tracking.html#${reference}">Track order &amp; print summary</a>
         ${bankPanel(order.beneficiary, order.now)}
         <div class="transfer-links">
@@ -2032,17 +2117,42 @@ function tracking() {
           ${i.originalPrice>i.price?`<s>MRP ${money(i.originalPrice*i.qty)}</s> ${i.discountPercent}% off · `:""}${money(i.price*i.qty)}</li>`).join("");
         const state=`${o.stage} · ${o.paid?"Payment confirmed":"Payment unconfirmed"}${o.refund?" · Refund "+o.refund.toLowerCase():""}`;
         const status=`<h3>${escapeHTML(state)}</h3>${o.courier?`<p>${escapeHTML(o.courier)} · ${escapeHTML(o.tracking||"")}</p>`:""}`;
-        if(out.dataset.status!==status||!out.querySelector("article")){
-          out.dataset.status=status;
+        const currentState=status+"-"+o.invoice+"-"+o.canReturn;
+        if(out.dataset.status!==currentState||!out.querySelector("article")){
+          out.dataset.status=currentState;
           out.innerHTML=`<article class="panel stack">
             <small>ROYAL RANCH · ${new Date(o.created*1000).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"})}</small>
             <h2>${o.paid?"Payment receipt":"Order summary"}</h2><strong>${escapeHTML(reference)}</strong>${status}
             <ul>${detail}</ul><div>Product savings · ${money(o.savings)}<br>Coupon savings · ${money(o.discount)}</div>
             <strong>Order total · ${paiseText(o.total)}</strong>
-            <small>Marketed by Elysian Threads Private Limited. For a GST invoice, contact customer care. This document is a ${o.paid?"payment acknowledgement":"pending order summary"} only.</small>
+            <small>Marketed by Elysian Threads Private Limited · GSTIN ${STORE.gstin}. ${o.invoice?"A separate tax invoice is available below.":"For a GST invoice, contact customer care."} This document is a ${o.paid?"payment acknowledgement":"pending order summary"} only.</small>
             <button class="btn" type="button">Print or save ${o.paid?"receipt":"summary"}</button>
-            <small>Updates every minute while this page is open.</small></article>`;
+            ${o.invoice?'<button type="button" class="btn" data-invoice>Download GST invoice</button>':""}
+            ${o.canReturn?`<details class="return-request"><summary>Request a return</summary>
+              <p>Within seven days of delivery you can request a return of this order. For a partial return, <a class="text-link" href="contact.html">contact us</a>.</p>
+              <label>Reason<select data-reason><option>Size or fit</option><option>Damaged on arrival</option><option>Wrong item</option><option>Changed my mind</option><option>Other</option></select></label>
+              <button type="button" data-return class="btn">Send return request</button></details>`:""}
+            <p role="status" data-result></p><small>Updates every minute while this page is open.</small></article>`;
           out.querySelector("button").onclick=()=>window.print();
+          const send=out.querySelector("[data-return]"),pdf=out.querySelector("[data-invoice]"),feedback=out.querySelector("[data-result]");
+          if(send)send.onclick=async()=>{
+            send.disabled=true;
+            try{
+              await customerTool("return",{reference,phone,reason:out.querySelector("[data-reason]").value});
+              if(current!==version)return;
+              clearTimeout(timer);await check();
+            }catch{feedback.textContent="Please refresh the order status or contact customer care for assistance.";send.disabled=false;}
+          };
+          if(pdf)pdf.onclick=async()=>{
+            pdf.disabled=true;
+            try{
+              const r=await fetch("/api/commerce/invoice",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone,reference})});
+              if(!r.ok||!r.headers.get("content-type")?.startsWith("application/pdf"))throw Error();
+              const link=document.createElement("a");link.href=URL.createObjectURL(await r.blob());link.download="Royal-Ranch-Invoice.pdf";link.click();
+              setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+            }catch{feedback.textContent="Please retry the download or contact customer care.";}
+            finally{pdf.disabled=false;}
+          };
         }
         timer=setTimeout(check,60000);
       }catch{
@@ -2062,6 +2172,7 @@ async function savedDelivery(form) {
       const forget=$("#forget-address");
       forget.hidden=false;
       for(const key of ["customer","phone","address","pin"])if(!form.elements[key].value)form.elements[key].value=address[key];
+      if(form.elements.pin.value)showPin(form.elements.pin.value,$("#delivery-check"));
       forget.onclick=async()=>{
         try{
           await customerTool("address",{remove:true});
@@ -2174,23 +2285,76 @@ function productGallery(p){
     main.alt=$("img",thumb).alt;
     $$(".gallery-rail a").forEach(a=>a.setAttribute("aria-current",a===thumb));
   };
+  $(".zoom").ondblclick=e=>e.preventDefault();
   $(".zoom").onclick=()=>{
     const photos=p.photos?.length ? p.photos : [p.detailImage];
-    let i=Math.max(0,photos.indexOf(main.getAttribute("src")));
+    let i=Math.max(0,photos.findIndex(f=>new URL(f,document.baseURI).href===main.src));
     const markup=`<div class="inspect-actions">
       ${photos.length>1?'<button type="button" aria-label="Previous photo" data-previous>Prev</button><span role="status"></span><button type="button" aria-label="Next photo" data-next>Next</button>':""}
       <button type="button" aria-pressed="false" data-zoom>Zoom in</button>
-      <a class="text-link" href="${photos[i]}" rel="noopener noreferrer" target="_blank">Original</a></div>
-      <div class="inspect-area"><img alt="${escapeHTML(main.alt)}" src="${photos[i]}"></div>`;
+      <button type="button" data-screen>Full screen</button><a class="text-link" href="${photos[i]}" rel="noopener noreferrer" target="_blank">Original</a></div>
+      <div class="inspect-area"><img draggable="false" alt="${escapeHTML(main.alt)}" src="${photos[i]}"><span hidden aria-hidden="true" data-lens></span></div>`;
     modal(escapeHTML(p.name),markup,"photo-view");
     const root=$("#dialog"),zoom=$("[data-zoom]",root),pane=$(".inspect-area",root);
-    function enlarge(active){
-      zoom.setAttribute("aria-pressed",String(active));
-      zoom.textContent=active?"Fit image":"Zoom in";
-      pane.classList.toggle("enlarged",active);
-      pane.scrollTop=0;
-      pane.scrollLeft=active?(pane.scrollWidth-pane.clientWidth)/2:0;
+    root.classList.remove("full-photo");
+    const photo=$("img",pane),lens=$("[data-lens]",root);
+    let scale=1,tx=0,ty=0,distance=0,lastTap=0,dragged=false;
+    const points=new Map(),clamp=(n,lim)=>Math.max(-lim,Math.min(lim,n));
+    function paint(){
+      tx=clamp(tx,pane.clientWidth*(scale-1)/2);ty=clamp(ty,pane.clientHeight*(scale-1)/2);
+      photo.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`;
+      zoom.setAttribute("aria-pressed",scale>1?"true":"false");zoom.textContent=scale>1?"Fit image":"Zoom in";
+      pane.style.cursor=scale>1?"grab":"zoom-in";
     }
+    function enlarge(active,x,y){
+      const box=pane.getBoundingClientRect();
+      scale=active?2.2:1;
+      tx=x==null?0:(box.left+box.width/2-x)*(scale-1);
+      ty=y==null?0:(box.top+box.height/2-y)*(scale-1);
+      lens.hidden=true;paint();
+    }
+    const gap=()=>{const [a,b]=[...points.values()];return Math.hypot(a.x-b.x,a.y-b.y);};
+    pane.onpointerdown=e=>{
+      if(e.button!==0)return;
+      pane.setPointerCapture(e.pointerId);points.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      dragged=points.size>1;distance=points.size===2?gap():0;lens.hidden=true;
+    };
+    pane.onpointermove=e=>{
+      const old=points.get(e.pointerId);
+      if(!old){
+        if(e.pointerType!=="mouse"||scale!==1)return;
+        const r=photo.getBoundingClientRect(),ratio=Math.min(r.width/photo.naturalWidth,r.height/photo.naturalHeight);
+        const w=ratio*photo.naturalWidth,h=ratio*photo.naturalHeight;
+        const x=e.clientX-r.left,y=e.clientY-r.top,u=x-(r.width-w)/2,v=y-(r.height-h)/2;
+        if(!w||u<0||u>w||v<0||v>h){lens.hidden=true;return;}
+        lens.hidden=false;
+        Object.assign(lens.style,{left:x+"px",top:y+"px",backgroundImage:`url("${photo.src}")`,backgroundSize:`${w*2.5}px ${h*2.5}px`,backgroundPosition:`${86-u*2.5}px ${86-v*2.5}px`});return;
+      }
+      const dx=e.clientX-old.x,dy=e.clientY-old.y;
+      if(Math.abs(dx)+Math.abs(dy)>3)dragged=true;
+      points.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(points.size===2){const next=gap();if(distance)scale=Math.min(4,Math.max(1,scale*next/distance));distance=next;}
+      else if(scale>1){tx+=dx;ty+=dy;}
+      paint();
+    };
+    pane.onpointerup=e=>{
+      points.delete(e.pointerId);
+      if(points.size||dragged)return;
+      if(e.pointerType==="touch"){
+        const now=Date.now();if(now-lastTap<330){enlarge(scale===1,e.clientX,e.clientY);lastTap=0;}else lastTap=now;
+      }
+    };
+    pane.onpointercancel=e=>{points.delete(e.pointerId);dragged=true;};
+    pane.onpointerleave=()=>lens.hidden=true;
+    pane.ondblclick=e=>{if(!dragged)enlarge(scale===1,e.clientX,e.clientY);};
+    zoom.onclick=()=>enlarge(scale===1);
+    const full=$("[data-screen]",root);
+    full.onclick=()=>{
+      root.classList.toggle("full-photo");
+      full.textContent=root.classList.contains("full-photo")?"Exit full screen":"Full screen";
+      enlarge(false);
+    };
+
     function step(n){
       i=(i+n+photos.length)%photos.length;
       enlarge(false);
@@ -2199,7 +2363,7 @@ function productGallery(p){
       $("a",root).href=photos[i];
       $("[role=status]",root).textContent=(i+1)+" / "+photos.length;
     }
-    zoom.onclick=pane.onclick=()=>enlarge(!pane.classList.contains("enlarged"));
+
     if(photos.length>1){
       step(0);
       $("[data-previous]",root).onclick=()=>step(-1);
@@ -2234,7 +2398,7 @@ $$("[data-icon]").forEach(el => el.innerHTML = icon(el.dataset.icon));
 if (page === "index") home();
 if (page === "shop") shop();
 if (page === "product") productPage();
-if(["index","cart","shop","wishlist","men-shoes","women-shoes","offers"].includes(page)){
+if(["index","cart","shop","wishlist","men-shoes","women-shoes","offers","compare"].includes(page)){
   syncAvailability();
   setInterval(()=>{if(!document.hidden)syncAvailability();},60000);
 }

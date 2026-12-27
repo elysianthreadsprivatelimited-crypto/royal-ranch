@@ -13,7 +13,7 @@ const env = {
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync(require.resolve("../payments/0000_orders.sql"), "utf8"));
 db.exec(readFileSync(require.resolve("../payments/0001_transfers.sql"), "utf8"));
-for(const tag of ["0003_store","0004_inventory_staff","0005_commerce","0006_restock","0007_operations"])db.exec(readFileSync(require.resolve("../payments/"+tag+".sql"),"utf8"));
+for(const tag of ["0003_store","0004_inventory_staff","0005_commerce","0006_restock","0007_operations","0008_service"])db.exec(readFileSync(require.resolve("../payments/"+tag+".sql"),"utf8"));
 env.DB = {prepare(sql) {
   const statement = db.prepare(sql);
   return {bind(...args) {

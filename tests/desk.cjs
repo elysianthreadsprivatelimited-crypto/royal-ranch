@@ -123,7 +123,7 @@ test("Admin and partner views render with the same API responses used by the web
     }};
     vm.runInNewContext(source,context);await window.ready;
     if(!actor["oai-authenticated-user-id"]){assert.equal(find("#desk-app").hidden,true);continue;}
-    for(const key of ["home","alerts","listings","pricing","customers","orders","growth","payments","reports","fbm","support","advertising","mdirect","portal","search"]){
+    for(const key of ["home","operations","alerts","listings","pricing","customers","orders","growth","payments","reports","fbm","support","advertising","mdirect","portal","search"]){
       location.hash="#"+key;await window.show();
       assert.equal(find("#desk-status").textContent,"",key);
       assert.ok(find("#desk-view").innerHTML.length>30);
@@ -379,4 +379,132 @@ test("Refund tracking requires a verified payment and a terminal order, with pri
  assert.equal((await request("refund",refund)).status,409);
  const tracking=(await commerceTest("track",{reference,phone})).data;
  assert.equal(tracking.refund,"Completed");assert.ok(!JSON.stringify(tracking).includes("rfnd_01"));
+});
+
+test("Operations totals and dated campaign snapshots are private and owner-only",async()=>{
+  const report={day:"2026-01-01",photos:44,videos:6,photoPosts:6,videoPosts:4,scheduled:0,failed:1,impressions:329,remaining:0};
+  assert.equal((await request("operations",null,{})).status,401);
+  assert.equal((await request("campaign-report",report,b)).status,403);
+  assert.equal((await request("campaign-report",{...report,photos:-1})).status,400);
+  assert.equal((await request("campaign-report",report)).status,200);
+  assert.deepEqual((await request("operations")).snapshot,report);
+});
+test("Self-service unsubscribe never discloses subscriber state",async()=>{
+  const signup={email:"private@example.test",consent:true};
+  await commerceTest("subscribe",signup);
+  for(let i=0;i<2;i++)assert.deepEqual((await commerceTest("unsubscribe",signup)).data,{ok:true});
+  assert.equal(db.prepare("SELECT count(*) n FROM royal_subscriptions WHERE email=?").get(signup.email).n,0);
+});
+test("Only the correct buyer can request a delivered order return, once, within seven days",async()=>{
+  const reference=crypto.randomUUID(),phone="9988776655";
+  db.prepare("INSERT INTO royal_transfers(reference,total_paise,details) VALUES(?,?,?)").run(reference,4500,JSON.stringify({phone,items:[]}));
+  const details={source:"transfer",reference,confirm:true,stage:"Delivered",revision:0,courier:"",note:"",tracking:""};
+  const data={reference,phone,reason:"Wrong item"};
+  assert.equal((await commerceTest("return",data)).status,409);
+  assert.equal((await request("fulfil",details)).ok,true);
+  assert.equal((await commerceTest("track",data)).data.canReturn,true);
+  assert.equal((await commerceTest("return",{...data,phone:"9988776656"})).status,404);
+  assert.equal((await commerceTest("invoice",data)).status,404);
+  db.prepare("UPDATE royal_deliveries SET delivered=unixepoch()-604801 WHERE reference=?").run(reference);
+  assert.equal((await commerceTest("return",data)).status,409);
+  db.prepare("UPDATE royal_deliveries SET delivered=unixepoch() WHERE reference=?").run(reference);
+  for(let i=0;i<2;i++)assert.equal((await commerceTest("return",data)).status,200);
+  assert.equal((await commerceTest("track",data)).data.stage,"Return requested");
+  assert.equal((await request("order",details)).returnReason,"Wrong item");
+  assert.equal(db.prepare("SELECT count(*) n FROM royal_return_requests WHERE reference=?").get(reference).n,1);
+});
+test("Tax documents block missing data, conserve paise, stay private and render once per paid sale",async()=>{
+  const source=script.replace("20AAICE2786L1ZG","00AAAAA0000A1Z0")+"\nexport {issueInvoice,taxPDF,fiscalData,serviceEvent,flushDispatch,gatewayStatus};";
+  const svc=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
+  const reference=crypto.randomUUID(),phone="9777777777";
+  const details={customer:"TEST ONLY",address:"Illustrative address 110001",phone,items:[{id:1,sku:"example",qty:2,name:"Test product",originalPrice:75,price:60},{id:2,sku:"example",qty:1,name:"Second test",originalPrice:50,price:40}],discount:11};
+  const row={reference,paid:1,total_paise:14900,details:JSON.stringify(details)};
+  db.prepare("INSERT INTO royal_transfers (reference,total_paise,details) VALUES(?,?,?)").run(reference,row.total_paise,row.details);
+  db.prepare("INSERT INTO royal_fulfilment(source,reference,confirmed_at) VALUES('transfer',?,unixepoch())").run(reference);
+  assert.equal(svc.fiscalData(env,row),undefined);
+  // This synthetic calculation fixture is isolated from production and is never issued as a sale.
+  const t={approved:true,type:"domestic-b2c-inclusive",gstin:"00AAAAA0000A1Z0",address:"Invalid sample for test only",stateTax:"SGST",interstate:["01"],declaration:"Test only. Invalid for tax purposes.",destinations:{"110001":{code:"00",state:"Sample"}},skus:{example:{hsn:"0000",rateBps:1234}}};
+  const demo={...env,RR_GST_PROFILE:JSON.stringify(t)};
+  const snap=svc.fiscalData(demo,row);
+  assert.equal(snap.lines.reduce((a,l)=>a+l.base+l.cgst+l.sgst+l.igst,0),row.total_paise);
+  assert.ok(snap.lines[0].cgst>0&&snap.lines[0].igst===0);
+  t.destinations["110001"].code="01";
+  assert.ok(svc.fiscalData({...env,RR_GST_PROFILE:JSON.stringify(t)},row).lines[0].igst>0);
+  for(let i=0;i<2;i++)await svc.issueInvoice(demo,row);
+  assert.equal(db.prepare("SELECT count(*) n FROM royal_tax_docs WHERE reference=?").get(reference).n,1);
+  assert.equal((await commerceTest("invoice",{reference,phone:"9777777778"})).status,404);
+  const result=await (await worker).fetch(new Request(origin+"/api/commerce/invoice",{method:"POST",headers:{origin,"Content-Type":"application/json"},body:JSON.stringify({reference,phone})}),env);
+  assert.equal(result.headers.get("Content-Type"),"application/pdf");
+  const bytes=await result.text();
+  assert.ok(bytes.startsWith("%PDF-1.4")&&bytes.includes("149.00")&&bytes.endsWith("%%EOF\n"));
+  if(process.env.TEST_PDF)require("node:fs").writeFileSync(process.env.TEST_PDF,bytes);
+});
+test("Message opt-in, retry on throttling and provider acceptance are distinct, never charged",async()=>{
+  const sdk=await import("data:text/javascript;base64,"+Buffer.from(script+"\nexport {serviceEvent,flushDispatch};").toString("base64"));
+  const reference=crypto.randomUUID(), mock={...env,RR_MESSAGES:JSON.stringify({approved:true,freeOnly:true,email:{enabled:true,from:"test@example.test"}}),RESEND_API_KEY:"simulation"};
+  const data={email:"test@example.test",phone:"9666666666",items:[]};
+  db.prepare("INSERT INTO royal_transfers(reference,total_paise,details) VALUES(?,?,?)").run(reference,4500,JSON.stringify(data));
+  let n=0;
+  const old=global.fetch;
+  try{
+    global.fetch=async(u,opts)=>{n++;assert.equal(u,"https://api.resend.com/emails");return n===1?Response.json({},{status:429}):Response.json({id:"local"});};
+    await sdk.serviceEvent(mock,reference,"Order placed");assert.equal(n,0);
+    db.prepare("UPDATE royal_transfers SET details=? WHERE reference=?").run(JSON.stringify({...data,notify:true}),reference);
+    await sdk.serviceEvent(mock,reference,"Order placed");assert.equal(n,1);
+    db.exec("UPDATE royal_dispatch SET next_try=unixepoch()");
+    await sdk.flushDispatch(mock);await sdk.serviceEvent(mock,reference,"Order placed");
+    assert.equal(n,2);assert.equal(db.prepare("SELECT status FROM royal_dispatch WHERE reference=?").get(reference).status,"accepted");
+  }finally{global.fetch=old;}
+});
+test("Signed failed, pending and captured events are idempotent. Full refund requires owner and cannot repeat",async()=>{
+  const old=global.fetch,reference=crypto.randomUUID();
+  const testEnv={...env,RAZORPAY_MODE:"test",RAZORPAY_KEY_ID:"rzp_test_dummy",RAZORPAY_KEY_SECRET:crypto.randomUUID(),RAZORPAY_WEBHOOK_SECRET:crypto.randomUUID(),RR_REFUNDS:"enabled"};
+  const w=await worker;
+  const p={amount:123400,amount_refunded:0,currency:"INR",order_id:"order_1xyz",id:"pay_1xyz",status:"captured",captured:true};
+  db.prepare("INSERT INTO royal_orders (reference,mode,order_id,method,consent,total_paise,now_paise,delivery_paise,details) VALUES(?,'test',?,'online',0,?,?,0,'{}')").run(reference,p.order_id,p.amount,p.amount);
+  const payment=async status=>{
+    const body=JSON.stringify({event:"payment."+status,payload:{payment:{entity:{...p,status,captured:status==="captured"}}}});
+    const sig=require("node:crypto").createHmac("sha256",testEnv.RAZORPAY_WEBHOOK_SECRET).update(body).digest("hex");
+    return w.fetch(new Request(origin+"/api/payments/webhook",{method:"POST",headers:{"X-Razorpay-Signature":sig},body}),testEnv);
+  };
+  for(const state of ["failed","authorized","authorized"]){
+    assert.equal((await payment(state)).status,200);
+    assert.equal(db.prepare("SELECT captured_at FROM royal_orders WHERE reference=?").get(reference).captured_at,null);
+  }
+  const call=(name,actor=owner)=>w.fetch(new Request(origin+"/api/store/"+name,{method:"POST",headers:{origin,...actor,"Content-Type":"application/json"},body:JSON.stringify({reference,checked:true})}),testEnv);
+  let charges=0;
+  try{
+    global.fetch=async u=>{
+      if(u.endsWith("/payments"))return Response.json({items:[p]});
+      if(!u.endsWith("/refund"))return Response.json(p);
+      charges++;return Response.json({id:"rfnd_local",payment_id:p.id,currency:"INR",amount:p.amount,status:"processed"});
+    };
+    assert.equal((await (await call("reconcile")).json()).state,"captured");
+    assert.equal((await payment("captured")).status,200);
+    assert.equal((await call("gateway-refund")).status,409);
+    db.prepare("INSERT INTO royal_fulfilment(source,reference,stage) VALUES('online',?,'Cancelled')").run(reference);
+    assert.equal((await call("gateway-refund",{})).status,401);
+    assert.equal((await call("gateway-refund")).status,200);
+    assert.equal((await call("gateway-refund")).status,409);assert.equal(charges,1);
+  }finally{global.fetch=old;}
+});
+
+
+test("PINs verify place separately from real prepaid, pickup and ETA eligibility",async()=>{
+  for(const pin of ["100000","001234","1e5000","11000"])assert.equal((await commerceTest("delivery",{pin})).status,400);
+  const r=(await commerceTest("delivery",{pin:"110001"})).data;
+  assert.equal(r.area,"New Delhi");assert.equal(r.prepaid,null);assert.equal(r.cod,false);assert.equal(r.eta,null);
+  const api=await import("data:text/javascript;base64,"+Buffer.from(script+"\nexport {postalPlace,listedPins,deliveryResult};").toString("base64"));
+  assert.equal(api.listedPins.size,19238);
+  for(const pin of api.listedPins)assert.ok(api.postalPlace(pin)?.state&&api.postalPlace(pin).area,pin);
+  const old=global.fetch;
+  const demo={RR_LOGISTICS:"approved-free",DELHIVERY_TOKEN:"local"};
+  try{
+    global.fetch=async()=>Response.json({delivery_codes:[{postal_code:{pin:110001,pre_paid:"Y",pickup:"N"}}]});
+    const result=await api.deliveryResult(demo,"110001");
+    assert.equal(result.prepaid,true);assert.equal(result.pickup,false);assert.equal(result.eta,null);
+    assert.equal((await api.deliveryResult(demo,"400001")).prepaid,null);
+    global.fetch=async()=>{throw Error("offline")};
+    assert.equal((await api.deliveryResult(demo,"110001")).prepaid,null);
+  }finally{global.fetch=old;}
 });

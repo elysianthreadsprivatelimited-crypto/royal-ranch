@@ -101,11 +101,11 @@ test("Each type supports category, colour, size and price filters on the page an
 });
 
 // Run the actual click and submit handlers with a small DOM and real storage semantics.
-function buyer(protocol,cart=[]) {
+function buyer(protocol,cart=[],route="shop") {
   const listeners = [], nodes = {}, storage = new Map([["royal.cart",JSON.stringify(cart)]]);
   const find = key => nodes[key] ??= {querySelector:find, setAttribute(){}, showModal(){}, close(){}};
   const base = protocol === "file:" ? "file:///preview/" : "https://royalranchluxury.shop/";
-  const document = {baseURI:base+"winter.html",body:{dataset:{page:"shop"}},querySelector:find,
+  const document = {baseURI:base+"winter.html",body:{dataset:{page:route}},querySelector:find,
     querySelectorAll:()=>[],addEventListener(name,fn){if (name==="click") listeners.push(fn);}};
   const location = {protocol,search:"",href:document.baseURI};
   const context = vm.createContext({document,location,window:{name:""},URL,URLSearchParams,
@@ -329,4 +329,57 @@ test("Standalone checkout validates sku, quantity and catalogue price across eve
        bagTotals(order,"",products).total===p.price*v.units;
   }))`),true);
   assert.equal(flow.evaluate("directPurchase(new URLSearchParams('buy=bad&qty=1')).length"),0);
+});
+
+test("Compare shows four unique styles, highlights differences, disables unavailable variants and removes a style",()=>{
+  const client=buyer("https:",[],"compare");
+  const html=client.evaluate(`
+    $("#comparison").querySelector=()=>null;
+    $(".compare-scroll").classList={toggle(){}};
+    save("compare",[1,2,3,4]);
+    for(const v of inventoryFor(productById(1)))availableUnits.set(v.sku,0);
+    comparePage();$("#comparison").innerHTML`);
+  assert.equal((html.match(/data-compare=/g)||[]).length,4);
+  assert.equal((html.match(/data-bag-first=/g)||[]).length,3);
+  for(const label of ["RR-001","Stock","different","Buy now","Size alerts","Delivery","Verified reviews"])assert.ok(html.includes(label));
+  assert.equal(client.evaluate('compareClick({target:{closest:()=>({dataset:{compare:"2"}})}});readList("compare").length'),3);
+});
+test("All seven departments and seasonal collections reuse the master record and offer permitted actions",()=>{
+  const client=buyer("https:");
+  for(const p of products){
+    const card=client.evaluate("card(productById("+p.id+"))");
+    for(const field of ["data-bag-first","data-compare","data-buy","data-save"])assert.ok(card.includes(field));
+    assert.ok(p.detailImage&&fs.existsSync(__dirname+"/../"+p.detailImage));
+  }
+  for(const k of ["men","women","kids","footwear","accessories","summer","winter"])assert.match(read(k+".html"),/data-page="shop"/);
+});
+
+test("Viewer magnifier, double-click, double tap, pinch, fit and full-screen controls",()=>{
+ const user=buyer("https:");
+ const results=user.evaluate(`(()=>{
+   const p=productById(1),main=$('.zoom img');
+   main.src=new URL(p.detailImage,document.baseURI).href;
+   main.alt=p.name;
+   const a=$('.inspect-area'),photo=$('img'),lens=$('[data-lens]'),root=$('#dialog');
+   const rect=()=>({left:0,top:0,width:300,height:400});
+   Object.assign(a,{style:{},clientWidth:300,clientHeight:400,getBoundingClientRect:rect,setPointerCapture(){}});
+   Object.assign(photo,{style:{},src:main.src,naturalWidth:600,naturalHeight:800,getBoundingClientRect:rect});
+   lens.style={};lens.hidden=true;
+   let full=false;
+   root.classList={remove(){},toggle(){full=!full;},contains(){return full;}};
+   modal=()=>{};productGallery(p);$('.zoom').onclick();
+   const point={button:0,pointerType:'touch',clientX:150,clientY:200,pointerId:1};
+   a.onpointermove({...point,pointerType:"mouse"});const magnify=!lens.hidden;
+   a.ondblclick(point);const desktop=photo.style.transform;
+   $('[data-zoom]').onclick();
+   for(let i=0;i<2;i++){a.onpointerdown(point);a.onpointerup(point);}
+   const mobile=photo.style.transform;
+   $('[data-zoom]').onclick();a.onpointerdown(point);
+   a.onpointerdown({...point,pointerId:2,clientX:200});
+   a.onpointermove({...point,pointerId:2,clientX:300});
+   const pinch=photo.style.transform;
+   $('[data-screen]').onclick();
+   return [magnify,desktop,mobile,pinch,full,photo.style.transform];
+ })()`);
+ assert.deepEqual([...results],[true,...[2.2,2.2,3].map(x=>"translate(0px,0px) scale("+x+")"),true,"translate(0px,0px) scale(1)"]);
 });

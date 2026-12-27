@@ -8,7 +8,7 @@
   const gate=$("#gate"), app=$("#desk-app"), view=$("#desk-view"), status=$("#desk-status");
   const dialog=$("#desk-dialog"), range=$("#range"), nav=$("#sections");
   const sections = {
-    search:"Search",home:"Home",alerts:"Notifications",listings:"Listings and Inventory",pricing:"Pricing",
+    search:"Search",home:"Home",operations:"Daily operations",alerts:"Notifications",listings:"Listings and Inventory",pricing:"Pricing",
     customers:"Impressions and Customers",orders:"Orders and Returns",growth:"Growth",payments:"Payments",
     reports:"Reports",fbm:"FBM",support:"Support",advertising:"Advertising",mdirect:"mdirect",staff:"Staff & stock",studio:"Catalogue studio",calendar:"Promotions",permissions:"Stock alerts & email",audit:"Activity log",portal:"Partner portal"
   };
@@ -161,10 +161,10 @@
     const r=await api("order",{source:o.source,reference:o.reference});
     if(before!==revision)return;
     const d=r.details;
-    openDialog("Order details",`<p class="desk-ref">${esc(o.reference)}</p>
+    openDialog("Order details",`<p class="desk-ref">${esc(o.reference)}</p><p>ROYAL RANCH · Elysian Threads Private Limited · GSTIN 20AAICE2786L1ZG</p>
       <p>${esc(r.channel)} · ${money(r.total_paise/100)} · ${r.paid?"Confirmed "+date(r.paid):"Payment unconfirmed"}</p>
       <p><strong>${esc(d.customer)}</strong> ${esc(d.phone)}</p>${d.email?`<p>${esc(d.email)} · ${d.notify?"Order updates requested":"No email updates requested"}</p>`:""}<p>${esc(d.address)}</p>${d.billing?`<p>Billing · ${esc(d.billing)}</p>`:""}
-      ${d.gift?`<p>Gift wrap · ${esc(d.note)}</p>`:""}
+      ${r.returnReason?`<p>Return reason · ${esc(r.returnReason)}</p>`:""}${d.gift?`<p>Gift wrap · ${esc(d.note)}</p>`:""}
       ${table(["Product","Size / colour","Qty"],d.items.map(p=>[esc(p.name||"RR-"+p.id),esc(p.size+" · "+p.colour),num(p.qty)]))}
       ${d.discount?`<p>Promotion ${esc(d.promo)} · ${money(d.discount)} off</p>`:""}
       <form id="fulfil" class="desk-form">
@@ -174,10 +174,18 @@
         <label>Shipping or return notes<textarea name="note" maxlength="500">${esc(r.note)}</textarea></label>
         <small>This records the status only. It does not move money, send messages or book a courier.</small>
         ${submit("Save order status")}</form>
-      ${r.paid && ["Cancelled","Returned"].includes(r.stage)?`<h3>Full refund · ${esc(r.refund||"No record")}</h3>
+      ${r.paid && ["Cancelled","Returned"].includes(r.stage)?`<h3>Full refund · ${esc(r.refund||"No record")}</h3><p>Credit note review · Elysian Threads Private Limited · GSTIN 20AAICE2786L1ZG. Confirm the original tax invoice and applicable tax reversal before issuing any statutory document.</p>
+      ${!r.refund&&r.canGatewayRefund?'<button type="button" id="gateway-refund" class="btn">Issue full Razorpay refund</button>':""}
       ${r.refund!=="Completed"?`<form id="refund" class="desk-form"><label>Refund reference from the provider<input name="provider" required pattern="[A-Za-z0-9_\\-]{5,80}"></label>
       <label class="check"><input type="checkbox" name="checked" required>I have verified the ${r.refund?"completed":"initiated"} full refund with the provider. This record updates tracking only.</label>
       ${submit(r.refund?"Record completion":"Record initiation")}</form>`:""}`:""}`);
+    const refund=dialog.querySelector?.("#gateway-refund");
+    if(refund)refund.onclick=async()=>{
+      if(!window.confirm("Send a full refund of "+money(r.total_paise/100)+" through Razorpay?"))return;
+      refund.disabled=true;
+      try{await api("gateway-refund",{reference:o.reference,checked:true});await show(true,"Review the refund status in Orders.");}
+      catch(e){error(e);}
+    };
     if(dialog.querySelector?.("#refund"))$("#refund").onsubmit=e=>saveForm(e,"refund",d=>({...d,checked:d.checked==="on",state:r.refund?"Completed":"Initiated",source:o.source,reference:o.reference}));
     $("#fulfil").onsubmit=e=>saveForm(e,"fulfil",d=>({...d,confirm:d.confirm==="on",reference:o.reference,source:o.source,revision:r.revision}));
   }
@@ -494,7 +502,23 @@
     $("#range-label").hidden=!["home","customers","growth","reports"].includes(section);
     try {
       let html;
-      if(section==="alerts"){
+      if(section==="operations"){
+        const a=await api("operations");if(seq!==revision)return;
+        const s=a.snapshot,t=Object.fromEntries(a.metrics.map(r=>[r.kind,r.n])),k=a.sales;
+        const grid=items=>'<div class="desk-metrics ops-metrics">'+items.map(([label,value])=>`<div><small>${esc(label)}</small><strong>${esc(value??"Unavailable")}</strong></div>`).join("")+'</div>';
+        html=`<header class="ops-head"><p>ROYAL RANCH &nbsp; / &nbsp; ${esc(a.day)} IST</p><h2>Today in the boutique</h2><p>ROYAL RANCH · Elysian Threads Private Limited · GSTIN 20AAICE2786L1ZG</p><p>Sales exclude cancelled and returned orders. Visits are anonymous and may repeat.</p></header>`+
+          grid([["Visits",t.visit||0],["Product impressions",t.impression||0],["Product views",t.view||0],["Clicks",t.click||0],["Bag additions",t.bag||0],["Orders received",k.orders],["Confirmed sales",money(k.revenue/100)],["Confirmed orders / visits",t.visit?(100*k.confirmed/t.visit).toFixed(2)+"%":"—"]])+
+          panel("Campaigns"+(s?" · "+esc(s.day):""), (s?grid([["Creatives generated",s.photos+s.videos],["Videos generated",s.videos],["Photos published",s.photoPosts],["Videos published",s.videoPosts],["Scheduled",s.scheduled],["Failed attempts",s.failed],["Social impressions",s.impressions],["Free posts left",s.remaining]])+
+          '<p>Last imported publisher snapshot. Published totals can include earlier campaigns. Product impressions above are measured separately.</p>':empty("Import a publisher summary to see campaign results."))+
+          '<label>Update daily summary<input id="campaign-input" type="file" accept=".json"></label>')+
+          panel("Payments and documents",grid([["Razorpay",a.gateway],["Transfer instructions",a.bank?"Available":"Off"],["Refunds to review",a.refund],["Invoice profile",a.taxReady?"Review eligibility":"Missing"],["Invoices issued",a.tax],["PIN checker",a.logistics?"Courier configured":"Postal areas only"],["Message channels",a.channels.join(", ")||"Off"]])+
+          table(["Gateway event today","Count"],a.payment.map(o=>[esc(o.kind),num(o.n)]),"No verified gateway callbacks today.")+
+          table(["Uncaptured reference","Action"],a.pending.map(p=>[esc(p.reference),button("Reconcile",'data-reconcile="'+esc(p.reference)+'"')]),"No gateway orders awaiting reconciliation."))+
+          panel("GST invoice register",table(["Issued","Number","Order reference"],a.documents.map(doc=>[date(doc.issued),esc(doc.number),esc(doc.reference)]),"No production tax invoices issued."))+
+          panel("Message delivery",table(["Channel","Provider status","Count"],a.delivery.map(o=>[esc(o.channel),esc(o.status),num(o.n)]),"No provider attempts.")+'<p>Accepted means the provider received the request. Check actual delivery with the provider.</p><button class="text-link" id="retry-outbox">Retry due messages</button>')+
+          panel("Service checks",'<p>Owner access checked · database responded · '+(location.protocol==="https:"?"HTTPS":"Check connection")+'</p>'+
+          table(["Date","Latest recorded errors","Status"],a.events.map(e=>[date(e.created_at),esc(e.action),num(e.status)]),"No recorded errors. Review daily monitoring for external outages."));
+      }else if(section==="alerts"){
         const a=await api("alerts");if(seq!==revision)return;
         const held=new Map(a.lines.map(v=>[v.sku,v.units]));
         const low=products.flatMap(p=>inventoryFor(p).map(v=>[v.sku,p.name,v.size,Math.max(0,v.units-(held.get(v.sku)||0))])).filter(r=>r[3]<=1).sort((a,b)=>a[3]-b[3]);
@@ -502,7 +526,7 @@
           <a href="#orders">Refunds to check · ${a.refunds}</a><a href="#permissions">Stock requests · ${a.restock}</a></div>
           <p>These are dashboard alerts. Customer messages and refunds require separate confirmation.</p>`)+
           panel("Checkout services",`<p>Razorpay gateway · ${esc(a.mode)} / Payment page · ${a.hosted?"enabled":"off"} / UPI QR · ${a.upi?"enabled":"off"} / Transfer · ${a.bank?"enabled":"off"}</p>
-          <p>Automatic email, SMS and WhatsApp delivery are unconfigured. Contact only customers who requested updates.</p>`)+
+          <p>Check <a href="#operations">daily operations</a> for channel status. Contact only customers who requested updates.</p>`)+
           panel("Recent orders",table(["Date","Order","Total","Payment","Stage","Refund"],a.recent.map(r=>[date(r.created_at),esc(r.reference),money(r.total_paise/100),r.paid?"Confirmed":"Pending",esc(r.stage),esc(r.refund||"—")])))+
           panel(`Low stock · ${low.length} sizes at one unit or less`,`<a class="text-link" href="#staff">Review stock by size</a>`+table(["Stock code","Style","Size","Units"],low.map(row=>row.map(esc))))+
           panel("Latest stock changes",table(["Time","Size code","Before","After","Reason"],a.history.map(v=>[date(v.created_at),esc(v.sku),v.before_count,v.after_count,esc(v.reason)])));
@@ -536,10 +560,20 @@
             stats.get(t.product)[t.kind]=t.n;
           }
         }
-        html=render();
+        if(section!=="operations")html=render();
       }
       if(seq!==revision)return;
       view.innerHTML=html;status.textContent=note;
+      if(section==="operations"){
+        $("#campaign-input").onchange=async e=>{
+          const file=e.target.files?.[0];if(!file)return;
+          try{if(file.size>4096)throw Error("Select a daily summary JSON.");await api("campaign-report",JSON.parse(await file.text()));await show(true,"Summary imported.");}catch(e){error(e);}
+        };
+        $("#retry-outbox").onclick=async()=>{try{await api("retry-dispatch",{});await show(true,"Checked due messages.");}catch(e){error(e);}};
+        for(const btn of view.querySelectorAll("[data-reconcile]"))btn.onclick=async()=>{
+          btn.disabled=true;try{const r=await api("reconcile",{reference:btn.dataset.reconcile});await show(true,"Gateway status · "+r.state);}catch(e){error(e);}
+        };
+      }
       if($("#product-filter")){
         let timer;
         $("#product-filter").oninput=e=>{

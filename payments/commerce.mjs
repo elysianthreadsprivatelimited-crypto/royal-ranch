@@ -20,7 +20,7 @@ async function commerce(request,env,url) {
   if(route==="GET bestsellers"){
     const top=await staffRows(db,deskOrders+`SELECT json_extract(item.value,'$.id') id,
       sum(json_extract(item.value,'$.qty')) n FROM ledger,json_each(details,'$.items') item
-      WHERE paid IS NOT NULL AND stage IN ('Packing','Shipped','Delivered')
+      WHERE paid IS NOT NULL AND stage IN ('Packing','Shipped','Out for delivery','Delivered')
       GROUP BY 1 ORDER BY n DESC,id LIMIT 4`);
     return json({ids:top.map(row=>row.id).filter(id=>byId.has(id))});
   }
@@ -33,6 +33,10 @@ async function commerce(request,env,url) {
     try{d=JSON.parse(raw);}catch{return deskBad();}
     if(!d||Array.isArray(d)||typeof d!=="object")return deskBad();
   }
+  if(route==="POST delivery"){
+    const quote=await deliveryResult(env,d.pin);
+    return quote?json(quote):deskBad();
+  }
   if(route==="POST restock"){
     if(d.consent!==true||!deskText(d.email,150,5)||!/^[a-z0-9][\w.+-]*@[a-z0-9.-]+\.[a-z]{2,}$/i.test(d.email)||
       !deskText(d.sku,17)||!/^RR-\d{3,8}-\d{2}-\d{2}$/.test(d.sku))return deskBad();
@@ -44,6 +48,11 @@ async function commerce(request,env,url) {
       SELECT ?,? WHERE COALESCE((SELECT units FROM royal_allocated WHERE sku=?),0)>=?
       ON CONFLICT(email,sku) DO UPDATE SET requested=unixepoch()`,d.email.toLowerCase(),option.sku,option.sku,option.units);
     if(!res.meta.changes)return deskError(409,"Size available. Refresh this page.");
+    return json({ok:true});
+  }
+  if(route==="POST unsubscribe"){
+    if(!deskText(d.email,150,5)||!/^\S+@\S+\.\S+$/.test(d.email))return deskBad();
+    await writeDesk(db,"DELETE FROM royal_subscriptions WHERE email=?",d.email.toLowerCase());
     return json({ok:true});
   }
   if(route==="POST subscribe"){
@@ -69,7 +78,7 @@ async function commerce(request,env,url) {
     }
     return json({ok:true});
   }
-  if(route==="POST track"){
+  if(["POST track","POST invoice","POST return"].includes(route)){
     const miss=()=>deskError(404,"Unable to match the order.");
     if(!referenceOK(d.reference)||!deskText(d.phone||"",20))return miss();
     const row=await db.prepare(deskOrders+`SELECT * FROM ledger WHERE source IN ('transfer','online') AND reference=?`).bind(d.reference).first();
@@ -77,7 +86,13 @@ async function commerce(request,env,url) {
     const data=JSON.parse(row.details), digits=(d.phone||"").replace(/[\s()+-]/g,"");
     if(!(key && key===data.customerKey) && (!/^(?:91|0)?[6-9]\d{9}$/.test(digits) ||
       digits.slice(-10)!==String(data.phone).replace(/\D/g,"").slice(-10)))return miss();
-    return json({stage:row.stage,refund:row.refund,paid:!!row.paid,created:row.created_at,courier:row.courier,tracking:row.tracking,
+    if(route==="POST return")return requestReturn(env,row,d.reason);
+    const invoice=await one(db,"SELECT * FROM royal_tax_docs WHERE reference=?",row.reference);
+    if(route==="POST invoice"){
+      if(!invoice||!row.paid)return reject(404);
+      return new Response(taxPDF(invoice),{headers:{"Content-Type":"application/pdf","Content-Disposition":"attachment; filename=Royal-Ranch-"+invoice.id+".pdf","Cache-Control":"no-store"}});
+    }
+    return json({canReturn:await returnWindow(db,row),invoice:!!invoice,stage:row.stage,refund:row.refund,paid:!!row.paid,created:row.created_at,courier:row.courier,tracking:row.tracking,
       total:row.total_paise,discount:data.discount||0,savings:data.productSavings||0,
       items:data.items.map(({name,colour,size,qty,price,originalPrice,discountPercent})=>({name,colour,size,qty,price,originalPrice,discountPercent}))});
   }
@@ -94,7 +109,7 @@ async function catalogueStudio(db,d){
     ids.add(r.code);
     for(const [k,v] of Object.entries(r)){
       if(k==="code")continue;
-      if(k==="mrp"){if(!deskInt(v,7854999,48599)&&!products.some(p=>("RR-"+p.id)===r.code&&p.originalPrice===v))return deskBad();}
+      if(k==="mrp"){if(!deskInt(v,99054999,32999)&&!products.some(p=>("RR-"+p.id)===r.code&&p.originalPrice===v))return deskBad();}
       else if(k==="discount"){if(!deskInt(v,30,5))return deskBad();}
       else if(k==="units"){if(!deskInt(v,9999))return deskBad();}
       else if(!["name","description","size","colour","image","seoTitle","seoDescription","copy","category"].includes(k)||
@@ -131,7 +146,7 @@ async function limitRequests(request,db,url){
   const ip=request.headers.get("cf-connecting-ip");
   if(!ip||!db||request.method!=="POST")return false;
   const path=url.pathname;
-  if(!["/api/commerce/restock","/api/commerce/subscribe","/api/commerce/track","/api/payments/transfer","/api/payments/order","/api/reviews/submit"].includes(path))return false;
+  if(!["/api/commerce/delivery","/api/commerce/restock","/api/commerce/return","/api/commerce/unsubscribe","/api/commerce/invoice","/api/commerce/subscribe","/api/commerce/track","/api/payments/transfer","/api/payments/order","/api/reviews/submit"].includes(path))return false;
   const now=Math.floor(Date.now()/60000);
   const bytes=await crypto.subtle.digest("SHA-256",encode([now,path,ip].join("|")));
   const key=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,"0")).join("");

@@ -88,7 +88,10 @@ async function fulfil(db,d,user,save) {
   const row=await db.prepare(deskOrders+"SELECT * FROM ledger WHERE source=? AND reference=?")
     .bind(d.source,d.reference).first();
   if(!row) return deskError(404,"Order unavailable.");
-  if(!save) return json({...row,details:JSON.parse(row.details)});
+  if(!save){
+    const request=await one(db,"SELECT reason FROM royal_return_requests WHERE reference=? AND source=?",row.reference,row.source);
+    return json({...row,returnReason:request?.reason,details:JSON.parse(row.details)});
+  }
   const {stage,courier,tracking,note,confirm,revision}=d;
   if(!workStages.includes(stage)||!deskText(courier,60)||!deskText(tracking,100)||!deskText(note,500)||
     typeof confirm!=="boolean"||!deskInt(revision)|| (confirm && row.source==="online")) return deskBad();
@@ -121,6 +124,11 @@ async function directSale(db,d) {
 }
 async function ownerDesk(db,path,url,d,user,email,env) {
   switch(path) {
+    case "GET operations":return operations(env);
+    case "POST reconcile":return reconcilePayment(env,d);
+    case "POST gateway-refund":return gatewayRefund(env,d);
+    case "POST retry-dispatch":return flushDispatch(env);
+    case "POST campaign-report":return importCampaign(db,d);
     case "POST recount":{
       const p=byId.get(d.id);
       const variant=p?.verified && inventoryFor(p).find(v=>v.sku===d.sku);
@@ -184,7 +192,11 @@ async function ownerDesk(db,path,url,d,user,email,env) {
     }
     case "GET overview":return overview(db,url);
     case "POST orders":return listOrders(db,d);
-    case "POST order":return fulfil(db,d,user,false);
+    case "POST order":{
+      const r=await fulfil(db,d,user,false);
+      if(r.ok&&d.source==="online"&&env.RR_REFUNDS==="enabled"&&activeMode(env)==="live")return json({...await r.json(),canGatewayRefund:true});
+      return r;
+    }
     case "POST fulfil":return fulfil(db,d,user,true);
     case "POST direct":return directSale(db,d);
     case "POST stock":
@@ -287,7 +299,14 @@ async function storeDesk(request,env,url) {
   }
   if(!owner)return denied();
   const result=await ownerDesk(db,path,url,d,user,email,env);
-  if(["POST refund","POST recount","POST clear-alert","POST calendar","POST draft","POST unsubscribe","POST fulfil","POST direct","POST stock","POST advertising","POST staff","POST partner","POST reply","GET permissions","POST revision"].includes(path)){
+  if(result.ok&&d.source!=="direct"&&["POST fulfil","POST refund"].includes(path)){
+    try{
+      if(path==="POST fulfil"&&d.stage==="Delivered")await writeDesk(db,"INSERT OR IGNORE INTO royal_deliveries(source,reference) VALUES(?,?)",d.source,d.reference);
+      if(d.confirm)await serviceEvent(env,d.reference,"Paid");
+      if(path==="POST refund"||d.stage!=="New")await serviceEvent(env,d.reference,path==="POST refund"?"Refund "+d.state.toLowerCase():d.stage);
+    }catch{await auditService(db,"order.followup",503);}
+  }
+  if(["POST reconcile","POST gateway-refund","POST campaign-report","POST retry-dispatch","POST refund","POST recount","POST clear-alert","POST calendar","POST draft","POST unsubscribe","POST fulfil","POST direct","POST stock","POST advertising","POST staff","POST partner","POST reply","GET permissions","POST revision"].includes(path)){
     // Never make a successful order update look like a failure because an audit write failed.
     try{await writeDesk(db,"INSERT INTO royal_events(action,status) VALUES(?,?)",path,result.status);}catch{console.error("Desk activity log unavailable");}
   }
