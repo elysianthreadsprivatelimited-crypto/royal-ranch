@@ -417,7 +417,11 @@ function setSeason(sale=null){
   const [title,palette,link,copy]=sale?[sale.title,sale.theme,"offers.html",`Up to ${sale.rate}% extra for ${sale.scope==="All"?"eligible pieces":sale.scope}. Savings capped at 30%.`]:seasonalEdit(stamp);
   const block=$("#house-calendar");
   if(!block)return;
+  // Rotate the editorial trim every 17 days, leaving all product pixels untouched.
+  const themeList=["onyx","ivory","royal","berry","jade"];
+  const rotation=themeList[Math.floor(Date.parse(stamp)/86400000/17)%themeList.length];
   block.dataset.palette=palette;
+  document.body.dataset.edit=sale?palette:rotation;
   $("h2",block).textContent=title;
   $(".occasion-copy",block).textContent=copy;
   const action=$("a",block);
@@ -444,10 +448,16 @@ async function loadEvent(){
     const tick=setInterval(clock,1000);clock();
     if(page==="cart")renderBag();
   }
-  if(page==="checkout")checkout();
+  if(page==="checkout"){await syncAvailability();checkout();}
   if(page==="offers"){
     const list=products.filter(p=>!sale||["All",p.category,"RR-"+p.id].includes(sale.scope)).sort((a,b)=>b.discountPercent-a.discountPercent);
-    if(sale)$("#occasion-title").textContent=sale.title+" · Up to "+sale.rate+"% extra at checkout";
+    if(sale){
+      const heading=$("#occasion-title");
+      heading.textContent=sale.title+" · Up to "+sale.rate+"% extra at checkout";
+      const terms=document.createElement("p");
+      terms.textContent="Applies to "+sale.scope+" until "+new Date(sale.ends).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+" IST. The best eligible promotion applies to each sale price. Total savings are capped at 30%.";
+      heading.after(terms);
+    }
     $("#offer-products").innerHTML=cards(list);
   }
 }
@@ -530,8 +540,9 @@ function footer() {
       <small>Send the message to request updates. Reply STOP to opt out.</small>
     </div>
     <nav class="house-social" aria-label="Social media"><h3>Social Media</h3>${socialLinks()}</nav>
-    <div class="house-fine"><span>© ${new Date().getFullYear()} Royal Ranch. All Rights Reserved.</span><span>Marketed by Elysian Threads Private Limited</span><span>CIN ${escapeHTML(STORE.cin)}</span>
-      <a href="privacy.html">Privacy</a><a href="terms.html">Terms &amp; Conditions</a></div>
+    <div class="house-fine"><span>© ${new Date().getFullYear()} Royal Ranch. All Rights Reserved.</span><span>Marketed by Elysian Threads Private Limited</span><span>CIN: ${escapeHTML(STORE.cin)}</span>
+      <a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms &amp; Conditions</a>
+      <a href="payment-policy.html">Secure payments</a><a href="grievance.html">Grievance redressal</a></div>
     </div>
 
     <a class="floating" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp" href="${waLink("Hello Royal Ranch, I’d like help with the collection.")}">${icon("whatsapp")}</a>
@@ -748,7 +759,7 @@ function card(p,choice) {
   const label=selected ? [shade,size].filter(Boolean).join(" · ") : p.colours[0];
   const style = p.market ? `<small class="style-code">Men’s sneakers</small>` : p.styleCode ? `<small class="style-code">${p.category} · ${escapeHTML(p.styleCode)}</small>` : "";
   const action = canBuyNow(p) ?
-    `<button class="btn quick-buy" type="button" data-buy="${p.id}" data-shade="${escapeHTML(shade)}" data-fit="${escapeHTML(size)}" aria-label="Buy ${escapeHTML(p.name)} now" aria-haspopup="dialog">Buy now</button>` : "";
+    `<button class="btn quick-buy" type="button" data-buy="${p.id}" ${stockLabel(p,size)==="Out of stock"?"disabled":""} data-shade="${escapeHTML(shade)}" data-fit="${escapeHTML(size)}" aria-label="Buy ${escapeHTML(p.name)} now" aria-haspopup="dialog">Buy now</button>` : "";
   return `<article class="card">
     <a href="${to}">
       <div data-piece="${p.id}" class="card-photo${p.styleCode ? " signed-photo" : ""}">${itemImage(p,false,shade)}</div>
@@ -757,6 +768,7 @@ function card(p,choice) {
       ${productInfo(p).verified
         ? productPriceHTML(p)
         : `<span data-nosnippet>${money(p.price)} · Sample</span>`}
+      <small class="stock-flag" data-item-stock="${p.id}" data-size="${escapeHTML(size)}">${stockLabel(p,size)}</small>
       <span data-rating="${p.id}">${ratingMarkup(p.id)}</span>
     </a>${heart(p)}<div class="card-tools"><button data-preview="${p.id}" type="button" data-quick="true" data-fit="${escapeHTML(size)}" data-shade="${escapeHTML(shade)}">Quick view</button><button type="button" data-compare="${p.id}">Compare</button></div>${action}</article>`;
 }
@@ -1163,9 +1175,48 @@ function productPage() {
 
 // The displayed quantity is advisory. Checkout checks the current stock again.
 const availableUnits = new Map();
+function cartReady(){
+  return cart.every(line=>line.qty<=unitsFor(productById(line.id),line.colour,line.size));
+}
+function stockLabel(p,size){
+  const choices=inventoryFor(p).filter(v=>!size||size===v.size);
+  if(!choices.length || choices.some(v=>!availableUnits.has(v.sku)))return "";
+  const total=choices.reduce((n,v)=>n+availableUnits.get(v.sku),0);
+  return total?("In stock"+(size?" · "+total+" available":"")):"Out of stock";
+}
+// No customer records travel with this response. Final reservations are atomic.
+async function syncAvailability(){
+  if(directFile)return;
+  try{
+    const res=await fetch("/api/commerce/availability",{cache:"no-store",signal:AbortSignal.timeout(4500)});
+    if(!res.ok)return;
+    const {inventory}=await res.json();
+    for(const p of products)for(const v of inventoryFor(p)){
+      const n=inventory[v.sku];
+      if(Number.isSafeInteger(n) && n>=0)availableUnits.set(v.sku,n);
+    }
+    for(const el of $$("[data-item-stock]")){
+      const label=stockLabel(productById(el.dataset.itemStock),el.dataset.size);
+      el.textContent=label;
+      const quick=el.closest(".card")?.querySelector("[data-buy]");
+      if(quick)quick.disabled=label==="Out of stock";
+    }
+    if(page==="cart"){
+      const proceed=$(".order-summary a.btn");
+      if(cartReady()&&!proceed&&$(".order-summary [role=alert]")){
+        $(".order-summary [role=alert]").outerHTML='<a href="checkout.html" class="btn">Proceed to checkout</a>';
+      }
+      if(!cartReady() && proceed)proceed.outerHTML='<p role="alert">Please remove unavailable items or lower the quantity.</p>';
+      for(const btn of $$("[data-action=plus]")){
+        const line=cart[Number(btn.dataset.row)];
+        if(line)btn.disabled=line.qty>=unitsFor(productById(line.id),line.colour,line.size);
+      }
+    }
+  }catch{/* The order server still validates stock. */ }
+}
 function unitsFor(p,colour,size) {
   const v=selectionOf(p,colour,size);
-  return v ? (availableUnits.get(v.sku) ?? v.units) : 0;
+  return v ? Math.min(v.units,availableUnits.get(v.sku) ?? v.units) : 0;
 }
 function stockMessage(p,form,note) {
   if (!note || !p.stock) return;
@@ -1189,7 +1240,7 @@ function stockMessage(p,form,note) {
   }
   const count=unitsFor(p,v.colour,v.size);
   if(form.elements.qty)form.elements.qty.max=Math.max(1,count);
-  const text=availableUnits.has(v.sku) ? (count ? count+" available" : "Sold out") : "Stock checked at checkout";
+  const text=availableUnits.has(v.sku) ? (count ? "In stock · "+count+" available per order" : "Sold out") : "Stock checked at checkout";
   note.textContent=v.sku+" · "+text;
 }
 function alertForm(p,option){
@@ -1219,7 +1270,7 @@ async function requestStock(p,form) {
     const data=await paymentAPI("inventory?id="+p.id);
     for(const v of inventoryFor(p)){
       const count=data.stock?.[v.sku];
-      if(Number.isInteger(count) && count>=0 && count<=v.units) availableUnits.set(v.sku,count);
+      if(Number.isInteger(count) && count>=0) availableUnits.set(v.sku,count);
     }
     if(form.isConnected)form.onchange();
   } catch { /* Never promise availability if the live count cannot be loaded. */ }
@@ -1294,8 +1345,8 @@ function summary(isBag) {
       "Cash on delivery · " + paiseText(codPlan.now) + " non-refundable advance (20%) and " + paiseText(codPlan.delivery) + " in cash on delivery." :
       "Full payment is required before dispatch."}</p>
     <p class="pay-cod">For personal shopping, choose WhatsApp concierge at checkout.</p>` : ""}
-    ${!canOrder(cart,products) ? "<small>Review the sizes and quantities in your bag. An item is unavailable or exceeds stock.</small>" : ""}
-    ${isBag ? '<a class="btn" href="checkout.html">Proceed to checkout</a>' : `${solo?`<a class="text-link" href="${selectionLink(productById(cart[0].id),cart[0].colour,cart[0].size)}">Change size or quantity</a>`:'<a class="text-link" href="cart.html">Edit bag</a>'}
+    ${!canOrder(cart,products)||!cartReady() ? "<small>Review the sizes and quantities in your bag. An item is unavailable or exceeds stock.</small>" : ""}
+    ${isBag ? (cartReady()?'<a class="btn" href="checkout.html">Proceed to checkout</a>':'<p role="alert">Please remove unavailable items or lower the quantity.</p>') : `${solo?`<a class="text-link" href="${selectionLink(productById(cart[0].id),cart[0].colour,cart[0].size)}">Change size or quantity</a>`:'<a class="text-link" href="cart.html">Edit bag</a>'}
     <button class="text-link" type="button" id="checkout-code">${codeApplied?"Remove ROYAL10":"Apply ROYAL10"}</button><small role="status">Up to 10% extra on eligible pieces. Total savings are capped at 30%.</small>`}
   </div>`;
 }
@@ -1311,7 +1362,7 @@ function renderBag() {
       <a href="${selectionLink(p,line.colour,line.size)}">${itemImage(p,false,line.colour)}</a>
       <div>
         <h3><a href="${selectionLink(p,line.colour,line.size)}">${p.name}</a></h3>
-        <small>${lineInfo(line)}</small>
+        <small>${lineInfo(line)}</small><small data-item-stock="${p.id}" data-size="${escapeHTML(line.size)}">${stockLabel(p,line.size)}</small>
         <div class="line-price">${productPriceHTML(p, line.qty)}</div>
         <div class="line-actions">
           <div class="quantity">
@@ -1563,14 +1614,19 @@ function checkout() {
       $("#billing-note").hidden=form.elements.billing.disabled=!enabled;
       form.elements.billing.required=enabled;
     };
-    form.elements.pin.oninput=e=>e.target.setCustomValidity("");
+    form.elements.pin.oninput=e=>{
+      e.target.setCustomValidity("");
+      const hint=$("#delivery-check");
+      if(hint)hint.textContent=validPin(e.target.value)?"PIN listed in India. Ask a stylist to confirm the courier and delivery date before payment.":"Enter a listed six-digit India PIN.";
+    };
+    if(form.elements.notify)form.elements.notify.onchange=e=>{form.elements.email.required=e.target.checked;};
     savedDelivery(form);
   }
   const notice = $("#payment-notice"), status = $("#payment-status");
   const pay = $("#pay"), ask = $("#ask-order");
   const delivery = $("#delivery-details"), splitBox = $("#payment-split");
   const waNote = $("#wa-note");
-  const available = canOrder(cart, products);
+  const available = canOrder(cart, products) && cartReady();
   const online = $("#online"), transfer = $("#transfer");
   // Start a fresh checkout with Razorpay first. A customer's later choice takes priority.
   online.disabled = false;
@@ -1726,7 +1782,7 @@ function checkout() {
   function orderDetails(data) {
     const details = {
       cart, promo, method:data.method, consent:data.consent === "on",
-      customer:data.customer.trim(), phone:data.phone.trim(), address:data.address.trim(),pin:data.pin,billing:data.alternate==="on"?data.billing.trim():undefined,
+      customer:data.customer.trim(), email:data.email?.trim()||undefined, notify:data.notify==="on"&&data.email?.trim()?true:undefined, phone:data.phone.trim(), address:data.address.trim(),pin:data.pin,billing:data.alternate==="on"?data.billing.trim():undefined,
       gift, note:gift ? data.giftMessage.trim() : "", expectedTotal:total,
       mode:data.method === "transfer" ? "transfer" : mode
     };
@@ -1846,6 +1902,7 @@ function checkout() {
       ].join("\n");
       return openWhatsApp(message, form);
     }
+    if(!cartReady())return inform("Your selection is no longer available. Please check your size and quantity.");
     const data = Object.fromEntries(new FormData(form));
     if(boutiqueEvent && Date.now()>=boutiqueEvent.localEnd)return inform("The offer ended. Reload to review the current total.");
     if(form.elements.pin && !validPin(data.pin)){
@@ -1960,7 +2017,7 @@ function tracking() {
         if(current!==version)return;
         const detail=o.items.map(i=>`<li><b>${escapeHTML(i.name)}</b> · ${escapeHTML(i.colour)} · ${escapeHTML(i.size)} × ${i.qty}<br>
           ${i.originalPrice>i.price?`<s>MRP ${money(i.originalPrice*i.qty)}</s> ${i.discountPercent}% off · `:""}${money(i.price*i.qty)}</li>`).join("");
-        const state=`${o.stage} · ${o.paid?"Payment confirmed":"Payment unconfirmed"}`;
+        const state=`${o.stage} · ${o.paid?"Payment confirmed":"Payment unconfirmed"}${o.refund?" · Refund "+o.refund.toLowerCase():""}`;
         const status=`<h3>${escapeHTML(state)}</h3>${o.courier?`<p>${escapeHTML(o.courier)} · ${escapeHTML(o.tracking||"")}</p>`:""}`;
         if(out.dataset.status!==status||!out.querySelector("article")){
           out.dataset.status=status;
@@ -2164,6 +2221,10 @@ $$("[data-icon]").forEach(el => el.innerHTML = icon(el.dataset.icon));
 if (page === "index") home();
 if (page === "shop") shop();
 if (page === "product") productPage();
+if(["index","cart","shop","wishlist","men-shoes","women-shoes","offers"].includes(page)){
+  syncAvailability();
+  setInterval(()=>{if(!document.hidden)syncAvailability();},60000);
+}
 if (page === "checkout" && directFile) checkout();
 if(!directFile && ["checkout","index","cart","product","shop","offers"].includes(page))loadEvent();
 if (page === "pay") transferPage();

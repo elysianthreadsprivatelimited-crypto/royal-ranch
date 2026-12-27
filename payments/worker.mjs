@@ -66,7 +66,7 @@ function transferSettings(env) {
 // cannot both reserve the last unit. Never trust quantities supplied as stock.
 const stockGuard = `NOT EXISTS (
   SELECT 1 FROM json_each(?, '$.items') desired
-  LEFT JOIN royal_reserved_skus reserved ON reserved.sku=json_extract(desired.value,'$.sku')
+  LEFT JOIN royal_allocated reserved ON reserved.sku=json_extract(desired.value,'$.sku')
   WHERE json_extract(desired.value,'$.qty') + coalesce(reserved.units,0)
         > json_extract(desired.value,'$.opening')
 )`;
@@ -106,6 +106,8 @@ async function createOrder(env, data, mode, transfer = false, customerKey) {
       typeof gift !== "boolean" || !validText(note,0,180)) return reject();
   const variants = new Set(cart.map(p => JSON.stringify([p.id,p.colour,p.size])));
   if (variants.size !== cart.length) return reject();
+  if(data.email!==undefined && (!validText(data.email,5,150)||!/^[\w.+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(data.email)))return reject();
+  if(data.notify!==undefined && (!data.email||data.notify!==true))return reject();
   if(data.billing!==undefined&&!validText(data.billing,8,480))return reject();
   const event=await activeEvent(env.DB);
   const {subtotal, productSavings, discount, total} = bagTotals(cart, promo, products,event);
@@ -117,7 +119,7 @@ async function createOrder(env, data, mode, transfer = false, customerKey) {
     const option=selectionOf(item,colour,size);
     return {id,name,price,originalPrice,discountPercent,colour,size,qty,sku:option.sku,opening:option.units};
   });
-  const details = JSON.stringify({items,subtotal,productSavings,discount,promo,billing:data.billing,event:event?.id,customer,phone,address:address.trim()+" · "+data.pin.trim(),gift,note:gift ? note : "",customerKey});
+  const details = JSON.stringify({items,subtotal,productSavings,discount,promo,billing:data.billing,email:data.email,notify:data.notify,event:event?.id,customer,phone,address:address.trim()+" · "+data.pin.trim(),gift,note:gift ? note : "",customerKey});
   if (transfer) return transferRequest(env,reference,total,details);
   const db = env.DB;
   // Reserve the reference before contacting Razorpay. Concurrent retries use one order.
@@ -201,7 +203,7 @@ async function payments(request,env,url) {
     const id=Number(url.searchParams.get("id")), p=byId.get(id);
     if(!p || !p.verified || !env.DB) return reject(404);
     const items=inventoryFor(p);
-    const held=await staffRows(env.DB,"SELECT sku,units FROM royal_reserved_skus WHERE sku LIKE ?",items[0].sku.split("-").slice(0,2).join("-")+"-%");
+    const held=await staffRows(env.DB,"SELECT sku,units FROM royal_allocated WHERE sku LIKE ?",items[0].sku.split("-").slice(0,2).join("-")+"-%");
     const reserved=new Map(held.map(r=>[r.sku,r.units]));
     return json({stock:Object.fromEntries(items.map(v=>[v.sku,Math.max(0,v.units-(reserved.get(v.sku)||0))]))});
   }
@@ -231,7 +233,7 @@ async function payments(request,env,url) {
 // RSS for free catalogue listings. Only advertise variants with matching
 // original illustrations. Read aggregate stock reservations, never order details.
 async function merchantFeed(env,request){
-  const held = await staffRows(env.DB,"SELECT sku, units FROM royal_reserved_skus WHERE units>?",0);
+  const held = await staffRows(env.DB,"SELECT sku, units FROM royal_allocated WHERE units>?",0);
   const reserved = new Map(held.map(row=>[row.sku,row.units]));
   const xml=value=>String(value).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
   const entries=[];

@@ -14,7 +14,7 @@ async function customerAccount(request,env,url) {
   if (path==="GET /api/customer/orders") {
     // Only the display fields are returned. Never forward full order details,
     // payment credentials, private support notes or other shoppers' addresses.
-    const orders=await staffRows(env.DB,deskOrders+`SELECT reference,created_at,stage,
+    const orders=await staffRows(env.DB,deskOrders+`SELECT reference,created_at,stage,refund,
       total_paise,paid IS NOT NULL AS paid,courier,tracking,
       json_extract(details,'$.items[0].name') AS firstItem,
       json_array_length(details,'$.items') AS lines FROM ledger

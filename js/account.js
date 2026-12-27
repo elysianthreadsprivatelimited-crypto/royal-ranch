@@ -83,8 +83,8 @@
         ${orders.length?'<p>Latest signed-in orders</p>':'<p>Orders you place while signed in will appear here.</p>'}
         ${orders.map(o=>`<article><small>${new Date(o.created_at*1000).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"})} · ${escapeHTML(o.stage)}</small>
           <strong>${escapeHTML(o.firstItem)}${o.lines>1?" + "+(o.lines-1)+" more":""}</strong>
-          <p>${money(o.total_paise/100)} · ${o.paid?"Payment confirmed":"Payment pending"}</p>
-          <small>Order ${escapeHTML(o.reference)}</small><a class="text-link" href="tracking.html#${escapeHTML(o.reference)}">Track &amp; print summary</a>
+          <p>${money(o.total_paise/100)} · ${o.paid?"Payment confirmed":"Payment pending"}${o.refund?" · Refund "+escapeHTML(o.refund.toLowerCase()):""}</p>
+          <small>Order ${escapeHTML(o.reference)}</small><a class="text-link" href="tracking.html#${escapeHTML(o.reference)}">Track &amp; print ${o.paid?"receipt":"summary"}</a>
           ${o.tracking?`<p>${escapeHTML(o.courier||"Tracking")} · ${escapeHTML(o.tracking)}</p>`:""}</article>`).join("")}
         <a class="text-link" target="_top" href="${signOut}">Sign out</a>
         <details id="delete" ${deletion?"open":""}><summary>Delete customer account</summary>

@@ -5,7 +5,7 @@ const indiaDay = ms => new Date(ms + 19800000).toISOString().slice(0,10);
 const deskText = (v,max,min=0) => typeof v==="string" && v.trim().length>=min &&
   v.length<=max && !/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(v);
 const deskInt = (v,max=100000000,min=0) => Number.isSafeInteger(v) && v>=min && v<=max;
-const workStages = ["New","Packing","Shipped","Delivered","Return requested","Returned","Cancelled"];
+const workStages = ["New","Packing","Shipped","Out for delivery","Delivered","Return requested","Returned","Cancelled"];
 const directChannels = ["WhatsApp","Phone","In-store"];
 const staffRows = async (db,sql,...values) => (await db.prepare(sql).bind(...values).all()).results;
 const writeDesk = (db,sql,...values) => db.prepare(sql).bind(...values).run();
@@ -37,8 +37,9 @@ const deskOrders = `WITH raw AS (
   UNION ALL SELECT 'direct',reference,created_at,channel,total_paise,details,NULL FROM royal_direct
 ), ledger AS (
   SELECT r.*,coalesce(r.captured,f.confirmed_at) AS paid,coalesce(f.stage,'New') AS stage,
-    coalesce(f.revision,0) AS revision,f.courier,f.tracking,f.note
+    coalesce(f.revision,0) AS revision,f.courier,f.tracking,f.note,u.state AS refund
   FROM raw r LEFT JOIN royal_fulfilment f ON r.reference=f.reference AND r.source=f.source
+  LEFT JOIN royal_refunds u ON u.source=r.source AND u.reference=r.reference
 ) `;
 async function overview(db,url) {
   const days=Number(url.searchParams.get("days")||30);
@@ -118,8 +119,45 @@ async function directSale(db,d) {
     SELECT ?,?,?,? WHERE ${stockGuard} ON CONFLICT(reference) DO NOTHING`,d.reference,d.channel,d.amount*100,details,details);
   return result.meta.changes?json({ok:true,reference:d.reference}):deskError(409,"Check availability and the order list before retrying.");
 }
-async function ownerDesk(db,path,url,d,user,email) {
+async function ownerDesk(db,path,url,d,user,email,env) {
   switch(path) {
+    case "POST recount":{
+      const p=byId.get(d.id);
+      const variant=p?.verified && inventoryFor(p).find(v=>v.sku===d.sku);
+      if(!variant || !deskInt(d.count,variant.units)||!deskInt(d.expected)||!deskInt(d.version)||
+        d.count===d.expected||!deskText(d.reason,120,3)||d.checked!==true)return deskBad();
+      // Compare stock and the last count revision within the write, including new reservations.
+      const update=await writeDesk(db,`INSERT INTO royal_counts(sku,delta,before_count,after_count,reason,actor)
+        SELECT ?,?,?,?,?,? WHERE ?-COALESCE((SELECT units FROM royal_allocated WHERE sku=?),0)=?
+        AND COALESCE((SELECT MAX(id) FROM royal_counts WHERE sku=?),0)=?`,
+        d.sku,d.count-d.expected,d.expected,d.count,d.reason.trim(),user,variant.units,d.sku,d.expected,d.sku,d.version);
+      return update.meta.changes?json({ok:true}):deskError(409,"Stock changed. Refresh before recounting.");
+    }
+    case "GET alerts":{
+      const lines=await staffRows(db,"SELECT sku,units FROM royal_allocated WHERE units<>?",0);
+      const restock=await db.prepare("SELECT COUNT(*) AS n FROM royal_restock WHERE requested>unixepoch()-7776000").first();
+      const pending=await db.prepare(deskOrders+`SELECT COUNT(*) AS n FROM ledger
+        WHERE paid IS NULL AND stage='New'`).first();
+      const refunds=await db.prepare(deskOrders+`SELECT COUNT(*) AS n FROM ledger
+        WHERE paid IS NOT NULL AND stage IN ('Returned','Cancelled') AND coalesce(refund,'')<>'Completed'`).first();
+      const history=await staffRows(db,"SELECT sku,before_count,after_count,reason,created_at FROM royal_counts ORDER BY id DESC LIMIT ?",30);
+      const recent=await staffRows(db,deskOrders+`SELECT reference,created_at,stage,paid IS NOT NULL AS paid,refund,total_paise FROM ledger ORDER BY created_at DESC LIMIT ?`,8);
+      const bank=transferSettings(env);
+      return json({recent,mode:activeMode(env),bank:!!bank,upi:!!bank?.qr,hosted:!!bank?.paymentPage,lines,restock:restock.n,pending:pending.n,refunds:refunds.n,history});
+    }
+    case "POST refund":{
+      if(!referenceOK(d.reference)||!["transfer","online","direct"].includes(d.source)||
+        !deskText(d.provider,80,5)||!/^[a-zA-Z0-9_-]+$/.test(d.provider)||d.checked!==true||
+        !["Initiated","Completed"].includes(d.state))return deskBad();
+      const row=await db.prepare(deskOrders+"SELECT * FROM ledger WHERE reference=? AND source=?").bind(d.reference,d.source).first();
+      if(!row?.paid||!["Cancelled","Returned"].includes(row.stage))return deskBad();
+      const action=await writeDesk(db,`INSERT OR IGNORE INTO royal_refunds(source,reference,state,actor,provider_ref)
+        SELECT ?,?,?,?,? WHERE ?='Initiated' OR EXISTS(SELECT 1 FROM royal_refunds WHERE source=? AND reference=?)
+        ON CONFLICT(source,reference) DO UPDATE SET state=excluded.state,actor=excluded.actor,updated_at=unixepoch()
+          WHERE royal_refunds.state='Initiated' AND excluded.state='Completed' AND royal_refunds.provider_ref=excluded.provider_ref`,
+        d.source,d.reference,d.state,user,d.provider,d.state,d.source,d.reference);
+      return action.meta.changes?json({ok:true}):deskError(409,"Check the refund reference and previous status.");
+    }
     case "GET calendar":return json({rows:await staffRows(db,"SELECT * FROM royal_calendar ORDER BY id DESC LIMIT 200")});
     case "POST calendar":return saveEvent(db,d);
     case "POST clear-alert":
@@ -129,7 +167,7 @@ async function ownerDesk(db,path,url,d,user,email) {
     case "GET permissions":{
       await writeDesk(db,"DELETE FROM royal_restock WHERE requested<=unixepoch()-7776000");
       const alerts=await staffRows(db,`SELECT a.*,COALESCE(r.units,0) held FROM royal_restock a
-        LEFT JOIN royal_reserved_skus r ON r.sku=a.sku ORDER BY a.requested`);
+        LEFT JOIN royal_allocated r ON r.sku=a.sku ORDER BY a.requested`);
       return json({alerts,rows:await staffRows(db,"SELECT email,consented_at FROM royal_subscriptions ORDER BY consented_at DESC")});
     }
     case "POST unsubscribe":
@@ -227,7 +265,7 @@ async function storeDesk(request,env,url) {
         if(path==="GET session")return json({role:"staff",email});
       } else if(path==="GET stockroom")return denied();
     }
-    if(path==="GET stockroom")return json({reserved:await staffRows(db,"SELECT sku,units FROM royal_reserved_skus WHERE units>?",0)});
+    if(path==="GET stockroom")return json({reserved:await staffRows(db,"SELECT a.sku,a.units,COALESCE((SELECT MAX(id) FROM royal_counts WHERE sku=a.sku),0) AS version FROM royal_allocated a WHERE a.sku<>?","")});
   }
   if(!owner){
     if(!["GET session","GET my-cases","POST case"].includes(path)) return denied();
@@ -248,8 +286,8 @@ async function storeDesk(request,env,url) {
     return json({ok:true});
   }
   if(!owner)return denied();
-  const result=await ownerDesk(db,path,url,d,user,email);
-  if(["POST clear-alert","POST calendar","POST draft","POST unsubscribe","POST fulfil","POST direct","POST stock","POST advertising","POST staff","POST partner","POST reply","GET permissions","POST revision"].includes(path)){
+  const result=await ownerDesk(db,path,url,d,user,email,env);
+  if(["POST refund","POST recount","POST clear-alert","POST calendar","POST draft","POST unsubscribe","POST fulfil","POST direct","POST stock","POST advertising","POST staff","POST partner","POST reply","GET permissions","POST revision"].includes(path)){
     // Never make a successful order update look like a failure because an audit write failed.
     try{await writeDesk(db,"INSERT INTO royal_events(action,status) VALUES(?,?)",path,result.status);}catch{console.error("Desk activity log unavailable");}
   }

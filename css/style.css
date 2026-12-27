@@ -1127,3 +1127,17 @@ dialog.photo-view[open] {display:flex;flex-direction:column}
 .inspect-area.enlarged {cursor:zoom-out}
 .inspect-area.enlarged img {width:max(170%,850px);max-width:none;height:auto}
 @media print{body[data-page=tracking] .panel button,body[data-page=tracking] .panel small:last-child {display:none}}
+/* Editorial palettes are confined to navigation and collection trim. */
+body[data-edit=royal] {--ribbon:#102451;--letter:#ffedcf}
+body[data-edit=berry] {--ribbon:#5a1c2b;--letter:#ffe3a9}
+body[data-edit=ivory] {--ribbon:#f5ead5;--letter:#392607}
+body[data-edit=onyx] {--ribbon:#141310;--letter:#f3daa2}
+body[data-edit=jade] {--ribbon:#113932;--letter:#ffeacf}
+body[data-edit]:not([data-theme]) .collection-band {background:var(--ribbon);color:var(--letter)}
+body[data-edit]:not([data-theme]) .collection-band a,body[data-edit]:not([data-theme]) .collection-band span {color:inherit}
+.stock-flag {display:block;color:#36533a;font-size:.89rem;margin:.4rem 0}
+.stock-flag:empty {display:none}
+#stock-rows button {display:block;margin-top:.35rem;min-height:44px}
+.house-fine {flex-wrap:wrap;row-gap:.6rem}
+.service-index {padding:1.25rem 0;display:flex;flex-wrap:wrap;gap:1.5rem;justify-content:center}
+.service-index a {display:flex;min-height:44px;align-items:center;text-decoration:underline;text-underline-offset:.3em}

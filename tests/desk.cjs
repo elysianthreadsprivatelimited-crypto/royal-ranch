@@ -123,7 +123,7 @@ test("Admin and partner views render with the same API responses used by the web
     }};
     vm.runInNewContext(source,context);await window.ready;
     if(!actor["oai-authenticated-user-id"]){assert.equal(find("#desk-app").hidden,true);continue;}
-    for(const key of ["home","listings","pricing","customers","orders","growth","payments","reports","fbm","support","advertising","mdirect","portal","search"]){
+    for(const key of ["home","alerts","listings","pricing","customers","orders","growth","payments","reports","fbm","support","advertising","mdirect","portal","search"]){
       location.hash="#"+key;await window.show();
       assert.equal(find("#desk-status").textContent,"",key);
       assert.ok(find("#desk-view").innerHTML.length>30);
@@ -334,4 +334,49 @@ test("Trending returns only recent aggregate product view rankings",async()=>{
   const r=await commerceTest("trending");
   assert.equal(r.status,200);assert.deepEqual(Object.keys(r.data),["ids"]);
   assert.ok(r.data.ids.includes(60));assert.ok(!r.data.ids.includes(123));
+});
+
+test("Owner recounts propagate to inventory, feed and order guard. No duplicate or stale edits",async()=>{
+  const originCheck=await commerceTest("availability");
+  const sku="RR-103-01-01",n=originCheck.data.inventory[sku];
+  assert.ok(n>0);
+  const payload={sku,id:103,count:0,checked:true,expected:n,version:0,reason:"Physical count"};
+  const update=(props,user)=>request("recount",{...payload,...props},user);
+  assert.equal((await update({},{})).status,401);
+  assert.equal((await update({},b)).status,403);
+  assert.equal((await update({checked:false})).status,400);
+  assert.equal((await update({count:-1})).status,400);
+  assert.equal((await update({expected:n+1})).status,409);
+  assert.equal((await update({})).status,200);
+  assert.equal((await update({})).status,409);
+  const state=async()=> (await commerceTest("availability")).data.inventory[sku];
+  assert.equal(await state(),0);
+  const variant=async()=>await (await worker).fetch(new Request(origin+"/api/payments/inventory?id=103"),env);
+  assert.equal((await (await variant()).json()).stock[sku],0);
+  const feed=await (await (await worker).fetch(new Request(origin+"/catalogue.xml"),env)).text();
+  assert.ok(feed.split(sku)[1]!==undefined);
+  assert.ok(feed.split("<item>").find(item=>item.includes(sku)).includes("out_of_stock"));
+  const stock=(await request("stockroom")).reserved.find(row=>row.sku===sku);
+  assert.equal((await update({expected:0,count:n,version:stock.version})).status,200);
+  assert.equal(await state(),n);
+  assert.equal((await update({})).status,409);
+  assert.equal((await request("alerts",null,{})).status,401);
+  assert.equal((await request("alerts",null,b)).status,403);
+  assert.equal((await request("alerts")).history[0].after_count,n);
+});
+test("Refund tracking requires a verified payment and a terminal order, with private provider reference",async()=>{
+ const reference=crypto.randomUUID(),phone="9111111111";
+ db.prepare("INSERT INTO royal_transfers (reference,total_paise,details) VALUES (?,?,?)").run(reference,10000,JSON.stringify({phone,items:[]}));
+ const refund={source:"transfer",reference,provider:"rfnd_01",checked:true,state:"Initiated"};
+ assert.equal((await request("refund",refund,b)).status,403);
+ assert.equal((await request("refund",refund)).status,400);
+ db.prepare("INSERT INTO royal_fulfilment (source,reference,stage,confirmed_at) VALUES ('transfer',?,'Cancelled',unixepoch())").run(reference);
+ const done={...refund,state:"Completed"};
+ assert.equal((await request("refund",done)).status,409);
+ assert.equal((await request("refund",refund)).status,200);
+ assert.equal((await request("refund",{...done,provider:"wrong_ref"})).status,409);
+ assert.equal((await request("refund",done)).status,200);
+ assert.equal((await request("refund",refund)).status,409);
+ const tracking=(await commerceTest("track",{reference,phone})).data;
+ assert.equal(tracking.refund,"Completed");assert.ok(!JSON.stringify(tracking).includes("rfnd_01"));
 });

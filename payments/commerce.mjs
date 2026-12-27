@@ -1,6 +1,14 @@
 // Only accept delivery information via POST. Order status never exposes private details.
 async function commerce(request,env,url) {
   const db=env.DB, route=request.method+" "+url.pathname.slice("/api/commerce/".length);
+  if(route==="GET availability"){
+    const held=await staffRows(db,"SELECT sku,units FROM royal_allocated WHERE units<>?",0);
+    const bySku=new Map(held.map(v=>[v.sku,v.units]));
+    const inventory={};
+    for(const p of products)if(p.verified)for(const v of inventoryFor(p))
+      inventory[v.sku]=p.availability==="InStock"?Math.max(0,v.units-(bySku.get(v.sku)||0)):0;
+    return json({inventory});
+  }
   if(route==="GET event")return json({sale:await activeEvent(db),now:Date.now()});
   // Rolling seven-day views. Return approved IDs only, never visitor data.
   if(route==="GET trending"){
@@ -33,7 +41,7 @@ async function commerce(request,env,url) {
     if(!option)return deskBad();
     await writeDesk(db,"DELETE FROM royal_restock WHERE requested<=unixepoch()-7776000");
     const res=await writeDesk(db,`INSERT INTO royal_restock(email,sku)
-      SELECT ?,? WHERE COALESCE((SELECT units FROM royal_reserved_skus WHERE sku=?),0)>=?
+      SELECT ?,? WHERE COALESCE((SELECT units FROM royal_allocated WHERE sku=?),0)>=?
       ON CONFLICT(email,sku) DO UPDATE SET requested=unixepoch()`,d.email.toLowerCase(),option.sku,option.sku,option.units);
     if(!res.meta.changes)return deskError(409,"Size available. Refresh this page.");
     return json({ok:true});
@@ -69,7 +77,7 @@ async function commerce(request,env,url) {
     const data=JSON.parse(row.details), digits=(d.phone||"").replace(/[\s()+-]/g,"");
     if(!(key && key===data.customerKey) && (!/^(?:91|0)?[6-9]\d{9}$/.test(digits) ||
       digits.slice(-10)!==String(data.phone).replace(/\D/g,"").slice(-10)))return miss();
-    return json({stage:row.stage,paid:!!row.paid,created:row.created_at,courier:row.courier,tracking:row.tracking,
+    return json({stage:row.stage,refund:row.refund,paid:!!row.paid,created:row.created_at,courier:row.courier,tracking:row.tracking,
       total:row.total_paise,discount:data.discount||0,savings:data.productSavings||0,
       items:data.items.map(({name,colour,size,qty,price,originalPrice,discountPercent})=>({name,colour,size,qty,price,originalPrice,discountPercent}))});
   }

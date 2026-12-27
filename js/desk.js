@@ -3,10 +3,12 @@
 (() => {
   "use strict";
   const $ = q => document.querySelector(q);
+  const year=$("#rr-year");
+  if(year)year.textContent=new Date().getFullYear();
   const gate=$("#gate"), app=$("#desk-app"), view=$("#desk-view"), status=$("#desk-status");
   const dialog=$("#desk-dialog"), range=$("#range"), nav=$("#sections");
   const sections = {
-    search:"Search",home:"Home",listings:"Listings and Inventory",pricing:"Pricing",
+    search:"Search",home:"Home",alerts:"Notifications",listings:"Listings and Inventory",pricing:"Pricing",
     customers:"Impressions and Customers",orders:"Orders and Returns",growth:"Growth",payments:"Payments",
     reports:"Reports",fbm:"FBM",support:"Support",advertising:"Advertising",mdirect:"mdirect",staff:"Staff & stock",studio:"Catalogue studio",calendar:"Promotions",permissions:"Stock alerts & email",audit:"Activity log",portal:"Partner portal"
   };
@@ -161,17 +163,22 @@
     const d=r.details;
     openDialog("Order details",`<p class="desk-ref">${esc(o.reference)}</p>
       <p>${esc(r.channel)} · ${money(r.total_paise/100)} · ${r.paid?"Confirmed "+date(r.paid):"Payment unconfirmed"}</p>
-      <p><strong>${esc(d.customer)}</strong> ${esc(d.phone)}</p><p>${esc(d.address)}</p>${d.billing?`<p>Billing · ${esc(d.billing)}</p>`:""}
+      <p><strong>${esc(d.customer)}</strong> ${esc(d.phone)}</p>${d.email?`<p>${esc(d.email)} · ${d.notify?"Order updates requested":"No email updates requested"}</p>`:""}<p>${esc(d.address)}</p>${d.billing?`<p>Billing · ${esc(d.billing)}</p>`:""}
       ${d.gift?`<p>Gift wrap · ${esc(d.note)}</p>`:""}
       ${table(["Product","Size / colour","Qty"],d.items.map(p=>[esc(p.name||"RR-"+p.id),esc(p.size+" · "+p.colour),num(p.qty)]))}
       ${d.discount?`<p>Promotion ${esc(d.promo)} · ${money(d.discount)} off</p>`:""}
       <form id="fulfil" class="desk-form">
         ${r.paid?"":'<label class="check"><input type="checkbox" name="confirm"> I have independently verified receipt of the full payment.</label>'}
-        <label>Fulfilment stage<select name="stage">${option(["New","Packing","Shipped","Delivered","Return requested","Returned","Cancelled"],r.stage)}</select></label>
+        <label>Fulfilment stage<select name="stage">${option(["New","Packing","Shipped","Out for delivery","Delivered","Return requested","Returned","Cancelled"],r.stage)}</select></label>
         ${field("Courier","courier",r.courier,60,false)}${field("Tracking number","tracking",r.tracking,100,false)}
         <label>Shipping or return notes<textarea name="note" maxlength="500">${esc(r.note)}</textarea></label>
         <small>This records the status only. It does not move money, send messages or book a courier.</small>
-        ${submit("Save order status")}</form>`);
+        ${submit("Save order status")}</form>
+      ${r.paid && ["Cancelled","Returned"].includes(r.stage)?`<h3>Full refund · ${esc(r.refund||"No record")}</h3>
+      ${r.refund!=="Completed"?`<form id="refund" class="desk-form"><label>Refund reference from the provider<input name="provider" required pattern="[A-Za-z0-9_\\-]{5,80}"></label>
+      <label class="check"><input type="checkbox" name="checked" required>I have verified the ${r.refund?"completed":"initiated"} full refund with the provider. This record updates tracking only.</label>
+      ${submit(r.refund?"Record completion":"Record initiation")}</form>`:""}`:""}`);
+    if(dialog.querySelector?.("#refund"))$("#refund").onsubmit=e=>saveForm(e,"refund",d=>({...d,checked:d.checked==="on",state:r.refund?"Completed":"Initiated",source:o.source,reference:o.reference}));
     $("#fulfil").onsubmit=e=>saveForm(e,"fulfil",d=>({...d,confirm:d.confirm==="on",reference:o.reference,source:o.source,revision:r.revision}));
   }
   function directBox(){
@@ -236,6 +243,7 @@
   }
   function renderStockroom(reserved,people){
     const held=new Map(reserved.map(r=>[r.sku,r.units]));
+    const versions=new Map(reserved.map(r=>[r.sku,r.version]));
     const catalogue=products.flatMap(p=>inventoryFor(p).map(v=>({
       ...v,p,available:Math.max(0,v.units-(held.get(v.sku)||0))
     })));
@@ -257,8 +265,19 @@
     function draw(){
       $("#matches").textContent=filtered.length?(start+1)+"–"+Math.min(filtered.length,start+30)+" of "+num(filtered.length):"No matching items";
       $("#stock-rows").innerHTML=table(["Code","Product","Colour","Size","Price","Discount","Available"],filtered.slice(start,start+30).map(v=>[
-        esc(v.sku),sku(v.p),esc(v.colour),esc(v.size),money(v.p.price),v.p.discountPercent+"%",v.available
+        esc(v.sku),sku(v.p),esc(v.colour),esc(v.size),money(v.p.price),v.p.discountPercent+"%",owner()?num(v.available)+" "+button("Recount",`data-count="${v.sku}"`):num(v.available)
       ]));
+      if(owner())for(const b of view.querySelectorAll("[data-count]"))b.onclick=()=>{
+        const item=catalogue.find(v=>v.sku===b.dataset.count);
+        openDialog("Update available stock",`<form class="desk-form" id="recount">
+          <p>${esc(item.p.name)} · ${esc(item.colour)} · ${esc(item.size)} · ${item.sku}</p>
+          <p>Currently ${item.available} available. Exclude every reserved, sold or damaged unit. This update changes live availability immediately.</p>
+          <label>Verified free units (0 to ${item.units})<input name="count" required type="number" min="0" max="${item.units}" step="1"></label>
+          <label>Reason<input required minlength="3" maxlength="120" name="reason"></label>
+          <label class="check"><input type="checkbox" name="checked" required>I verified this count against current orders.</label>
+          ${submit("Update live inventory")}</form>`);
+        $("#recount").onsubmit=e=>saveForm(e,"recount",d=>({...d,checked:d.checked==="on",id:item.p.id,sku:item.sku,count:+d.count,expected:item.available,version:versions.get(item.sku)||0}));
+      };
       $("#stock-prev").disabled=start===0;
       $("#stock-next").disabled=start+30>=filtered.length;
     }
@@ -328,7 +347,7 @@
   async function calendar(seq){
     const {rows}=await api("calendar");
     if(seq!==revision)return;
-    const events=["Exclusive Luxury Sale","End-of-Season Sale","Festive Collection","Republic Day","Christmas and New Year","Summer Collection","Winter Collection","New Year","Valentine’s Day","Holi","Eid","Independence Day","Raksha Bandhan","Durga Puja","Dussehra","Diwali","Chhath Puja","Christmas","Black Friday","Cyber Monday","Wedding Season","Summer Sale","Winter Sale","Brand Anniversary","Weekend Special Sale"];
+    const events=["Exclusive Luxury Sale","End-of-Season Sale","Festive Collection","Republic Day","Christmas and New Year","Summer Collection","Winter Collection","New Year","Valentine’s Day","Holi","Eid","Independence Day","Raksha Bandhan","Durga Puja","Dussehra","Diwali","Dhanteras","Chhath Puja","Christmas","Black Friday","Cyber Monday","Wedding Season","Summer Sale","Winter Sale","Royal Ranch Anniversary Sale","Weekend Special Sale"];
     const dates=n=>esc(new Date(n).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}));
     view.innerHTML=panel("Schedule a promotion",`<form id="occasion" class="desk-form">
       <p>Enter India time. The newest active event takes priority. The better of this offer and ROYAL10 applies on each eligible line, capped at 30% combined. Cancel and reschedule to change a promotion.</p>
@@ -456,6 +475,10 @@
     }
   }
 
+  // Refresh passive notifications only while this owner view is visible.
+  if(typeof window.setInterval==="function")window.setInterval(()=>{
+    if(section==="alerts"&&owner()&&!document.hidden&&!dialog.open)show(true);
+  },60000);
   async function show(refresh=false,note=""){
     const seq=++revision;
     orderTask++;
@@ -471,6 +494,20 @@
     $("#range-label").hidden=!["home","customers","growth","reports"].includes(section);
     try {
       let html;
+      if(section==="alerts"){
+        const a=await api("alerts");if(seq!==revision)return;
+        const held=new Map(a.lines.map(v=>[v.sku,v.units]));
+        const low=products.flatMap(p=>inventoryFor(p).map(v=>[v.sku,p.name,v.size,Math.max(0,v.units-(held.get(v.sku)||0))])).filter(r=>r[3]<=1).sort((a,b)=>a[3]-b[3]);
+        view.innerHTML=panel("To review",`<div class="row"><a href="#payments">Pending payment · ${a.pending}</a>
+          <a href="#orders">Refunds to check · ${a.refunds}</a><a href="#permissions">Stock requests · ${a.restock}</a></div>
+          <p>These are dashboard alerts. Customer messages and refunds require separate confirmation.</p>`)+
+          panel("Checkout services",`<p>Razorpay gateway · ${esc(a.mode)} / Payment page · ${a.hosted?"enabled":"off"} / UPI QR · ${a.upi?"enabled":"off"} / Transfer · ${a.bank?"enabled":"off"}</p>
+          <p>Automatic email, SMS and WhatsApp delivery are unconfigured. Contact only customers who requested updates.</p>`)+
+          panel("Recent orders",table(["Date","Order","Total","Payment","Stage","Refund"],a.recent.map(r=>[date(r.created_at),esc(r.reference),money(r.total_paise/100),r.paid?"Confirmed":"Pending",esc(r.stage),esc(r.refund||"—")])))+
+          panel(`Low stock · ${low.length} sizes at one unit or less`,`<a class="text-link" href="#staff">Review stock by size</a>`+table(["Stock code","Style","Size","Units"],low.map(row=>row.map(esc))))+
+          panel("Latest stock changes",table(["Time","Size code","Before","After","Reason"],a.history.map(v=>[date(v.created_at),esc(v.sku),v.before_count,v.after_count,esc(v.reason)])));
+        status.textContent=note;return;
+      }
       if(section==="calendar"){await calendar(seq);if(seq===revision)status.textContent=note;return;}
       if(["studio","permissions","audit"].includes(section)){await manage(seq);if(seq===revision)status.textContent=note;return;}
       if(section==="staff"){
