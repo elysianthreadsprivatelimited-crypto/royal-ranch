@@ -124,7 +124,8 @@ function buyer(protocol,cart=[]) {
     },
     cart:()=>JSON.parse(vm.runInContext("JSON.stringify(loadCart())",context)),
     html:()=>vm.runInContext("summary(false)",context),
-    checkout:()=>location.href===base+"checkout.html",
+    checkout:()=>location.href.startsWith(base+"checkout.html?buy="),
+    selection:()=>JSON.parse(vm.runInContext("JSON.stringify(directPurchase(new URL(location.href).searchParams))",context)),
     evaluate:code=>vm.runInContext(code,context)
   };
 }
@@ -150,7 +151,9 @@ test("Buy now requires a size and sends the selected piece straight to the corre
       const size = p.sizes.at(-1);
       customer.submit(size,"checkout",p.colours.at(-1));
       assert.equal(customer.checkout(),true);
-      assert.deepEqual(customer.cart(),[{id:p.id,qty:1,colour:p.colours.at(-1),size}]);
+      assert.deepEqual(customer.cart(),[]);
+      assert.deepEqual(customer.selection(),[{id:p.id,qty:1,colour:p.colours.at(-1),size}]);
+      customer.evaluate("cart=directPurchase(new URL(location.href).searchParams)");
       assert.match(customer.html(),/Edit bag/);
       assert.doesNotMatch(customer.html(),/Preview only/);
       assert.ok(customer.html().includes(p.name));
@@ -158,7 +161,7 @@ test("Buy now requires a size and sends the selected piece straight to the corre
     }
   }
 });
-test("Quick shopping preserves previous items, merges a repeated size and blocks unavailable items",()=>{
+test("Buy now isolates a repeated size, preserves the original bag and blocks unavailable items",()=>{
   const original = {id:1,qty:1,colour:"Black",size:"L"};
   const customer = buyer("https:",[original]);
   assert.ok(customer.open(103).includes("other bag items"));
@@ -166,7 +169,8 @@ test("Quick shopping preserves previous items, merges a repeated size and blocks
   assert.equal(customer.checkout(),false);
   customer.open(103);
   customer.submit("S","checkout","Ivory");
-  assert.deepEqual(customer.cart(),[original,{id:103,colour:"Ivory",size:"S",qty:2}]);
+  assert.deepEqual(customer.cart(),[original,{id:103,colour:"Ivory",size:"S",qty:1}]);
+  assert.deepEqual(customer.selection(),[{id:103,colour:"Ivory",size:"S",qty:1}]);
   assert.ok(customer.checkout());
   assert.equal(customer.evaluate('productById(103).availability="OutOfStock"; card(productById(103)).includes("data-buy")'),false);
   assert.equal(customer.evaluate('productById(104).verified=false; card(productById(104)).includes("data-buy")'),false);
@@ -220,8 +224,9 @@ test("Product pages use the chosen size and the same checkout as the collection"
     assert.match(find("#product-view").innerHTML,/class="btn buy-now" type="submit" value="checkout">Buy now/);
     form.elements.size.value = size;
     form.onsubmit({preventDefault(){},submitter:{value:"checkout"}});
-    assert.equal(location.href,document.baseURI+"checkout.html");
-    assert.deepEqual(JSON.parse(context.localStorage["royal.cart"]),[{id:p.id,colour:p.colours[0],size,qty:1}]);
+    assert.equal(location.href.split("?")[0],document.baseURI+"checkout.html");
+    assert.equal(context.localStorage["royal.cart"],undefined);
+    assert.deepEqual(JSON.parse(vm.runInContext("JSON.stringify(directPurchase(new URL(location.href).searchParams))",context)),[{id:p.id,colour:p.colours[0],size,qty:1}]);
   }
 });
 
@@ -312,4 +317,16 @@ test("Concierge gives catalogue-only recommendations, budgets and Hindi help",()
   assert.match(user.evaluate('assistantReply("compare")'),/compare.html/);
   assert.match(user.evaluate('assistantReply("Track order")'),/tracking.html/);
   assert.ok(user.evaluate('typoMatches("sneekers").length')>0);
+});
+
+test("Standalone checkout validates sku, quantity and catalogue price across every size",()=>{
+  const flow=buyer("https:");
+  assert.equal(flow.evaluate(`products.every(p=>inventoryFor(p).every(v=>{
+    const buy=qty=>directPurchase(new URLSearchParams({buy:v.sku,qty,price:1}));
+    const order=buy(v.units);
+    return !buy(0).length && !buy(v.units+1).length && !buy(0.5).length &&
+       order.length===1 && order[0].size===v.size && order[0].qty===v.units &&
+       bagTotals(order,"",products).total===p.price*v.units;
+  }))`),true);
+  assert.equal(flow.evaluate("directPurchase(new URLSearchParams('buy=bad&qty=1')).length"),0);
 });

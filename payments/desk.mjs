@@ -122,7 +122,16 @@ async function ownerDesk(db,path,url,d,user,email) {
   switch(path) {
     case "GET calendar":return json({rows:await staffRows(db,"SELECT * FROM royal_calendar ORDER BY id DESC LIMIT 200")});
     case "POST calendar":return saveEvent(db,d);
-    case "GET permissions":return json({rows:await staffRows(db,"SELECT email,consented_at FROM royal_subscriptions ORDER BY consented_at DESC")});
+    case "POST clear-alert":
+      if(!deskInt(d.id,2147483647,1))return deskBad();
+      await writeDesk(db,"DELETE FROM royal_restock WHERE id=?",d.id);
+      return json({ok:true});
+    case "GET permissions":{
+      await writeDesk(db,"DELETE FROM royal_restock WHERE requested<=unixepoch()-7776000");
+      const alerts=await staffRows(db,`SELECT a.*,COALESCE(r.units,0) held FROM royal_restock a
+        LEFT JOIN royal_reserved_skus r ON r.sku=a.sku ORDER BY a.requested`);
+      return json({alerts,rows:await staffRows(db,"SELECT email,consented_at FROM royal_subscriptions ORDER BY consented_at DESC")});
+    }
     case "POST unsubscribe":
       if(!deskText(d.email,150,5))return deskBad();
       await writeDesk(db,"DELETE FROM royal_subscriptions WHERE email=?",d.email.toLowerCase());
@@ -240,7 +249,7 @@ async function storeDesk(request,env,url) {
   }
   if(!owner)return denied();
   const result=await ownerDesk(db,path,url,d,user,email);
-  if(["POST calendar","POST draft","POST unsubscribe","POST fulfil","POST direct","POST stock","POST advertising","POST staff","POST partner","POST reply","GET permissions","POST revision"].includes(path)){
+  if(["POST clear-alert","POST calendar","POST draft","POST unsubscribe","POST fulfil","POST direct","POST stock","POST advertising","POST staff","POST partner","POST reply","GET permissions","POST revision"].includes(path)){
     // Never make a successful order update look like a failure because an audit write failed.
     try{await writeDesk(db,"INSERT INTO royal_events(action,status) VALUES(?,?)",path,result.status);}catch{console.error("Desk activity log unavailable");}
   }

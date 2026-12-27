@@ -2,6 +2,13 @@
 async function commerce(request,env,url) {
   const db=env.DB, route=request.method+" "+url.pathname.slice("/api/commerce/".length);
   if(route==="GET event")return json({sale:await activeEvent(db),now:Date.now()});
+  // Rolling seven-day views. Return approved IDs only, never visitor data.
+  if(route==="GET trending"){
+    const rows=await staffRows(db,`SELECT product FROM royal_activity WHERE kind='view'
+      AND day BETWEEN ? AND ? GROUP BY product HAVING SUM(n)>=2
+      ORDER BY SUM(n) DESC,product LIMIT 4`,indiaDay(Date.now()-6*86400000),indiaDay(Date.now()));
+    return json({ids:rows.map(r=>r.product).filter(id=>byId.get(id)?.verified)});
+  }
   if(route==="GET bestsellers"){
     const top=await staffRows(db,deskOrders+`SELECT json_extract(item.value,'$.id') id,
       sum(json_extract(item.value,'$.qty')) n FROM ledger,json_each(details,'$.items') item
@@ -17,6 +24,19 @@ async function commerce(request,env,url) {
     if(raw.length>4096)return deskBad();
     try{d=JSON.parse(raw);}catch{return deskBad();}
     if(!d||Array.isArray(d)||typeof d!=="object")return deskBad();
+  }
+  if(route==="POST restock"){
+    if(d.consent!==true||!deskText(d.email,150,5)||!/^[a-z0-9][\w.+-]*@[a-z0-9.-]+\.[a-z]{2,}$/i.test(d.email)||
+      !deskText(d.sku,17)||!/^RR-\d{3,8}-\d{2}-\d{2}$/.test(d.sku))return deskBad();
+    const p=byId.get(Number(d.sku.split("-")[1]));
+    const option=p?.verified && inventoryFor(p).find(v=>v.sku===d.sku);
+    if(!option)return deskBad();
+    await writeDesk(db,"DELETE FROM royal_restock WHERE requested<=unixepoch()-7776000");
+    const res=await writeDesk(db,`INSERT INTO royal_restock(email,sku)
+      SELECT ?,? WHERE COALESCE((SELECT units FROM royal_reserved_skus WHERE sku=?),0)>=?
+      ON CONFLICT(email,sku) DO UPDATE SET requested=unixepoch()`,d.email.toLowerCase(),option.sku,option.sku,option.units);
+    if(!res.meta.changes)return deskError(409,"Size available. Refresh this page.");
+    return json({ok:true});
   }
   if(route==="POST subscribe"){
     if(d.consent!==true||!deskText(d.email,150,5)||!/^[a-z0-9][\w.+-]*@[a-z0-9.-]+\.[a-z]{2,}$/i.test(d.email))return deskBad();
@@ -91,7 +111,7 @@ async function saveEvent(db,d){
     return json({ok:true});
   }
   const {title,theme,scope,rate,begins,ends}=d;
-  if(!deskText(title,50,3)||/[<>]/.test(title)||!["gold","berry","jade","sapphire"].includes(theme)||
+  if(!deskText(title,50,3)||/[<>]/.test(title)||!["gold","berry","jade","sapphire","onyx","ivory","royal"].includes(theme)||
     !deskInt(rate,10,5)||!Number.isSafeInteger(begins)||!Number.isSafeInteger(ends)||begins>=ends||
     ends<=Date.now()||begins<0||ends>Date.now()+3*366*86400000||
     !(scope==="All"||products.some(p=>scope===p.category||scope==="RR-"+p.id)))return deskBad();
@@ -103,12 +123,12 @@ async function limitRequests(request,db,url){
   const ip=request.headers.get("cf-connecting-ip");
   if(!ip||!db||request.method!=="POST")return false;
   const path=url.pathname;
-  if(!["/api/commerce/subscribe","/api/commerce/track","/api/payments/transfer","/api/payments/order","/api/reviews/submit"].includes(path))return false;
+  if(!["/api/commerce/restock","/api/commerce/subscribe","/api/commerce/track","/api/payments/transfer","/api/payments/order","/api/reviews/submit"].includes(path))return false;
   const now=Math.floor(Date.now()/60000);
   const bytes=await crypto.subtle.digest("SHA-256",encode([now,path,ip].join("|")));
   const key=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,"0")).join("");
   const record=await db.prepare(`INSERT INTO royal_limits(bucket,requests,expires) VALUES(?,1,?)
     ON CONFLICT(bucket) DO UPDATE SET requests=requests+1 RETURNING requests`).bind(key,now+1).first();
   if(record.requests===1)await writeDesk(db,"DELETE FROM royal_limits WHERE expires<=?",now);
-  return record.requests>(path.endsWith("/subscribe")?5:20);
+  return record.requests>(/\/(subscribe|restock)$/.test(path)?5:20);
 }

@@ -308,3 +308,30 @@ test("Repeated subscription submissions are limited without retaining client IPs
   for(let n=1;n<=6;n++)assert.equal((await commerceTest("subscribe",{consent:true,email:"sample@example.test"},actor)).status,n===6?429:200);
   assert.doesNotMatch(JSON.stringify(db.prepare("SELECT * FROM royal_limits").all()),/192\.0\.2\.1/);
 });
+
+test("Only a sold-out SKU can have a consented stock request. Access is owner-only.",async()=>{
+  const sku="RR-002-01-01",payload={email:"new@example.test",sku,consent:true};
+  const visit=(p=payload)=>commerceTest("restock",p);
+  assert.equal((await visit({...payload,sku:"RR-000-01-01"})).status,400);
+  assert.equal((await visit()).status,409);
+  db.prepare("insert into royal_transfers(reference,total_paise,details) values(?,?,?)").run("stock-alert-test",3000,JSON.stringify({items:[{sku,qty:5}]}));
+  assert.equal((await visit({...payload,consent:false})).status,400);
+  assert.equal((await commerceTest("restock",payload,{},"https://unknown.example")).status,403);
+  for(let i=0;i<2;i++)assert.equal((await visit()).status,200);
+  assert.equal((await request("permissions",null,b)).status,403);
+  const {alerts}=await request("permissions");
+  assert.equal(alerts.length,1);assert.equal(alerts[0].held,5);
+  db.exec("DELETE FROM royal_transfers WHERE reference='stock-alert-test'");
+  assert.equal((await request("permissions")).alerts[0].held,0);
+  const data={id:alerts[0].id};
+  assert.equal((await request("clear-alert",data,{})).status,401);
+  assert.equal((await request("clear-alert",data)).status,200);
+  assert.deepEqual((await request("permissions")).alerts,[]);
+});
+test("Trending returns only recent aggregate product view rankings",async()=>{
+  db.prepare("insert into royal_activity(day,kind,product,n) values(?,?,?,?)").run("2010-01-02","view",123,999);
+  await request("metrics",{events:[["view",60],["view",60],["view",60],["impression",69]]},{});
+  const r=await commerceTest("trending");
+  assert.equal(r.status,200);assert.deepEqual(Object.keys(r.data),["ids"]);
+  assert.ok(r.data.ids.includes(60));assert.ok(!r.data.ids.includes(123));
+});

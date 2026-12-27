@@ -131,10 +131,34 @@ test("Merchant feed uses reserved stock and gives every listing a direct style a
   assert.equal(response.status,200);
   const xml=await response.text();
   assert.equal((xml.match(/<item>/g)||[]).length,products.reduce((n,p)=>n+p.sizes.length,0));
+  assert.ok(xml.includes("<g:additional_image_link>") && xml.includes("<g:size_system>UK</g:size_system>"));
   assert.ok(xml.split("</item>")[0].includes("out_of_stock"));
   for (const p of products){
     const variant=inventoryFor(p)[0];
     assert.ok(xml.includes(productInfo(p).url+"?sku="+variant.sku));
   }
   assert.ok(!xml.includes("bank")||!xml.includes("beneficiary"));
+});
+
+test("Every verified style has a working directory filter and a complete gallery",()=>{
+  const directory=read("collections.html");
+  const groups=new Set();
+  for(const p of products){
+    const group=catalog.styleGroup(p);
+    const target=p.category.toLowerCase()+".html?group="+encodeURIComponent(group);
+    groups.add(target);
+    assert.ok(directory.includes('href="'+target+'"'),target);
+    assert.ok([p.detailImage,p.image,p.shareImage,...(p.photos||[])].every(f=>fs.existsSync(path.join(root,f))));
+  }
+  assert.equal(groups.size,(directory.match(/html\?group=/g)||[]).length);
+});
+
+test("Seasonal calendar changes themes without changing selling prices",()=>{
+  const code=read("js/main.js");
+  const choose=vm.runInNewContext(code.slice(code.indexOf("function seasonalEdit"),code.indexOf("function setSeason"))+";seasonalEdit");
+  for(const [day,theme] of [["01-14","ivory"],["02-01","berry"],["06-20","ivory"],["08-05","royal"],["11-04","jade"],["12-27","onyx"]]){
+    const [,palette,url]=choose("2027-"+day);
+    assert.equal(theme,palette);
+    assert.ok(fs.existsSync(path.join(root,url.split("?")[0])));
+  }
 });

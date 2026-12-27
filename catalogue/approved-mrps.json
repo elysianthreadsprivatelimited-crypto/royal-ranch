@@ -3,1452 +3,1889 @@
     "mrp": 155799,
     "shade": "Black",
     "image": "images/men-1.webp",
-    "detail": "images/detail/rr-1.webp"
+    "detail": "images/detail/rr-1.webp",
+    "share": "images/share/rr-1.jpg"
   },
   "2": {
     "mrp": 219999,
     "shade": "Champagne",
     "image": "images/women-1.webp",
-    "detail": "images/detail/rr-2.webp"
+    "detail": "images/detail/rr-2.webp",
+    "share": "images/share/rr-2.jpg"
   },
   "3": {
     "mrp": 111799,
     "shade": "Black",
     "image": "images/accessories-1.webp",
-    "detail": "images/detail/rr-3.webp"
+    "detail": "images/detail/rr-3.webp",
+    "share": "images/share/rr-3.jpg"
   },
   "4": {
     "mrp": 59149,
     "shade": "Black",
     "image": "images/shoes-1.webp",
-    "detail": "images/detail/rr-4.webp"
+    "detail": "images/detail/rr-4.webp",
+    "share": "images/share/rr-4.jpg"
   },
   "5": {
     "mrp": 53009,
     "shade": "Ivory",
     "image": "images/kids-1.webp",
-    "detail": "images/detail/rr-5.webp"
+    "detail": "images/detail/rr-5.webp",
+    "share": "images/share/rr-5.jpg"
   },
   "6": {
     "mrp": 151059,
     "shade": "Black",
     "image": "images/evening-1.webp",
-    "detail": "images/detail/rr-6.webp"
+    "detail": "images/detail/rr-6.webp",
+    "share": "images/share/rr-6.jpg"
   },
   "7": {
     "mrp": 50599,
     "shade": "Olive",
     "image": "images/men-2.webp",
-    "detail": "images/detail/rr-7.webp"
+    "detail": "images/detail/rr-7.webp",
+    "share": "images/share/rr-7.jpg"
   },
   "8": {
     "mrp": 464999,
     "shade": "Black",
     "image": "images/women-2.webp",
-    "detail": "images/detail/rr-8.webp"
+    "detail": "images/detail/rr-8.webp",
+    "share": "images/share/rr-8.jpg"
   },
   "9": {
     "mrp": 167199,
     "shade": "Gold",
     "image": "images/accessories-2.webp",
-    "detail": "images/detail/rr-9.webp"
+    "detail": "images/detail/rr-9.webp",
+    "share": "images/share/rr-9.jpg"
   },
   "10": {
     "mrp": 32999,
     "shade": "Ivory",
     "image": "images/shoes-2.webp",
-    "detail": "images/detail/rr-10.webp"
+    "detail": "images/detail/rr-10.webp",
+    "share": "images/share/rr-10.jpg"
   },
   "11": {
     "mrp": 40799,
     "shade": "Pink",
     "image": "images/kids-2.webp",
-    "detail": "images/detail/rr-11.webp"
+    "detail": "images/detail/rr-11.webp",
+    "share": "images/share/rr-11.jpg"
   },
   "12": {
     "mrp": 130199,
     "shade": "Ivory",
     "image": "images/evening-2.webp",
-    "detail": "images/detail/rr-12.webp"
+    "detail": "images/detail/rr-12.webp",
+    "share": "images/share/rr-12.jpg"
   },
   "13": {
     "mrp": 131139,
     "shade": "Blue",
     "image": "images/men-3.webp",
-    "detail": "images/detail/rr-13.webp"
+    "detail": "images/detail/rr-13.webp",
+    "share": "images/share/rr-13.jpg"
   },
   "14": {
     "mrp": 296999,
     "shade": "Emerald",
     "image": "images/women-3.webp",
-    "detail": "images/detail/rr-14.webp"
+    "detail": "images/detail/rr-14.webp",
+    "share": "images/share/rr-14.jpg"
   },
   "15": {
     "mrp": 32999,
     "shade": "Burgundy",
     "image": "images/accessories-3.webp",
-    "detail": "images/detail/rr-15.webp"
+    "detail": "images/detail/rr-15.webp",
+    "share": "images/share/rr-15.jpg"
   },
   "16": {
     "mrp": 55099,
     "shade": "Brown",
     "image": "images/shoes-3.webp",
-    "detail": "images/detail/rr-16.webp"
+    "detail": "images/detail/rr-16.webp",
+    "share": "images/share/rr-16.jpg"
   },
   "17": {
     "mrp": 36499,
     "shade": "Navy",
     "image": "images/kids-3.webp",
-    "detail": "images/detail/rr-17.webp"
+    "detail": "images/detail/rr-17.webp",
+    "share": "images/share/rr-17.jpg"
   },
   "18": {
     "mrp": 1019999,
     "shade": "Gold",
     "image": "images/evening-3.webp",
-    "detail": "images/detail/rr-18.webp"
+    "detail": "images/detail/rr-18.webp",
+    "share": "images/share/rr-18.jpg"
   },
   "19": {
     "mrp": 121799,
     "shade": "Burgundy",
     "image": "images/men-4.webp",
-    "detail": "images/detail/rr-19.webp"
+    "detail": "images/detail/rr-19.webp",
+    "share": "images/share/rr-19.jpg"
   },
   "20": {
     "mrp": 124099,
     "shade": "Pink",
     "image": "images/women-4.webp",
-    "detail": "images/detail/rr-20.webp"
+    "detail": "images/detail/rr-20.webp",
+    "share": "images/share/rr-20.jpg"
   },
   "21": {
     "mrp": 142499,
     "shade": "Gold",
     "image": "images/accessories-4.webp",
-    "detail": "images/detail/rr-21.webp"
+    "detail": "images/detail/rr-21.webp",
+    "share": "images/share/rr-21.jpg"
   },
   "22": {
     "mrp": 66499,
     "shade": "Gold",
     "image": "images/shoes-4.webp",
-    "detail": "images/detail/rr-22.webp"
+    "detail": "images/detail/rr-22.webp",
+    "share": "images/share/rr-22.jpg"
   },
   "23": {
     "mrp": 39959,
     "shade": "Green",
     "image": "images/kids-4.webp",
-    "detail": "images/detail/rr-23.webp"
+    "detail": "images/detail/rr-23.webp",
+    "share": "images/share/rr-23.jpg"
   },
   "24": {
     "mrp": 223999,
     "shade": "Emerald",
     "image": "images/evening-4.webp",
-    "detail": "images/detail/rr-24.webp"
+    "detail": "images/detail/rr-24.webp",
+    "share": "images/share/rr-24.jpg"
   },
   "25": {
     "mrp": 45499,
     "shade": "Ivory",
     "image": "images/men-5.webp",
-    "detail": "images/detail/rr-25.webp"
+    "detail": "images/detail/rr-25.webp",
+    "share": "images/share/rr-25.jpg"
   },
   "26": {
     "mrp": 191399,
     "shade": "Plum",
     "image": "images/women-5.webp",
-    "detail": "images/detail/rr-26.webp"
+    "detail": "images/detail/rr-26.webp",
+    "share": "images/share/rr-26.jpg"
   },
   "27": {
     "mrp": 43459,
     "shade": "Emerald",
     "image": "images/accessories-5.webp",
-    "detail": "images/detail/rr-27.webp"
+    "detail": "images/detail/rr-27.webp",
+    "share": "images/share/rr-27.jpg"
   },
   "28": {
     "mrp": 55609,
     "shade": "Black",
     "image": "images/shoes-5.webp",
-    "detail": "images/detail/rr-28.webp"
+    "detail": "images/detail/rr-28.webp",
+    "share": "images/share/rr-28.jpg"
   },
   "29": {
     "mrp": 32999,
     "shade": "Gold",
     "image": "images/kids-5.webp",
-    "detail": "images/detail/rr-29.webp"
+    "detail": "images/detail/rr-29.webp",
+    "share": "images/share/rr-29.jpg"
   },
   "30": {
     "mrp": 232499,
     "shade": "Red",
     "image": "images/evening-5.webp",
-    "detail": "images/detail/rr-30.webp"
+    "detail": "images/detail/rr-30.webp",
+    "share": "images/share/rr-30.jpg"
   },
   "31": {
     "mrp": 204999,
     "shade": "Pink",
     "image": "images/men-6.webp",
-    "detail": "images/detail/rr-31.webp"
+    "detail": "images/detail/rr-31.webp",
+    "share": "images/share/rr-31.jpg"
   },
   "32": {
     "mrp": 72899,
     "shade": "Blue",
     "image": "images/women-6.webp",
-    "detail": "images/detail/rr-32.webp"
+    "detail": "images/detail/rr-32.webp",
+    "share": "images/share/rr-32.jpg"
   },
   "33": {
     "mrp": 110399,
     "shade": "Brown",
     "image": "images/accessories-6.webp",
-    "detail": "images/detail/rr-33.webp"
+    "detail": "images/detail/rr-33.webp",
+    "share": "images/share/rr-33.jpg"
   },
   "34": {
     "mrp": 37499,
     "shade": "Red",
     "image": "images/shoes-6.webp",
-    "detail": "images/detail/rr-34.webp"
+    "detail": "images/detail/rr-34.webp",
+    "share": "images/share/rr-34.jpg"
   },
   "35": {
     "mrp": 47999,
     "shade": "Lilac",
     "image": "images/kids-6.webp",
-    "detail": "images/detail/rr-35.webp"
+    "detail": "images/detail/rr-35.webp",
+    "share": "images/share/rr-35.jpg"
   },
   "36": {
     "mrp": 73099,
     "shade": "Black",
     "image": "images/evening-6.webp",
-    "detail": "images/detail/rr-36.webp"
+    "detail": "images/detail/rr-36.webp",
+    "share": "images/share/rr-36.jpg"
   },
   "37": {
     "mrp": 119000,
     "shade": "Black",
     "image": "images/men-7.webp",
-    "detail": "images/detail/rr-37.webp"
+    "detail": "images/detail/rr-37.webp",
+    "share": "images/share/rr-37.jpg"
   },
   "38": {
     "mrp": 1054999,
     "shade": "Red",
     "image": "images/women-7.webp",
-    "detail": "images/detail/rr-38.webp"
+    "detail": "images/detail/rr-38.webp",
+    "share": "images/share/rr-38.jpg"
   },
   "39": {
     "mrp": 327599,
     "shade": "Emerald",
     "image": "images/accessories-7.webp",
-    "detail": "images/detail/rr-39.webp"
+    "detail": "images/detail/rr-39.webp",
+    "share": "images/share/rr-39.jpg"
   },
   "40": {
     "mrp": 45079,
     "shade": "Navy",
     "image": "images/shoes-7.webp",
-    "detail": "images/detail/rr-40.webp"
+    "detail": "images/detail/rr-40.webp",
+    "share": "images/share/rr-40.jpg"
   },
   "41": {
     "mrp": 36400,
     "shade": "Black",
     "image": "images/kids-7.webp",
-    "detail": "images/detail/rr-41.webp"
+    "detail": "images/detail/rr-41.webp",
+    "share": "images/share/rr-41.jpg"
   },
   "42": {
     "mrp": 413599,
     "shade": "Silver",
     "image": "images/evening-7.webp",
-    "detail": "images/detail/rr-42.webp"
+    "detail": "images/detail/rr-42.webp",
+    "share": "images/share/rr-42.jpg"
   },
   "43": {
     "mrp": 73599,
     "shade": "Brown",
     "image": "images/men-8.webp",
-    "detail": "images/detail/rr-43.webp"
+    "detail": "images/detail/rr-43.webp",
+    "share": "images/share/rr-43.jpg"
   },
   "44": {
     "mrp": 206799,
     "shade": "Black",
     "image": "images/women-8.webp",
-    "detail": "images/detail/rr-44.webp"
+    "detail": "images/detail/rr-44.webp",
+    "share": "images/share/rr-44.jpg"
   },
   "45": {
     "mrp": 37719,
     "shade": "Black",
     "image": "images/accessories-8.webp",
-    "detail": "images/detail/rr-45.webp"
+    "detail": "images/detail/rr-45.webp",
+    "share": "images/share/rr-45.jpg"
   },
   "46": {
     "mrp": 67199,
     "shade": "Ivory",
     "image": "images/shoes-8.webp",
-    "detail": "images/detail/rr-46.webp"
+    "detail": "images/detail/rr-46.webp",
+    "share": "images/share/rr-46.jpg"
   },
   "47": {
     "mrp": 53819,
     "shade": "Ivory",
     "image": "images/kids-8.webp",
-    "detail": "images/detail/rr-47.webp"
+    "detail": "images/detail/rr-47.webp",
+    "share": "images/share/rr-47.jpg"
   },
   "48": {
     "mrp": 161499,
     "shade": "Navy",
     "image": "images/evening-8.webp",
-    "detail": "images/detail/rr-48.webp"
+    "detail": "images/detail/rr-48.webp",
+    "share": "images/share/rr-48.jpg"
   },
   "49": {
     "mrp": 297499,
     "shade": "Gold",
     "image": "images/men-9.webp",
-    "detail": "images/detail/rr-49.webp"
+    "detail": "images/detail/rr-49.webp",
+    "share": "images/share/rr-49.jpg"
   },
   "50": {
     "mrp": 130899,
     "shade": "Green",
     "image": "images/women-9.webp",
-    "detail": "images/detail/rr-50.webp"
+    "detail": "images/detail/rr-50.webp",
+    "share": "images/share/rr-50.jpg"
   },
   "51": {
     "mrp": 242999,
     "shade": "Red",
     "image": "images/accessories-9.webp",
-    "detail": "images/detail/rr-51.webp"
+    "detail": "images/detail/rr-51.webp",
+    "share": "images/share/rr-51.jpg"
   },
   "52": {
     "mrp": 32999,
     "shade": "Tan",
     "image": "images/shoes-9.webp",
-    "detail": "images/detail/rr-52.webp"
+    "detail": "images/detail/rr-52.webp",
+    "share": "images/share/rr-52.jpg"
   },
   "53": {
     "mrp": 35199,
     "shade": "Blue",
     "image": "images/kids-9.webp",
-    "detail": "images/detail/rr-53.webp"
+    "detail": "images/detail/rr-53.webp",
+    "share": "images/share/rr-53.jpg"
   },
   "54": {
     "mrp": 101199,
     "shade": "Ivory",
     "image": "images/evening-9.webp",
-    "detail": "images/detail/rr-54.webp"
+    "detail": "images/detail/rr-54.webp",
+    "share": "images/share/rr-54.jpg"
   },
   "55": {
     "mrp": 37599,
     "shade": "Black",
     "image": "images/men-10.webp",
-    "detail": "images/detail/rr-55.webp"
+    "detail": "images/detail/rr-55.webp",
+    "share": "images/share/rr-55.jpg"
   },
   "56": {
     "mrp": 439999,
     "shade": "Ivory",
     "image": "images/women-10.webp",
-    "detail": "images/detail/rr-56.webp"
+    "detail": "images/detail/rr-56.webp",
+    "share": "images/share/rr-56.jpg"
   },
   "57": {
     "mrp": 68529,
     "shade": "Ivory",
     "image": "images/accessories-10.webp",
-    "detail": "images/detail/rr-57.webp"
+    "detail": "images/detail/rr-57.webp",
+    "share": "images/share/rr-57.jpg"
   },
   "58": {
     "mrp": 32999,
     "shade": "Emerald",
     "image": "images/shoes-10.webp",
-    "detail": "images/detail/rr-58.webp"
+    "detail": "images/detail/rr-58.webp",
+    "share": "images/share/rr-58.jpg"
   },
   "59": {
     "mrp": 52079,
     "shade": "Yellow",
     "image": "images/kids-10.webp",
-    "detail": "images/detail/rr-59.webp"
+    "detail": "images/detail/rr-59.webp",
+    "share": "images/share/rr-59.jpg"
   },
   "60": {
     "mrp": 54809,
     "shade": "Blue",
     "image": "images/evening-10.webp",
-    "detail": "images/detail/rr-60.webp"
+    "detail": "images/detail/rr-60.webp",
+    "share": "images/share/rr-60.jpg"
   },
   "61": {
     "mrp": 39009,
     "shade": "Sage",
     "image": "images/men-11.webp",
-    "detail": "images/detail/rr-61.webp"
+    "detail": "images/detail/rr-61.webp",
+    "share": "images/share/rr-61.jpg"
   },
   "62": {
     "mrp": 107999,
     "shade": "Gold",
     "image": "images/women-11.webp",
-    "detail": "images/detail/rr-62.webp"
+    "detail": "images/detail/rr-62.webp",
+    "share": "images/share/rr-62.jpg"
   },
   "63": {
     "mrp": 43679,
     "shade": "Black",
     "image": "images/accessories-11.webp",
-    "detail": "images/detail/rr-63.webp"
+    "detail": "images/detail/rr-63.webp",
+    "share": "images/share/rr-63.jpg"
   },
   "64": {
     "mrp": 64969,
     "shade": "Burgundy",
     "image": "images/shoes-11.webp",
-    "detail": "images/detail/rr-64.webp"
+    "detail": "images/detail/rr-64.webp",
+    "share": "images/share/rr-64.jpg"
   },
   "65": {
     "mrp": 51029,
     "shade": "Burgundy",
     "image": "images/kids-11.webp",
-    "detail": "images/detail/rr-65.webp"
+    "detail": "images/detail/rr-65.webp",
+    "share": "images/share/rr-65.jpg"
   },
   "66": {
     "mrp": 170199,
     "shade": "Black",
     "image": "images/evening-11.webp",
-    "detail": "images/detail/rr-66.webp"
+    "detail": "images/detail/rr-66.webp",
+    "share": "images/share/rr-66.jpg"
   },
   "67": {
     "mrp": 142499,
     "shade": "Ivory",
     "image": "images/men-12.webp",
-    "detail": "images/detail/rr-67.webp"
+    "detail": "images/detail/rr-67.webp",
+    "share": "images/share/rr-67.jpg"
   },
   "68": {
     "mrp": 143999,
     "shade": "Pink",
     "image": "images/women-12.webp",
-    "detail": "images/detail/rr-68.webp"
+    "detail": "images/detail/rr-68.webp",
+    "share": "images/share/rr-68.jpg"
   },
   "69": {
     "mrp": 33439,
     "shade": "Brown",
     "image": "images/accessories-12.webp",
-    "detail": "images/detail/rr-69.webp"
+    "detail": "images/detail/rr-69.webp",
+    "share": "images/share/rr-69.jpg"
   },
   "70": {
     "mrp": 69299,
     "shade": "Black",
     "image": "images/shoes-12.webp",
-    "detail": "images/detail/rr-70.webp"
+    "detail": "images/detail/rr-70.webp",
+    "share": "images/share/rr-70.jpg"
   },
   "71": {
     "mrp": 36899,
     "shade": "Navy",
     "image": "images/kids-12.webp",
-    "detail": "images/detail/rr-71.webp"
+    "detail": "images/detail/rr-71.webp",
+    "share": "images/share/rr-71.jpg"
   },
   "72": {
     "mrp": 83519,
     "shade": "Red",
     "image": "images/evening-12.webp",
-    "detail": "images/detail/rr-72.webp"
+    "detail": "images/detail/rr-72.webp",
+    "share": "images/share/rr-72.jpg"
   },
   "73": {
     "mrp": 38699,
     "shade": "Rust",
     "image": "images/men-13.webp",
-    "detail": "images/detail/rr-73.webp"
+    "detail": "images/detail/rr-73.webp",
+    "share": "images/share/rr-73.jpg"
   },
   "74": {
     "mrp": 244399,
     "shade": "Black",
     "image": "images/women-13.webp",
-    "detail": "images/detail/rr-74.webp"
+    "detail": "images/detail/rr-74.webp",
+    "share": "images/share/rr-74.jpg"
   },
   "75": {
     "mrp": 88109,
     "shade": "Tan",
     "image": "images/accessories-13.webp",
-    "detail": "images/detail/rr-75.webp"
+    "detail": "images/detail/rr-75.webp",
+    "share": "images/share/rr-75.jpg"
   },
   "76": {
     "mrp": 48879,
     "shade": "Ivory",
     "image": "images/shoes-13.webp",
-    "detail": "images/detail/rr-76.webp"
+    "detail": "images/detail/rr-76.webp",
+    "share": "images/share/rr-76.jpg"
   },
   "77": {
     "mrp": 32999,
     "shade": "Sage",
     "image": "images/kids-13.webp",
-    "detail": "images/detail/rr-77.webp"
+    "detail": "images/detail/rr-77.webp",
+    "share": "images/share/rr-77.jpg"
   },
   "78": {
     "mrp": 199199,
     "shade": "Navy",
     "image": "images/evening-13.webp",
-    "detail": "images/detail/rr-78.webp"
+    "detail": "images/detail/rr-78.webp",
+    "share": "images/share/rr-78.jpg"
   },
   "79": {
     "mrp": 64969,
     "shade": "Navy",
     "image": "images/men-14.webp",
-    "detail": "images/detail/rr-79.webp"
+    "detail": "images/detail/rr-79.webp",
+    "share": "images/share/rr-79.jpg"
   },
   "80": {
     "mrp": 73099,
     "shade": "Rust",
     "image": "images/women-14.webp",
-    "detail": "images/detail/rr-80.webp"
+    "detail": "images/detail/rr-80.webp",
+    "share": "images/share/rr-80.jpg"
   },
   "81": {
     "mrp": 43449,
     "shade": "Gold",
     "image": "images/accessories-14.webp",
-    "detail": "images/detail/rr-81.webp"
+    "detail": "images/detail/rr-81.webp",
+    "share": "images/share/rr-81.jpg"
   },
   "82": {
     "mrp": 32999,
     "shade": "Peach",
     "image": "images/shoes-14.webp",
-    "detail": "images/detail/rr-82.webp"
+    "detail": "images/detail/rr-82.webp",
+    "share": "images/share/rr-82.jpg"
   },
   "83": {
     "mrp": 53099,
     "shade": "Red",
     "image": "images/kids-14.webp",
-    "detail": "images/detail/rr-83.webp"
+    "detail": "images/detail/rr-83.webp",
+    "share": "images/share/rr-83.jpg"
   },
   "84": {
     "mrp": 288599,
     "shade": "Black",
     "image": "images/evening-14.webp",
-    "detail": "images/detail/rr-84.webp"
+    "detail": "images/detail/rr-84.webp",
+    "share": "images/share/rr-84.jpg"
   },
   "85": {
     "mrp": 132799,
     "shade": "Charcoal",
     "image": "images/men-15.webp",
-    "detail": "images/detail/rr-85.webp"
+    "detail": "images/detail/rr-85.webp",
+    "share": "images/share/rr-85.jpg"
   },
   "86": {
     "mrp": 289499,
     "shade": "Lilac",
     "image": "images/women-15.webp",
-    "detail": "images/detail/rr-86.webp"
+    "detail": "images/detail/rr-86.webp",
+    "share": "images/share/rr-86.jpg"
   },
   "87": {
     "mrp": 81200,
     "shade": "Red",
     "image": "images/accessories-15.webp",
-    "detail": "images/detail/rr-87.webp"
+    "detail": "images/detail/rr-87.webp",
+    "share": "images/share/rr-87.jpg"
   },
   "88": {
     "mrp": 79209,
     "shade": "Brown",
     "image": "images/shoes-15.webp",
-    "detail": "images/detail/rr-88.webp"
+    "detail": "images/detail/rr-88.webp",
+    "share": "images/share/rr-88.jpg"
   },
   "89": {
     "mrp": 38699,
     "shade": "Peach",
     "image": "images/kids-15.webp",
-    "detail": "images/detail/rr-89.webp"
+    "detail": "images/detail/rr-89.webp",
+    "share": "images/share/rr-89.jpg"
   },
   "90": {
     "mrp": 127499,
     "shade": "Peach",
     "image": "images/evening-15.webp",
-    "detail": "images/detail/rr-90.webp"
+    "detail": "images/detail/rr-90.webp",
+    "share": "images/share/rr-90.jpg"
   },
   "91": {
     "mrp": 55439,
     "shade": "Ochre",
     "image": "images/men-16.webp",
-    "detail": "images/detail/rr-91.webp"
+    "detail": "images/detail/rr-91.webp",
+    "share": "images/share/rr-91.jpg"
   },
   "92": {
     "mrp": 153899,
     "shade": "Red",
     "image": "images/women-16.webp",
-    "detail": "images/detail/rr-92.webp"
+    "detail": "images/detail/rr-92.webp",
+    "share": "images/share/rr-92.jpg"
   },
   "93": {
     "mrp": 935999,
     "shade": "Emerald",
     "image": "images/accessories-16.webp",
-    "detail": "images/detail/rr-93.webp"
+    "detail": "images/detail/rr-93.webp",
+    "share": "images/share/rr-93.jpg"
   },
   "94": {
     "mrp": 82559,
     "shade": "Silver",
     "image": "images/shoes-16.webp",
-    "detail": "images/detail/rr-94.webp"
+    "detail": "images/detail/rr-94.webp",
+    "share": "images/share/rr-94.jpg"
   },
   "95": {
     "mrp": 53759,
     "shade": "Blue",
     "image": "images/kids-16.webp",
-    "detail": "images/detail/rr-95.webp"
+    "detail": "images/detail/rr-95.webp",
+    "share": "images/share/rr-95.jpg"
   },
   "96": {
     "mrp": 103359,
     "shade": "Brown",
     "image": "images/evening-16.webp",
-    "detail": "images/detail/rr-96.webp"
+    "detail": "images/detail/rr-96.webp",
+    "share": "images/share/rr-96.jpg"
   },
   "97": {
     "mrp": 252299,
     "shade": "Ivory",
     "image": "images/category-1.webp",
-    "detail": "images/detail/rr-97.webp"
+    "detail": "images/detail/rr-97.webp",
+    "share": "images/share/rr-97.jpg"
   },
   "98": {
     "mrp": 845999,
     "shade": "Burgundy",
     "image": "images/category-2.webp",
-    "detail": "images/detail/rr-98.webp"
+    "detail": "images/detail/rr-98.webp",
+    "share": "images/share/rr-98.jpg"
   },
   "99": {
     "mrp": 92039,
     "shade": "Ivory",
     "image": "images/category-3.webp",
-    "detail": "images/detail/rr-99.webp"
+    "detail": "images/detail/rr-99.webp",
+    "share": "images/share/rr-99.jpg"
   },
   "100": {
     "mrp": 68999,
     "shade": "Brown",
     "image": "images/category-4.webp",
-    "detail": "images/detail/rr-100.webp"
+    "detail": "images/detail/rr-100.webp",
+    "share": "images/share/rr-100.jpg"
   },
   "101": {
     "mrp": 113599,
     "shade": "Black",
     "image": "images/category-5.webp",
-    "detail": "images/detail/rr-101.webp"
+    "detail": "images/detail/rr-101.webp",
+    "share": "images/share/rr-101.jpg"
   },
   "102": {
     "mrp": 79199,
     "shade": "Black",
     "image": "images/category-6.webp",
-    "detail": "images/detail/rr-102.webp"
+    "detail": "images/detail/rr-102.webp",
+    "share": "images/share/rr-102.jpg"
   },
   "103": {
     "mrp": 32999,
     "shade": "Ivory",
     "image": "images/winter/rr-w01.webp",
-    "detail": "images/detail/rr-103.webp"
+    "detail": "images/detail/rr-103.webp",
+    "share": "images/share/rr-103.jpg"
   },
   "104": {
     "mrp": 55299,
     "shade": "Camel",
     "image": "images/winter/rr-w02.webp",
-    "detail": "images/detail/rr-104.webp"
+    "detail": "images/detail/rr-104.webp",
+    "share": "images/share/rr-104.jpg"
   },
   "105": {
     "mrp": 43999,
     "shade": "Burgundy",
     "image": "images/winter/rr-w03.webp",
-    "detail": "images/detail/rr-105.webp"
+    "detail": "images/detail/rr-105.webp",
+    "share": "images/share/rr-105.jpg"
   },
   "106": {
     "mrp": 32999,
     "shade": "Forest Green",
     "image": "images/winter/rr-w04.webp",
-    "detail": "images/detail/rr-106.webp"
+    "detail": "images/detail/rr-106.webp",
+    "share": "images/share/rr-106.jpg"
   },
   "107": {
     "mrp": 51099,
     "shade": "Charcoal",
     "image": "images/winter/rr-w05.webp",
-    "detail": "images/detail/rr-107.webp"
+    "detail": "images/detail/rr-107.webp",
+    "share": "images/share/rr-107.jpg"
   },
   "108": {
     "mrp": 41499,
     "shade": "Cognac",
     "image": "images/winter/rr-w06.webp",
-    "detail": "images/detail/rr-108.webp"
+    "detail": "images/detail/rr-108.webp",
+    "share": "images/share/rr-108.jpg"
   },
   "109": {
     "mrp": 32999,
     "shade": "Rust",
     "image": "images/winter/rr-w07.webp",
-    "detail": "images/detail/rr-109.webp"
+    "detail": "images/detail/rr-109.webp",
+    "share": "images/share/rr-109.jpg"
   },
   "110": {
     "mrp": 57399,
     "shade": "Red",
     "image": "images/winter/rr-w08.webp",
-    "detail": "images/detail/rr-110.webp"
+    "detail": "images/detail/rr-110.webp",
+    "share": "images/share/rr-110.jpg"
   },
   "111": {
     "mrp": 38499,
     "shade": "Navy",
     "image": "images/winter/rr-w09.webp",
-    "detail": "images/detail/rr-111.webp"
+    "detail": "images/detail/rr-111.webp",
+    "share": "images/share/rr-111.jpg"
   },
   "112": {
     "mrp": 32999,
     "shade": "Burgundy",
     "image": "images/winter/rr-w10.webp",
-    "detail": "images/detail/rr-112.webp"
+    "detail": "images/detail/rr-112.webp",
+    "share": "images/share/rr-112.jpg"
   },
   "113": {
     "mrp": 32999,
     "shade": "Ivory",
     "image": "images/winter/rr-w11.webp",
-    "detail": "images/detail/rr-113.webp"
+    "detail": "images/detail/rr-113.webp",
+    "share": "images/share/rr-113.jpg"
   },
   "114": {
     "mrp": 36999,
     "shade": "Olive",
     "image": "images/winter/rr-w12.webp",
-    "detail": "images/detail/rr-114.webp"
+    "detail": "images/detail/rr-114.webp",
+    "share": "images/share/rr-114.jpg"
   },
   "115": {
     "mrp": 32999,
     "shade": "Espresso",
     "image": "images/winter/rr-w13.webp",
-    "detail": "images/detail/rr-115.webp"
+    "detail": "images/detail/rr-115.webp",
+    "share": "images/share/rr-115.jpg"
   },
   "116": {
     "mrp": 32999,
     "shade": "Navy",
     "image": "images/winter/rr-w14.webp",
-    "detail": "images/detail/rr-116.webp"
+    "detail": "images/detail/rr-116.webp",
+    "share": "images/share/rr-116.jpg"
   },
   "117": {
     "mrp": 32999,
     "shade": "Oxblood",
     "image": "images/winter/rr-w15.webp",
-    "detail": "images/detail/rr-117.webp"
+    "detail": "images/detail/rr-117.webp",
+    "share": "images/share/rr-117.jpg"
   },
   "118": {
     "mrp": 32999,
     "shade": "Lavender",
     "image": "images/winter/rr-w16.webp",
-    "detail": "images/detail/rr-118.webp"
+    "detail": "images/detail/rr-118.webp",
+    "share": "images/share/rr-118.jpg"
   },
   "119": {
     "mrp": 32999,
     "shade": "Teal",
     "image": "images/winter/rr-w17.webp",
-    "detail": "images/detail/rr-119.webp"
+    "detail": "images/detail/rr-119.webp",
+    "share": "images/share/rr-119.jpg"
   },
   "120": {
     "mrp": 36999,
     "shade": "Rust",
     "image": "images/winter/rr-w18.webp",
-    "detail": "images/detail/rr-120.webp"
+    "detail": "images/detail/rr-120.webp",
+    "share": "images/share/rr-120.jpg"
   },
   "121": {
     "mrp": 36499,
     "shade": "Pine",
     "image": "images/winter/rr-w19.webp",
-    "detail": "images/detail/rr-121.webp"
+    "detail": "images/detail/rr-121.webp",
+    "share": "images/share/rr-121.jpg"
   },
   "122": {
     "mrp": 46499,
     "shade": "Black",
     "image": "images/winter/rr-w20.webp",
-    "detail": "images/detail/rr-122.webp"
+    "detail": "images/detail/rr-122.webp",
+    "share": "images/share/rr-122.jpg"
   },
   "123": {
     "mrp": 49699,
     "shade": "Cream",
     "image": "images/winter/rr-w21.webp",
-    "detail": "images/detail/rr-123.webp"
+    "detail": "images/detail/rr-123.webp",
+    "share": "images/share/rr-123.jpg"
   },
   "124": {
     "mrp": 32999,
     "shade": "Chocolate",
     "image": "images/winter/rr-w22.webp",
-    "detail": "images/detail/rr-124.webp"
+    "detail": "images/detail/rr-124.webp",
+    "share": "images/share/rr-124.jpg"
   },
   "125": {
     "mrp": 32999,
     "shade": "Black",
     "image": "images/winter/rr-w23.webp",
-    "detail": "images/detail/rr-125.webp"
+    "detail": "images/detail/rr-125.webp",
+    "share": "images/share/rr-125.jpg"
   },
   "126": {
     "mrp": 32999,
     "shade": "Navy",
     "image": "images/winter/rr-w24.webp",
-    "detail": "images/detail/rr-126.webp"
+    "detail": "images/detail/rr-126.webp",
+    "share": "images/share/rr-126.jpg"
   },
   "127": {
     "mrp": 32999,
     "shade": "Merlot",
     "image": "images/winter/rr-w25.webp",
-    "detail": "images/detail/rr-127.webp"
+    "detail": "images/detail/rr-127.webp",
+    "share": "images/share/rr-127.jpg"
   },
   "128": {
     "mrp": 32999,
     "shade": "Camel",
     "image": "images/winter/rr-w26.webp",
-    "detail": "images/detail/rr-128.webp"
+    "detail": "images/detail/rr-128.webp",
+    "share": "images/share/rr-128.jpg"
   },
   "129": {
     "mrp": 32999,
     "shade": "Espresso",
     "image": "images/winter/rr-w27.webp",
-    "detail": "images/detail/rr-129.webp"
+    "detail": "images/detail/rr-129.webp",
+    "share": "images/share/rr-129.jpg"
   },
   "130": {
     "mrp": 32999,
     "shade": "Sky Blue",
     "image": "images/summer/rr-s01.webp",
-    "detail": "images/detail/rr-130.webp"
+    "detail": "images/detail/rr-130.webp",
+    "share": "images/share/rr-130.jpg"
   },
   "131": {
     "mrp": 32999,
     "shade": "Marigold",
     "image": "images/summer/rr-s02.webp",
-    "detail": "images/detail/rr-131.webp"
+    "detail": "images/detail/rr-131.webp",
+    "share": "images/share/rr-131.jpg"
   },
   "132": {
     "mrp": 32999,
     "shade": "Turquoise",
     "image": "images/summer/rr-s03.webp",
-    "detail": "images/detail/rr-132.webp"
+    "detail": "images/detail/rr-132.webp",
+    "share": "images/share/rr-132.jpg"
   },
   "133": {
     "mrp": 32999,
     "shade": "Pine",
     "image": "images/summer/rr-s04.webp",
-    "detail": "images/detail/rr-133.webp"
+    "detail": "images/detail/rr-133.webp",
+    "share": "images/share/rr-133.jpg"
   },
   "134": {
     "mrp": 32999,
     "shade": "Sky Blue",
     "image": "images/summer/rr-s05.webp",
-    "detail": "images/detail/rr-134.webp"
+    "detail": "images/detail/rr-134.webp",
+    "share": "images/share/rr-134.jpg"
   },
   "135": {
     "mrp": 32999,
     "shade": "Sand",
     "image": "images/summer/rr-s06.webp",
-    "detail": "images/detail/rr-135.webp"
+    "detail": "images/detail/rr-135.webp",
+    "share": "images/share/rr-135.jpg"
   },
   "136": {
     "mrp": 32999,
     "shade": "Rose Pink",
     "image": "images/summer/rr-s07.webp",
-    "detail": "images/detail/rr-136.webp"
+    "detail": "images/detail/rr-136.webp",
+    "share": "images/share/rr-136.jpg"
   },
   "137": {
     "mrp": 32999,
     "shade": "Blue",
     "image": "images/summer/rr-s08.webp",
-    "detail": "images/detail/rr-137.webp"
+    "detail": "images/detail/rr-137.webp",
+    "share": "images/share/rr-137.jpg"
   },
   "138": {
     "mrp": 32999,
     "shade": "Mint",
     "image": "images/summer/rr-s09.webp",
-    "detail": "images/detail/rr-138.webp"
+    "detail": "images/detail/rr-138.webp",
+    "share": "images/share/rr-138.jpg"
   },
   "139": {
     "mrp": 32999,
     "shade": "Terracotta",
     "image": "images/summer/rr-s10.webp",
-    "detail": "images/detail/rr-139.webp"
+    "detail": "images/detail/rr-139.webp",
+    "share": "images/share/rr-139.jpg"
   },
   "140": {
     "mrp": 32999,
     "shade": "Ivory",
     "image": "images/summer/rr-s11.webp",
-    "detail": "images/detail/rr-140.webp"
+    "detail": "images/detail/rr-140.webp",
+    "share": "images/share/rr-140.jpg"
   },
   "141": {
     "mrp": 32999,
     "shade": "Light Blue",
     "image": "images/summer/rr-s12.webp",
-    "detail": "images/detail/rr-141.webp"
+    "detail": "images/detail/rr-141.webp",
+    "share": "images/share/rr-141.jpg"
   },
   "142": {
     "mrp": 32999,
     "shade": "Tan",
     "image": "images/summer/rr-s13.webp",
-    "detail": "images/detail/rr-142.webp"
+    "detail": "images/detail/rr-142.webp",
+    "share": "images/share/rr-142.jpg"
   },
   "143": {
     "mrp": 32999,
     "shade": "Navy",
     "image": "images/summer/rr-s14.webp",
-    "detail": "images/detail/rr-143.webp"
+    "detail": "images/detail/rr-143.webp",
+    "share": "images/share/rr-143.jpg"
   },
   "144": {
     "mrp": 32999,
     "shade": "Natural",
     "image": "images/summer/rr-s15.webp",
-    "detail": "images/detail/rr-144.webp"
+    "detail": "images/detail/rr-144.webp",
+    "share": "images/share/rr-144.jpg"
   },
   "145": {
     "mrp": 32999,
     "shade": "Forest Green",
     "image": "images/summer/rr-s16.webp",
-    "detail": "images/detail/rr-145.webp"
+    "detail": "images/detail/rr-145.webp",
+    "share": "images/share/rr-145.jpg"
   },
   "146": {
     "mrp": 32999,
     "shade": "Cream",
     "image": "images/summer/rr-s17.webp",
-    "detail": "images/detail/rr-146.webp"
+    "detail": "images/detail/rr-146.webp",
+    "share": "images/share/rr-146.jpg"
   },
   "147": {
     "mrp": 32999,
     "shade": "Tortoise",
     "image": "images/summer/rr-s18.webp",
-    "detail": "images/detail/rr-147.webp"
+    "detail": "images/detail/rr-147.webp",
+    "share": "images/share/rr-147.jpg"
   },
   "148": {
     "mrp": 32999,
     "shade": "Emerald",
     "image": "images/boutique/rr-148.webp",
-    "detail": "images/detail/rr-148.webp"
+    "detail": "images/detail/rr-148.webp",
+    "share": "images/share/rr-148.jpg"
   },
   "149": {
     "mrp": 32999,
     "shade": "Ivory",
     "image": "images/boutique/rr-149.webp",
-    "detail": "images/detail/rr-149.webp"
+    "detail": "images/detail/rr-149.webp",
+    "share": "images/share/rr-149.jpg"
   },
   "150": {
     "mrp": 32999,
     "shade": "Rust",
     "image": "images/boutique/rr-150.webp",
-    "detail": "images/detail/rr-150.webp"
+    "detail": "images/detail/rr-150.webp",
+    "share": "images/share/rr-150.jpg"
   },
   "151": {
     "mrp": 32999,
     "shade": "Dusty Rose",
     "image": "images/boutique/rr-151.webp",
-    "detail": "images/detail/rr-151.webp"
+    "detail": "images/detail/rr-151.webp",
+    "share": "images/share/rr-151.jpg"
   },
   "152": {
     "mrp": 32999,
     "shade": "Blue",
     "image": "images/boutique/rr-152.webp",
-    "detail": "images/detail/rr-152.webp"
+    "detail": "images/detail/rr-152.webp",
+    "share": "images/share/rr-152.jpg"
   },
   "153": {
     "mrp": 32999,
     "shade": "Black",
     "image": "images/boutique/rr-153.webp",
-    "detail": "images/detail/rr-153.webp"
+    "detail": "images/detail/rr-153.webp",
+    "share": "images/share/rr-153.jpg"
   },
   "154": {
     "mrp": 32999,
     "shade": "Mint",
     "image": "images/boutique/rr-154.webp",
-    "detail": "images/detail/rr-154.webp"
+    "detail": "images/detail/rr-154.webp",
+    "share": "images/share/rr-154.jpg"
   },
   "155": {
     "mrp": 32999,
     "shade": "Plum",
     "image": "images/boutique/rr-155.webp",
-    "detail": "images/detail/rr-155.webp"
+    "detail": "images/detail/rr-155.webp",
+    "share": "images/share/rr-155.jpg"
   },
   "156": {
     "mrp": 32999,
     "shade": "Saffron",
     "image": "images/boutique/rr-156.webp",
-    "detail": "images/detail/rr-156.webp"
+    "detail": "images/detail/rr-156.webp",
+    "share": "images/share/rr-156.jpg"
   },
   "157": {
     "mrp": 32999,
     "shade": "Navy",
     "image": "images/boutique/rr-157.webp",
-    "detail": "images/detail/rr-157.webp"
+    "detail": "images/detail/rr-157.webp",
+    "share": "images/share/rr-157.jpg"
   },
   "158": {
     "mrp": 32999,
     "shade": "Crimson",
     "image": "images/boutique/rr-158.webp",
-    "detail": "images/detail/rr-158.webp"
+    "detail": "images/detail/rr-158.webp",
+    "share": "images/share/rr-158.jpg"
   },
   "159": {
     "mrp": 32999,
     "shade": "Champagne",
     "image": "images/boutique/rr-159.webp",
-    "detail": "images/detail/rr-159.webp"
+    "detail": "images/detail/rr-159.webp",
+    "share": "images/share/rr-159.jpg"
   },
   "160": {
     "mrp": 32999,
     "shade": "Teal",
     "image": "images/boutique/rr-160.webp",
-    "detail": "images/detail/rr-160.webp"
+    "detail": "images/detail/rr-160.webp",
+    "share": "images/share/rr-160.jpg"
   },
   "161": {
     "mrp": 32999,
     "shade": "Tobacco",
     "image": "images/boutique/rr-161.webp",
-    "detail": "images/detail/rr-161.webp"
+    "detail": "images/detail/rr-161.webp",
+    "share": "images/share/rr-161.jpg"
   },
   "162": {
     "mrp": 32999,
     "shade": "Ivory",
     "image": "images/boutique/rr-162.webp",
-    "detail": "images/detail/rr-162.webp"
+    "detail": "images/detail/rr-162.webp",
+    "share": "images/share/rr-162.jpg"
   },
   "163": {
     "mrp": 32999,
     "shade": "Forest Green",
     "image": "images/boutique/rr-163.webp",
-    "detail": "images/detail/rr-163.webp"
+    "detail": "images/detail/rr-163.webp",
+    "share": "images/share/rr-163.jpg"
   },
   "164": {
     "mrp": 32999,
     "shade": "Sky Blue",
     "image": "images/boutique/rr-164.webp",
-    "detail": "images/detail/rr-164.webp"
+    "detail": "images/detail/rr-164.webp",
+    "share": "images/share/rr-164.jpg"
   },
   "165": {
     "mrp": 32999,
     "shade": "Navy",
     "image": "images/boutique/rr-165.webp",
-    "detail": "images/detail/rr-165.webp"
+    "detail": "images/detail/rr-165.webp",
+    "share": "images/share/rr-165.jpg"
   },
   "166": {
     "mrp": 32999,
     "shade": "Burgundy",
     "image": "images/boutique/rr-166.webp",
-    "detail": "images/detail/rr-166.webp"
+    "detail": "images/detail/rr-166.webp",
+    "share": "images/share/rr-166.jpg"
   },
   "167": {
     "mrp": 32999,
     "shade": "Saffron",
     "image": "images/boutique/rr-167.webp",
-    "detail": "images/detail/rr-167.webp"
+    "detail": "images/detail/rr-167.webp",
+    "share": "images/share/rr-167.jpg"
   },
   "168": {
     "mrp": 32999,
     "shade": "Slate Blue",
     "image": "images/boutique/rr-168.webp",
-    "detail": "images/detail/rr-168.webp"
+    "detail": "images/detail/rr-168.webp",
+    "share": "images/share/rr-168.jpg"
   },
   "169": {
     "mrp": 32999,
     "shade": "Olive",
     "image": "images/boutique/rr-169.webp",
-    "detail": "images/detail/rr-169.webp"
+    "detail": "images/detail/rr-169.webp",
+    "share": "images/share/rr-169.jpg"
   },
   "170": {
     "mrp": 32999,
     "shade": "Sand",
     "image": "images/boutique/rr-170.webp",
-    "detail": "images/detail/rr-170.webp"
+    "detail": "images/detail/rr-170.webp",
+    "share": "images/share/rr-170.jpg"
   },
   "171": {
     "mrp": 32999,
     "shade": "Black",
     "image": "images/boutique/rr-171.webp",
-    "detail": "images/detail/rr-171.webp"
+    "detail": "images/detail/rr-171.webp",
+    "share": "images/share/rr-171.jpg"
   },
   "172": {
     "mrp": 32999,
     "shade": "Blue",
     "image": "images/boutique/rr-172.webp",
-    "detail": "images/detail/rr-172.webp"
+    "detail": "images/detail/rr-172.webp",
+    "share": "images/share/rr-172.jpg"
   },
   "173": {
     "mrp": 32999,
     "shade": "Peach",
     "image": "images/boutique/rr-173.webp",
-    "detail": "images/detail/rr-173.webp"
+    "detail": "images/detail/rr-173.webp",
+    "share": "images/share/rr-173.jpg"
   },
   "174": {
     "mrp": 32999,
     "shade": "Olive",
     "image": "images/boutique/rr-174.webp",
-    "detail": "images/detail/rr-174.webp"
+    "detail": "images/detail/rr-174.webp",
+    "share": "images/share/rr-174.jpg"
   },
   "175": {
     "mrp": 32999,
     "shade": "Navy",
     "image": "images/boutique/rr-175.webp",
-    "detail": "images/detail/rr-175.webp"
+    "detail": "images/detail/rr-175.webp",
+    "share": "images/share/rr-175.jpg"
   },
   "176": {
     "mrp": 32999,
     "shade": "Lemon",
     "image": "images/boutique/rr-176.webp",
-    "detail": "images/detail/rr-176.webp"
+    "detail": "images/detail/rr-176.webp",
+    "share": "images/share/rr-176.jpg"
   },
   "177": {
     "mrp": 32999,
     "shade": "Red",
     "image": "images/boutique/rr-177.webp",
-    "detail": "images/detail/rr-177.webp"
+    "detail": "images/detail/rr-177.webp",
+    "share": "images/share/rr-177.jpg"
   },
   "178": {
     "mrp": 32999,
     "shade": "Lilac",
     "image": "images/boutique/rr-178.webp",
-    "detail": "images/detail/rr-178.webp"
+    "detail": "images/detail/rr-178.webp",
+    "share": "images/share/rr-178.jpg"
   },
   "179": {
     "mrp": 32999,
     "shade": "Teal",
     "image": "images/boutique/rr-179.webp",
-    "detail": "images/detail/rr-179.webp"
+    "detail": "images/detail/rr-179.webp",
+    "share": "images/share/rr-179.jpg"
   },
   "180": {
     "mrp": 32999,
     "shade": "Red",
     "image": "images/boutique/rr-180.webp",
-    "detail": "images/detail/rr-180.webp"
+    "detail": "images/detail/rr-180.webp",
+    "share": "images/share/rr-180.jpg"
   },
   "181": {
     "mrp": 32999,
     "shade": "Sand",
     "image": "images/boutique/rr-181.webp",
-    "detail": "images/detail/rr-181.webp"
+    "detail": "images/detail/rr-181.webp",
+    "share": "images/share/rr-181.jpg"
   },
   "182": {
     "mrp": 32999,
     "shade": "Mint",
     "image": "images/boutique/rr-182.webp",
-    "detail": "images/detail/rr-182.webp"
+    "detail": "images/detail/rr-182.webp",
+    "share": "images/share/rr-182.jpg"
   },
   "183": {
     "mrp": 32999,
     "shade": "Forest Green",
     "image": "images/boutique/rr-183.webp",
-    "detail": "images/detail/rr-183.webp"
+    "detail": "images/detail/rr-183.webp",
+    "share": "images/share/rr-183.jpg"
   },
   "184": {
     "mrp": 32999,
     "shade": "Champagne",
     "image": "images/boutique/rr-184.webp",
-    "detail": "images/detail/rr-184.webp"
+    "detail": "images/detail/rr-184.webp",
+    "share": "images/share/rr-184.jpg"
   },
   "185": {
     "mrp": 32999,
     "shade": "Coral",
     "image": "images/boutique/rr-185.webp",
-    "detail": "images/detail/rr-185.webp"
+    "detail": "images/detail/rr-185.webp",
+    "share": "images/share/rr-185.jpg"
   },
   "186": {
     "mrp": 32999,
     "shade": "Ivory",
     "image": "images/boutique/rr-186.webp",
-    "detail": "images/detail/rr-186.webp"
+    "detail": "images/detail/rr-186.webp",
+    "share": "images/share/rr-186.jpg"
   },
   "187": {
     "mrp": 32999,
     "shade": "Black",
     "image": "images/boutique/rr-187.webp",
-    "detail": "images/detail/rr-187.webp"
+    "detail": "images/detail/rr-187.webp",
+    "share": "images/share/rr-187.jpg"
   },
   "188": {
     "mrp": 32999,
     "shade": "Emerald",
     "image": "images/boutique/rr-188.webp",
-    "detail": "images/detail/rr-188.webp"
+    "detail": "images/detail/rr-188.webp",
+    "share": "images/share/rr-188.jpg"
   },
   "189": {
     "mrp": 32999,
     "shade": "Sand",
     "image": "images/boutique/rr-189.webp",
-    "detail": "images/detail/rr-189.webp"
+    "detail": "images/detail/rr-189.webp",
+    "share": "images/share/rr-189.jpg"
   },
   "190": {
     "mrp": 32999,
     "shade": "Oxblood",
     "image": "images/boutique/rr-190.webp",
-    "detail": "images/detail/rr-190.webp"
+    "detail": "images/detail/rr-190.webp",
+    "share": "images/share/rr-190.jpg"
   },
   "191": {
     "mrp": 32999,
     "shade": "Navy",
     "image": "images/boutique/rr-191.webp",
-    "detail": "images/detail/rr-191.webp"
+    "detail": "images/detail/rr-191.webp",
+    "share": "images/share/rr-191.jpg"
   },
   "192": {
     "mrp": 32999,
     "shade": "White",
     "image": "images/boutique/rr-192.webp",
-    "detail": "images/detail/rr-192.webp"
+    "detail": "images/detail/rr-192.webp",
+    "share": "images/share/rr-192.jpg"
   },
   "193": {
     "mrp": 32999,
     "shade": "Tan",
     "image": "images/boutique/rr-193.webp",
-    "detail": "images/detail/rr-193.webp"
+    "detail": "images/detail/rr-193.webp",
+    "share": "images/share/rr-193.jpg"
   },
   "194": {
     "mrp": 32999,
     "shade": "Black",
     "image": "images/boutique/rr-194.webp",
-    "detail": "images/detail/rr-194.webp"
+    "detail": "images/detail/rr-194.webp",
+    "share": "images/share/rr-194.jpg"
   },
   "195": {
     "mrp": 32999,
     "shade": "Chocolate",
     "image": "images/boutique/rr-195.webp",
-    "detail": "images/detail/rr-195.webp"
+    "detail": "images/detail/rr-195.webp",
+    "share": "images/share/rr-195.jpg"
   },
   "196": {
     "mrp": 32999,
     "shade": "Emerald",
     "image": "images/boutique/rr-196.webp",
-    "detail": "images/detail/rr-196.webp"
+    "detail": "images/detail/rr-196.webp",
+    "share": "images/share/rr-196.jpg"
   },
   "197": {
     "mrp": 32999,
     "shade": "Cognac",
     "image": "images/boutique/rr-197.webp",
-    "detail": "images/detail/rr-197.webp"
+    "detail": "images/detail/rr-197.webp",
+    "share": "images/share/rr-197.jpg"
   },
   "198": {
     "mrp": 32999,
     "shade": "Ivory",
     "image": "images/boutique/rr-198.webp",
-    "detail": "images/detail/rr-198.webp"
+    "detail": "images/detail/rr-198.webp",
+    "share": "images/share/rr-198.jpg"
   },
   "199": {
     "mrp": 32999,
     "shade": "Navy",
     "image": "images/boutique/rr-199.webp",
-    "detail": "images/detail/rr-199.webp"
+    "detail": "images/detail/rr-199.webp",
+    "share": "images/share/rr-199.jpg"
   },
   "200": {
     "mrp": 32999,
     "shade": "Black",
     "image": "images/boutique/rr-200.webp",
-    "detail": "images/detail/rr-200.webp"
+    "detail": "images/detail/rr-200.webp",
+    "share": "images/share/rr-200.jpg"
   },
   "201": {
     "mrp": 32999,
     "shade": "Burgundy",
     "image": "images/boutique/rr-201.webp",
-    "detail": "images/detail/rr-201.webp"
+    "detail": "images/detail/rr-201.webp",
+    "share": "images/share/rr-201.jpg"
   },
   "202": {
     "mrp": 32999,
     "shade": "Gold",
     "image": "images/boutique/rr-202.webp",
-    "detail": "images/detail/rr-202.webp"
+    "detail": "images/detail/rr-202.webp",
+    "share": "images/share/rr-202.jpg"
   },
   "203": {
     "mrp": 32999,
     "shade": "Emerald",
     "image": "images/boutique/rr-203.webp",
-    "detail": "images/detail/rr-203.webp"
+    "detail": "images/detail/rr-203.webp",
+    "share": "images/share/rr-203.jpg"
   },
   "204": {
     "mrp": 32999,
     "shade": "Ivory",
     "image": "images/boutique/rr-204.webp",
-    "detail": "images/detail/rr-204.webp"
+    "detail": "images/detail/rr-204.webp",
+    "share": "images/share/rr-204.jpg"
   },
   "205": {
     "mrp": 32999,
     "shade": "Teal",
     "image": "images/boutique/rr-205.webp",
-    "detail": "images/detail/rr-205.webp"
+    "detail": "images/detail/rr-205.webp",
+    "share": "images/share/rr-205.jpg"
   },
   "206": {
     "mrp": 32999,
     "shade": "Tan",
     "image": "images/boutique/rr-206.webp",
-    "detail": "images/detail/rr-206.webp"
+    "detail": "images/detail/rr-206.webp",
+    "share": "images/share/rr-206.jpg"
   },
   "207": {
     "mrp": 32999,
     "shade": "Black",
     "image": "images/boutique/rr-207.webp",
-    "detail": "images/detail/rr-207.webp"
+    "detail": "images/detail/rr-207.webp",
+    "share": "images/share/rr-207.jpg"
   },
   "38085438": {
     "mrp": 175000,
     "shade": "White / Red",
     "image": "images/footwear/38085438-tile.webp",
-    "detail": "images/footwear/38085438-0.webp"
+    "detail": "images/footwear/38085438-0.webp",
+    "gallery": [
+      "images/footwear/38085438-0.webp",
+      "images/footwear/38085438-1.webp",
+      "images/footwear/38085438-2.webp",
+      "images/footwear/38085438-3.webp"
+    ],
+    "share": "images/footwear/38085438-0.webp"
   },
   "38085440": {
     "mrp": 178000,
     "shade": "White / Black",
     "image": "images/footwear/38085440-tile.webp",
-    "detail": "images/footwear/38085440-0.webp"
+    "detail": "images/footwear/38085440-0.webp",
+    "gallery": [
+      "images/footwear/38085440-0.webp",
+      "images/footwear/38085440-1.webp",
+      "images/footwear/38085440-2.webp",
+      "images/footwear/38085440-3.webp"
+    ],
+    "share": "images/footwear/38085440-0.webp"
   },
   "38414706": {
     "mrp": 178000,
     "shade": "White / Black",
     "image": "images/footwear/38414706-tile.webp",
-    "detail": "images/footwear/38414706-0.webp"
+    "detail": "images/footwear/38414706-0.webp",
+    "gallery": [
+      "images/footwear/38414706-0.webp",
+      "images/footwear/38414706-1.webp",
+      "images/footwear/38414706-2.webp"
+    ],
+    "share": "images/footwear/38414706-0.webp"
   },
   "38443643": {
     "mrp": 178000,
     "shade": "White / Black",
     "image": "images/footwear/38443643-tile.webp",
-    "detail": "images/footwear/38443643-0.webp"
+    "detail": "images/footwear/38443643-0.webp",
+    "gallery": [
+      "images/footwear/38443643-0.webp",
+      "images/footwear/38443643-1.webp",
+      "images/footwear/38443643-2.webp",
+      "images/footwear/38443643-3.webp"
+    ],
+    "share": "images/footwear/38443643-0.webp"
   },
   "38443644": {
     "mrp": 185000,
     "shade": "White / Red",
     "image": "images/footwear/38443644-tile.webp",
-    "detail": "images/footwear/38443644-2.webp"
+    "detail": "images/footwear/38443644-2.webp",
+    "gallery": [
+      "images/footwear/38443644-2.webp",
+      "images/footwear/38443644-0.webp",
+      "images/footwear/38443644-1.webp",
+      "images/footwear/38443644-3.webp"
+    ],
+    "share": "images/footwear/38443644-2.webp"
   },
   "38513479": {
     "mrp": 180000,
     "shade": "White / Black",
     "image": "images/footwear/38513479-tile.webp",
-    "detail": "images/footwear/38513479-1.webp"
+    "detail": "images/footwear/38513479-1.webp",
+    "gallery": [
+      "images/footwear/38513479-1.webp",
+      "images/footwear/38513479-0.webp",
+      "images/footwear/38513479-2.webp"
+    ],
+    "share": "images/footwear/38513479-1.webp"
   },
   "40468772": {
     "mrp": 50000,
     "shade": "White / Black",
     "image": "images/footwear/40468772-tile.webp",
-    "detail": "images/footwear/40468772-0.webp"
+    "detail": "images/footwear/40468772-0.webp",
+    "gallery": [
+      "images/footwear/40468772-0.webp",
+      "images/footwear/40468772-1.webp",
+      "images/footwear/40468772-2.webp"
+    ],
+    "share": "images/footwear/40468772-0.webp"
   },
   "40469206": {
     "mrp": 60000,
     "shade": "White / Red",
     "image": "images/footwear/40469206-tile.webp",
-    "detail": "images/footwear/40469206-0.webp"
+    "detail": "images/footwear/40469206-0.webp",
+    "gallery": [
+      "images/footwear/40469206-0.webp",
+      "images/footwear/40469206-1.webp",
+      "images/footwear/40469206-2.webp",
+      "images/footwear/40469206-3.webp"
+    ],
+    "share": "images/footwear/40469206-0.webp"
   },
   "40470878": {
     "mrp": 55000,
     "shade": "White / Black",
     "image": "images/footwear/40470878-tile.webp",
-    "detail": "images/footwear/40470878-1.webp"
+    "detail": "images/footwear/40470878-1.webp",
+    "gallery": [
+      "images/footwear/40470878-1.webp",
+      "images/footwear/40470878-0.webp",
+      "images/footwear/40470878-2.webp",
+      "images/footwear/40470878-3.webp"
+    ],
+    "share": "images/footwear/40470878-1.webp"
   },
   "40471269": {
     "mrp": 52999,
     "shade": "Off White / Red",
     "image": "images/footwear/40471269-tile.webp",
-    "detail": "images/footwear/40471269-0.webp"
+    "detail": "images/footwear/40471269-0.webp",
+    "gallery": [
+      "images/footwear/40471269-0.webp",
+      "images/footwear/40471269-1.webp",
+      "images/footwear/40471269-2.webp",
+      "images/footwear/40471269-3.webp"
+    ],
+    "share": "images/footwear/40471269-0.webp"
   },
   "40832644": {
     "mrp": 39999,
     "shade": "White / Red",
     "image": "images/footwear/40832644-tile.webp",
-    "detail": "images/footwear/40832644-0.webp"
+    "detail": "images/footwear/40832644-0.webp",
+    "gallery": [
+      "images/footwear/40832644-0.webp",
+      "images/footwear/40832644-1.webp",
+      "images/footwear/40832644-2.webp"
+    ],
+    "share": "images/footwear/40832644-0.webp"
   },
   "40833355": {
     "mrp": 40012,
     "shade": "White / Red",
     "image": "images/footwear/40833355-tile.webp",
-    "detail": "images/footwear/40833355-0.webp"
+    "detail": "images/footwear/40833355-0.webp",
+    "gallery": [
+      "images/footwear/40833355-0.webp",
+      "images/footwear/40833355-1.webp",
+      "images/footwear/40833355-2.webp",
+      "images/footwear/40833355-3.webp"
+    ],
+    "share": "images/footwear/40833355-0.webp"
   },
   "40833393": {
     "mrp": 40526,
     "shade": "White / Red",
     "image": "images/footwear/40833393-tile.webp",
-    "detail": "images/footwear/40833393-0.webp"
+    "detail": "images/footwear/40833393-0.webp",
+    "gallery": [
+      "images/footwear/40833393-0.webp",
+      "images/footwear/40833393-1.webp",
+      "images/footwear/40833393-2.webp",
+      "images/footwear/40833393-3.webp"
+    ],
+    "share": "images/footwear/40833393-0.webp"
   },
   "40833516": {
     "mrp": 39586,
     "shade": "White / Red",
     "image": "images/footwear/40833516-tile.webp",
-    "detail": "images/footwear/40833516-3.webp"
+    "detail": "images/footwear/40833516-3.webp",
+    "gallery": [
+      "images/footwear/40833516-3.webp",
+      "images/footwear/40833516-0.webp",
+      "images/footwear/40833516-1.webp",
+      "images/footwear/40833516-2.webp"
+    ],
+    "share": "images/footwear/40833516-3.webp"
   },
   "40839988": {
     "mrp": 41256,
     "shade": "White / Black",
     "image": "images/footwear/40839988-tile.webp",
-    "detail": "images/footwear/40839988-1.webp"
+    "detail": "images/footwear/40839988-1.webp",
+    "gallery": [
+      "images/footwear/40839988-1.webp",
+      "images/footwear/40839988-0.webp",
+      "images/footwear/40839988-2.webp"
+    ],
+    "share": "images/footwear/40839988-1.webp"
   },
   "40839989": {
     "mrp": 72546,
     "shade": "White / Black",
     "image": "images/footwear/40839989-tile.webp",
-    "detail": "images/footwear/40839989-0.webp"
+    "detail": "images/footwear/40839989-0.webp",
+    "gallery": [
+      "images/footwear/40839989-0.webp",
+      "images/footwear/40839989-1.webp",
+      "images/footwear/40839989-2.webp"
+    ],
+    "share": "images/footwear/40839989-0.webp"
   },
   "40839990": {
     "mrp": 45899,
     "shade": "White / Black",
     "image": "images/footwear/40839990-tile.webp",
-    "detail": "images/footwear/40839990-1.webp"
+    "detail": "images/footwear/40839990-1.webp",
+    "gallery": [
+      "images/footwear/40839990-1.webp",
+      "images/footwear/40839990-0.webp",
+      "images/footwear/40839990-2.webp",
+      "images/footwear/40839990-3.webp"
+    ],
+    "share": "images/footwear/40839990-1.webp"
   },
   "40839993": {
     "mrp": 34589,
     "shade": "White / Red",
     "image": "images/footwear/40839993-tile.webp",
-    "detail": "images/footwear/40839993-0.webp"
+    "detail": "images/footwear/40839993-0.webp",
+    "gallery": [
+      "images/footwear/40839993-0.webp",
+      "images/footwear/40839993-1.webp",
+      "images/footwear/40839993-2.webp"
+    ],
+    "share": "images/footwear/40839993-0.webp"
   },
   "42650138": {
     "mrp": 59866,
     "shade": "Grey / Navy",
     "image": "images/footwear/42650138-tile.webp",
-    "detail": "images/footwear/42650138-0.webp"
+    "detail": "images/footwear/42650138-0.webp",
+    "gallery": [
+      "images/footwear/42650138-0.webp",
+      "images/footwear/42650138-1.webp",
+      "images/footwear/42650138-2.webp",
+      "images/footwear/42650138-3.webp",
+      "images/footwear/42650138-4.webp"
+    ],
+    "share": "images/footwear/42650138-0.webp"
   },
   "42650139": {
     "mrp": 59866,
     "shade": "Ivory / Navy",
     "image": "images/footwear/42650139-tile.webp",
-    "detail": "images/footwear/42650139-0.webp"
+    "detail": "images/footwear/42650139-0.webp",
+    "gallery": [
+      "images/footwear/42650139-0.webp",
+      "images/footwear/42650139-1.webp",
+      "images/footwear/42650139-2.webp",
+      "images/footwear/42650139-3.webp",
+      "images/footwear/42650139-4.webp"
+    ],
+    "share": "images/footwear/42650139-0.webp"
   },
   "42650140": {
     "mrp": 59866,
     "shade": "Sand / Olive",
     "image": "images/footwear/42650140-tile.webp",
-    "detail": "images/footwear/42650140-0.webp"
+    "detail": "images/footwear/42650140-0.webp",
+    "gallery": [
+      "images/footwear/42650140-0.webp",
+      "images/footwear/42650140-1.webp",
+      "images/footwear/42650140-2.webp",
+      "images/footwear/42650140-3.webp",
+      "images/footwear/42650140-4.webp"
+    ],
+    "share": "images/footwear/42650140-0.webp"
   },
   "42650141": {
     "mrp": 59866,
     "shade": "Ivory / Black / Teal",
     "image": "images/footwear/42650141-tile.webp",
-    "detail": "images/footwear/42650141-0.webp"
+    "detail": "images/footwear/42650141-0.webp",
+    "gallery": [
+      "images/footwear/42650141-0.webp",
+      "images/footwear/42650141-1.webp",
+      "images/footwear/42650141-2.webp"
+    ],
+    "share": "images/footwear/42650141-0.webp"
   },
   "42650397": {
     "mrp": 59866,
     "shade": "Sand / Olive",
     "image": "images/footwear/42650397-tile.webp",
-    "detail": "images/footwear/42650397-3.webp"
+    "detail": "images/footwear/42650397-3.webp",
+    "gallery": [
+      "images/footwear/42650397-3.webp",
+      "images/footwear/42650397-0.webp",
+      "images/footwear/42650397-1.webp",
+      "images/footwear/42650397-2.webp"
+    ],
+    "share": "images/footwear/42650397-3.webp"
   },
   "42650398": {
     "mrp": 59866,
     "shade": "Grey / Navy",
     "image": "images/footwear/42650398-tile.webp",
-    "detail": "images/footwear/42650398-0.webp"
+    "detail": "images/footwear/42650398-0.webp",
+    "gallery": [
+      "images/footwear/42650398-0.webp",
+      "images/footwear/42650398-1.webp",
+      "images/footwear/42650398-2.webp"
+    ],
+    "share": "images/footwear/42650398-0.webp"
   },
   "42650399": {
     "mrp": 59866,
     "shade": "Sand / Olive",
     "image": "images/footwear/42650399-tile.webp",
-    "detail": "images/footwear/42650399-0.webp"
+    "detail": "images/footwear/42650399-0.webp",
+    "gallery": [
+      "images/footwear/42650399-0.webp",
+      "images/footwear/42650399-1.webp",
+      "images/footwear/42650399-2.webp"
+    ],
+    "share": "images/footwear/42650399-0.webp"
   },
   "42650400": {
     "mrp": 59866,
     "shade": "Ivory / Black / Teal",
     "image": "images/footwear/42650400-tile.webp",
-    "detail": "images/footwear/42650400-0.webp"
+    "detail": "images/footwear/42650400-0.webp",
+    "gallery": [
+      "images/footwear/42650400-0.webp",
+      "images/footwear/42650400-1.webp",
+      "images/footwear/42650400-2.webp",
+      "images/footwear/42650400-3.webp"
+    ],
+    "share": "images/footwear/42650400-0.webp"
   },
   "42650401": {
     "mrp": 59866,
     "shade": "Grey / Navy",
     "image": "images/footwear/42650401-tile.webp",
-    "detail": "images/footwear/42650401-0.webp"
+    "detail": "images/footwear/42650401-0.webp",
+    "gallery": [
+      "images/footwear/42650401-0.webp",
+      "images/footwear/42650401-1.webp",
+      "images/footwear/42650401-2.webp"
+    ],
+    "share": "images/footwear/42650401-0.webp"
   },
   "42665126": {
     "mrp": 56899,
     "shade": "Grey / Blue",
     "image": "images/footwear/42665126-tile.webp",
-    "detail": "images/footwear/42665126-0.webp"
+    "detail": "images/footwear/42665126-0.webp",
+    "gallery": [
+      "images/footwear/42665126-0.webp",
+      "images/footwear/42665126-1.webp",
+      "images/footwear/42665126-2.webp"
+    ],
+    "share": "images/footwear/42665126-0.webp"
   },
   "42665128": {
     "mrp": 56899,
     "shade": "Grey / Blue",
     "image": "images/footwear/42665128-tile.webp",
-    "detail": "images/footwear/42665128-0.webp"
+    "detail": "images/footwear/42665128-0.webp",
+    "gallery": [
+      "images/footwear/42665128-0.webp",
+      "images/footwear/42665128-1.webp",
+      "images/footwear/42665128-2.webp"
+    ],
+    "share": "images/footwear/42665128-0.webp"
   },
   "42665129": {
     "mrp": 56899,
     "shade": "Sand / Olive",
     "image": "images/footwear/42665129-tile.webp",
-    "detail": "images/footwear/42665129-2.webp"
+    "detail": "images/footwear/42665129-2.webp",
+    "gallery": [
+      "images/footwear/42665129-2.webp",
+      "images/footwear/42665129-0.webp",
+      "images/footwear/42665129-1.webp"
+    ],
+    "share": "images/footwear/42665129-2.webp"
   },
   "42665130": {
     "mrp": 56899,
     "shade": "Ivory / Black / Teal",
     "image": "images/footwear/42665130-tile.webp",
-    "detail": "images/footwear/42665130-0.webp"
+    "detail": "images/footwear/42665130-0.webp",
+    "gallery": [
+      "images/footwear/42665130-0.webp",
+      "images/footwear/42665130-1.webp",
+      "images/footwear/42665130-2.webp"
+    ],
+    "share": "images/footwear/42665130-0.webp"
   },
   "42665131": {
     "mrp": 56899,
     "shade": "Sand / Olive",
     "image": "images/footwear/42665131-tile.webp",
-    "detail": "images/footwear/42665131-0.webp"
+    "detail": "images/footwear/42665131-0.webp",
+    "gallery": [
+      "images/footwear/42665131-0.webp",
+      "images/footwear/42665131-1.webp",
+      "images/footwear/42665131-2.webp"
+    ],
+    "share": "images/footwear/42665131-0.webp"
   },
   "42665132": {
     "mrp": 56899,
     "shade": "Sand / Olive",
     "image": "images/footwear/42665132-tile.webp",
-    "detail": "images/footwear/42665132-2.webp"
+    "detail": "images/footwear/42665132-2.webp",
+    "gallery": [
+      "images/footwear/42665132-2.webp",
+      "images/footwear/42665132-0.webp",
+      "images/footwear/42665132-1.webp"
+    ],
+    "share": "images/footwear/42665132-2.webp"
   },
   "42665133": {
     "mrp": 56899,
     "shade": "Sand / Olive",
     "image": "images/footwear/42665133-tile.webp",
-    "detail": "images/footwear/42665133-0.webp"
+    "detail": "images/footwear/42665133-0.webp",
+    "gallery": [
+      "images/footwear/42665133-0.webp",
+      "images/footwear/42665133-1.webp",
+      "images/footwear/42665133-2.webp"
+    ],
+    "share": "images/footwear/42665133-0.webp"
   },
   "42665134": {
     "mrp": 56899,
     "shade": "Grey / Blue",
     "image": "images/footwear/42665134-tile.webp",
-    "detail": "images/footwear/42665134-0.webp"
+    "detail": "images/footwear/42665134-0.webp",
+    "gallery": [
+      "images/footwear/42665134-0.webp",
+      "images/footwear/42665134-1.webp",
+      "images/footwear/42665134-2.webp",
+      "images/footwear/42665134-3.webp"
+    ],
+    "share": "images/footwear/42665134-0.webp"
   }
 }

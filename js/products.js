@@ -276,6 +276,39 @@ function womensSelection() {
 function womensFootwear() {
   return products.filter(p=>p.category==="Footwear" && p.sizes[0]==="3" && p.id!==100);
 }
+// Assign each style to exactly one shop filter. No inferred performance claims.
+function styleGroup(p){
+  const match=rules=>rules.find(([test])=>test.test(p.name))?.[1];
+  if(p.category==="Footwear")return match([
+    [/high.top/i,"High-top sneakers"],[/mid.top/i,"Mid-top sneakers"],[/trainers|sneaker/i,"Sneakers"],
+    [/loafers|moccasins/i,"Loafers & moccasins"],[/sandals/i,"Sandals"],[/boots/i,"Boots"],
+    [/juttis|mojaris/i,"Juttis & mojaris"],[/heels|pumps|slingbacks/i,"Heels & pumps"],
+    [/flats|mary janes/i,"Flats & Mary Janes"],[/oxfords|brogues|monks|derby/i,"Formal shoes"]
+  ])||"Casual shoes";
+  if(p.category==="Accessories")return match([
+    [/clutch|potli/i,"Clutches & potlis"],[/tote/i,"Tote bags"],[/bag|hobo/i,"Handbags"],
+    [/wallet/i,"Wallets"],[/belt/i,"Belts"],[/sunglasses/i,"Sunglasses"],
+    [/jhumkas|earrings|pendant|bangl|cufflinks|choker|bracelet/i,"Jewellery & cufflinks"],
+    [/scarf|stole|hat|cap|beanie|gloves/i,"Scarves, hats & gloves"],
+    [/briefcase|backpack|folio|case/i,"Work & travel bags"]
+  ])||"Pocket squares";
+  return match([
+    [/saree/i,"Sarees"],[/lehenga|bridal/i,"Lehengas & bridal sets"],[/sherwani|bandhgala/i,"Sherwanis & bandhgalas"],
+    [/anarkali|sharara|salwar|palazzo|cape ensemble/i,"Occasion sets"],[/dress|gown|frock|floral midi|sundress/i,"Dresses & gowns"],
+    [/kurta/i,"Kurtas & sets"],[/kaftan/i,"Kaftans"],[/skirt/i,"Skirt sets"],[/hoodie|sweatshirt/i,"Hoodies & sweatshirts"],
+    [/sweater|cardigan/i,"Sweaters & cardigans"],[/waistcoat|nehru/i,"Nehru jackets & waistcoats"],
+    [/blazer|tuxedo|suit|dinner jacket|double-breasted/i,"Blazers & suits"],[/vest|jacket|coat|parka|bomber/i,"Jackets, coats & vests"],
+    [/polo|t-shirt/i,"T-shirts & polos"],[/shirt/i,"Shirts & overshirts"],[/shorts|trouser|jogger/i,"Shorts & trouser sets"],
+    [/jumpsuit|dungaree|playsuit/i,"Jumpsuits & playsuits"]
+  ])||"Coordinated sets";
+}
+function shoeDepartment(p){
+  if(p.category!=="Footwear")return p.category;
+  if(p.id===100)return "Footwear";
+  return womensFootwear().includes(p)?"Women":"Men";
+}
+
+
 const marketer="Elysian Threads Private Limited";
 function highlights(p) {
   const notes = [
@@ -436,4 +469,4 @@ function productInfo(p) {
 }
 
 // The optional catalogue refresh utility reads the same data as the store.
-if (typeof module !== "undefined") module.exports = {products,sneakers,womensSelection,detailsHTML,highlightHTML,highlights,specifications,womensFootwear,marketer, inventoryFor, selectionOf, buyingTerms, productInfo, productPriceHTML, storeURL, winterIds, winterProducts, summerIds, summerProducts, seasons, seasonalGridHTML};
+if (typeof module !== "undefined") module.exports = {styleGroup,shoeDepartment,products,sneakers,womensSelection,detailsHTML,highlightHTML,highlights,specifications,womensFootwear,marketer, inventoryFor, selectionOf, buyingTerms, productInfo, productPriceHTML, storeURL, winterIds, winterProducts, summerIds, summerProducts, seasons, seasonalGridHTML};

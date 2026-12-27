@@ -78,7 +78,21 @@ function readList(key) {
   const list = read(key, []);
   return Array.isArray(list) ? list : [];
 }
+// A direct purchase carries only an approved stock code and quantity.
+// Rebuild the order from our catalogue. Never accept prices in a URL.
+const solo = page==="checkout" && params.has("buy");
+function directPurchase(query) {
+  const sku=query.get("buy")||"", qty=Number(query.get("qty"));
+  const p=productById(sku.split("-")[1]);
+  const variant=p && inventoryFor(p).find(v=>v.sku===sku);
+  if(!variant || !canBuyNow(p) || !Number.isInteger(qty) || qty<1 || qty>variant.units)return [];
+  return [{id:p.id,size:variant.size,colour:variant.colour,qty}];
+}
 function loadCart() {
+  if(solo)return directPurchase(params);
+  return loadBag();
+}
+function loadBag() {
   return readList("cart").filter(line => {
     const p = productById(line?.id);
     return p && p.colours.includes(line.colour) && p.sizes.includes(line.size)
@@ -89,7 +103,7 @@ let cart = loadCart();
 let saved = readList("wishlist").filter(id => productById(id));
 let recent = readList("recent").filter(id => productById(id));
 let promo = read("promo", "");
-let gift = read("gift", false) === true;
+let gift = !solo && read("gift", false) === true;
 let giftNote = "";
 
 // Inline line icons scale cleanly on phones and work off-line.
@@ -151,6 +165,7 @@ function openWhatsApp(message, form) {
 }
 function modal(title, content, style = "") {
   const dialog = $("#dialog");
+  dialog.onkeydown=null;
   dialog.className = style;
   dialog.setAttribute("aria-label", title);
   dialog.innerHTML = `<div class="row"><h2>${title}</h2>
@@ -194,7 +209,7 @@ function navigation() {
   let current = page === "index" ? "Home" : "";
   if (page === "shop") current = params.get("category") || document.body.dataset.category || "Shop";
   current = seasons[document.body.dataset.season]?.name || current;
-  const edits=`<a href="offers.html">Special Offers</a><a href="shop.html?group=Handbags">Handbags</a><a href="shop.html?collection=New+Arrivals">New Arrivals</a><a href="compare.html">Compare</a><a href="mens-sneakers.html">Men’s Sneakers</a><a href="womens-footwear.html">Women’s Footwear</a>`;
+  const edits=`<a href="collections.html">All collections</a><a href="offers.html">Special Offers</a><a href="shop.html?group=Handbags">Handbags</a><a href="shop.html?collection=New+Arrivals">New Arrivals</a><a href="compare.html">Compare</a><a href="mens-sneakers.html">Men’s Sneakers</a><a href="womens-footwear.html">Women’s Footwear</a>`;
   const explore=`<a href="explore.html"${page==="explore"?' aria-current="page"':""}>Explore</a>`;
   const menu = links.map(([text, url]) => `<a href="${url}" ${current === text ? 'aria-current="page"' : ""}>${text}</a>`).join("");
   $("#masthead").innerHTML = `
@@ -208,7 +223,7 @@ function navigation() {
       <nav class="desktop-menu" aria-label="Main navigation">${menu}<details class="mega"><summary>Explore</summary>
         <div class="mega-body"><div><strong>Collections</strong>${edits}</div>
         <div><strong>Services</strong>${explore}<a href="contact.html?topic=appointment">Private appointments</a><a href="tracking.html">Track order</a><a href="size-guide.html">Size guide</a><a href="product-care.html">Product care</a><a href="wholesale.html">Wholesale</a></div>
-        <a href="offers.html"><img src="images/campaign-2.webp" width="1396" height="555" alt="Black handbag and gold accessories" loading="lazy">The Accessories Edit ↗</a></div></details></nav>
+        <a href="offers.html"><img src="images/campaign-2.webp" width="1396" height="555" alt="Black handbag and gold accessories" loading="lazy">The Accessories Edit</a></div></details></nav>
       <div class="actions">
         <button class="icon-btn search-trigger desktop" aria-label="Search">${icon("search")}</button>
         <a class="icon-btn desktop" href="account.html" aria-label="My account">${icon("person")}</a>
@@ -267,15 +282,6 @@ const translations=[
 function languageQuery(q){
   return translations.reduce((v,[p,w])=>v.replace(p," "+w+" "),q.toLowerCase()).trim();
 }
-function styleGroup(p){
-  if(p.specs)return /high.top/i.test(p.name)?"High-top sneakers":"Sneakers";
-  const groups=[["Handbags",/bag|clutch|tote|satchel/i],["Winter layers",/coat|jacket|sweater|parka|hoodie|cardigan/i],
-    ["Dresses & gowns",/gown|dress|frock/i],["Traditional wear",/kurta|saree|sherwani|lehenga|sharara|bandhgala/i],
-    ["Tailoring",/suit|blazer|tuxedo/i],["Heels",/heel|pump|stiletto/i],["Shirts & tops",/shirt|top|polo/i],
-    ["Trainers",/trainer|sneaker/i],["Sandals",/sandal|slide/i],["Sunglasses",/sunglasses/i]];
-  return groups.find(([,re])=>re.test(p.name))?.[0]||p.category;
-}
-
 // Small nearest-neighbour model trained from the approved style names. Use only
 // for a likely typo with no exact match. Prices, sizes and policies never come from it.
 function typoMatches(query){
@@ -299,8 +305,8 @@ function budgetSearch(input){
   if(!selected.length&&!budget)return [];
   return products.filter(p=>{
     if(p.price>max)return false;
-    const text=[p.name,p.collection,p.category,p.tags,p.tier,...p.colours,p.specs?.Upper,styleGroup(p)].join(" ").toLowerCase();
-    return selected.every(w=>w==="footwear"?p.category==="Footwear":w==="men"?p.category==="Men"||p.market:w==="women"?p.category==="Women"||womensFootwear().includes(p):text.includes(w));
+    const text=[p.name,p.collection,p.category,p.tags,p.tier,...p.colours,p.specs?.Upper].join(" ").toLowerCase();
+    return selected.every(w=>w==="footwear"?p.category==="Footwear":w==="men"||w==="women"?shoeDepartment(p).toLowerCase()===w:text.includes(w));
   }).sort((a,b)=>Number(recent.includes(b.id))-Number(recent.includes(a.id))||a.price-b.price);
 }
 // Voice input is initiated only by a shopper. Some browsers send speech to their provider.
@@ -392,6 +398,32 @@ function compareClick(e){
   modal("Added to comparison",`<p>${escapeHTML(productById(id).name)} · ${list.length+1} of 3</p><div class="stack"><a class="btn" href="compare.html">View comparison</a><button type="button" class="btn outline" id="more-compare">Continue shopping</button></div>`);
   $("#more-compare").onclick=()=>$("#dialog").close();
 }
+// Calendar artwork changes only the editorial banner. Paid offers always
+// come from the server and take precedence over the regular seasonal edit.
+function seasonalEdit(stamp){
+  const m=Number(stamp.slice(5,7)),d=Number(stamp.slice(8,10));
+  const winter=["Winter Collection","berry","winter.html","Knitwear, coats and layers for cooler days."];
+  if(m===12 && d>=12 || m===1 && d<=2)return ["Christmas & New Year","onyx","shop.html?collection=After+Dark","Evening tailoring and luminous details for the turn of the year."];
+  if(m===1 && d>=13 && d<=26)return ["Republic Day","ivory","collections.html","Explore Indian occasionwear and contemporary tailoring."];
+  if(m===2 && d<=14)return ["Valentine’s Day","berry","accessories.html","Discover the finishing touches for a thoughtful gift."];
+  if(m===8 && d<=15)return ["Independence Day","royal","collections.html","Discover Indian silhouettes for every generation."];
+  if(m===12||m<=2)return winter;
+  if(m>=3 && m<=6)return ["Summer Collection","ivory","summer.html","Discover light layers, sun hats and relaxed silhouettes."];
+  if(m>=9 && m<=11)return ["Festive Collection","jade","shop.html?collection=The+Wedding+Edit","A celebration of embroidery and colour."];
+  return ["Luxury Collections","royal","collections.html","Browse the house by silhouette or occasion."];
+}
+function setSeason(sale=null){
+  const stamp=new Date(Date.now()+19800000).toISOString().slice(0,10);
+  const [title,palette,link,copy]=sale?[sale.title,sale.theme,"offers.html",`Up to ${sale.rate}% extra for ${sale.scope==="All"?"eligible pieces":sale.scope}. Savings capped at 30%.`]:seasonalEdit(stamp);
+  const block=$("#house-calendar");
+  if(!block)return;
+  block.dataset.palette=palette;
+  $("h2",block).textContent=title;
+  $(".occasion-copy",block).textContent=copy;
+  const action=$("a",block);
+  action.href=link;
+  action.textContent=sale?"Shop the offer":"Explore the edit";
+}
 async function loadEvent(){
   let sale,now;
   try{
@@ -401,6 +433,7 @@ async function loadEvent(){
   if(sale && sale.ends>now){
     boutiqueEvent={...sale,localEnd:Date.now()+sale.ends-now};
     document.body.dataset.theme=sale.theme;
+    if(page==="index")setSeason(sale);
     const line=$(".announcement a");
     line.href="offers.html";
     const clock=()=>{
@@ -483,8 +516,8 @@ function footer() {
   const group=(title,items)=>`<nav aria-label="${title}"><h3>${title}</h3>${items.map(([name,url])=>`<a href="${url}">${name}</a>`).join("")}</nav>`;
   $("#footer").innerHTML = `<div class="wrap house-footer">
     <div class="house-brand">${logo()}<span>Luxury Fashion for the Whole Family.</span><div><a href="account.html">My Account</a><a href="wishlist.html">Wishlist</a></div></div>
-    ${group("Shop",[["Shop All","shop.html"],["New Arrivals","shop.html?collection=New+Arrivals"],["Men’s Collection","men.html"],["Women’s Collection","women.html"],["Winter Collection","winter.html"],["Summer Collection","summer.html"],["Exclusive Collection","shop.html?collection=Exclusive+Collection"],["Special Offers","shop.html?collection=Special+Offers"],["Lookbook","lookbook.html"],["Compare","compare.html"]])}
-    ${group("Customer Care",[["Contact Us","contact.html"],["Track an Order","tracking.html"],["Size Guide","size-guide.html"],["FAQs","faq.html"],["Shipping &amp; Delivery","shipping.html"],["Returns &amp; Refunds","returns.html"],["Private Appointments","contact.html?topic=appointment"],["Product Care","product-care.html"]])}
+    ${group("Shop",[["Shop All","shop.html"],["Style directory","collections.html"],["New Arrivals","shop.html?collection=New+Arrivals"],["Men’s Collection","men.html"],["Women’s Collection","women.html"],["Winter Collection","winter.html"],["Summer Collection","summer.html"],["Exclusive Collection","shop.html?collection=Exclusive+Collection"],["Special Offers","shop.html?collection=Special+Offers"],["Lookbook","lookbook.html"],["Compare","compare.html"]])}
+    ${group("Customer Care",[["Contact Us","contact.html"],["Track an Order","tracking.html"],["Size Guide","size-guide.html"],["FAQs","faq.html"],["Shipping &amp; Delivery","shipping.html"],["Returns &amp; Refunds","returns.html"],["Cancellations","cancellation.html"],["Private Appointments","contact.html?topic=appointment"],["Product Care","product-care.html"]])}
     ${group("Corporate",[["About Us","about.html"],["Company Profile","investors.html#company"],["Investor Relations","investors.html"],["Franchise Opportunities","franchise.html"],["Business Partnerships","partnerships.html"],["Careers","careers.html"],["Wholesale &amp; Bulk Orders","wholesale.html"],["Partner Portal","admin.html#portal"]])}
     <div class="house-connect"><h3>Stay Connected</h3>
       ${phoneLink("Customer Care · +91 ")}${emailLink()}
@@ -493,7 +526,7 @@ function footer() {
         <small>Subscribe for collection news and private previews. Unsubscribe through customer care.</small>
         <p role="status"></p>
       </form>
-      <a class="subscribe-wa" href="${waLink("Please subscribe me to Royal Ranch collection updates on WhatsApp. I can reply STOP to unsubscribe.")}" target="_blank" rel="noopener noreferrer">${icon("whatsapp")} Subscribe on WhatsApp ↗</a>
+      <a class="subscribe-wa" href="${waLink("Please subscribe me to Royal Ranch collection updates on WhatsApp. I can reply STOP to unsubscribe.")}" target="_blank" rel="noopener noreferrer">${icon("whatsapp")} Subscribe on WhatsApp</a>
       <small>Send the message to request updates. Reply STOP to opt out.</small>
     </div>
     <nav class="house-social" aria-label="Social media"><h3>Social Media</h3>${socialLinks()}</nav>
@@ -538,7 +571,7 @@ function homeScreenNavigation() {
   document.body.append(nav);
 }
 function updateBadges() {
-  const count = cart.reduce((sum, item) => sum + item.qty, 0);
+  const count = (solo?loadBag():cart).reduce((sum, item) => sum + item.qty, 0);
   $("#bag-count").textContent = count;
   $("#bag-link").setAttribute("aria-label", "Shopping bag, " + count + " items");
   $("#saved-count").hidden = !saved.length;
@@ -754,8 +787,8 @@ document.addEventListener("click", event => {
       <p id="quick-description">${escapeHTML(p.description)}</p>
       <small>${p.market?"Product photograph":"AI illustration"} · <a id="quick-details" href="${productLink(p)}">View product details</a></small>
       ${buyingTerms()}
-      <small id="quick-stock" role="status"></small>
-      ${cart.length ? "<p>Your other bag items will also be included at checkout.</p>" : ""}
+      <small id="quick-stock" role="status"></small><div class="stock-options"></div>
+      ${cart.length ? "<p>Buy now checks out this piece only. Your other bag items stay saved.</p>" : ""}
       <div class="stack">
         <button class="btn" type="submit" value="checkout">Continue to checkout</button>
         <button class="btn outline" type="submit" value="bag">Add to bag</button>
@@ -815,6 +848,11 @@ document.addEventListener("click", e => {
 
 // Manual carousel. There is no timer moving text while someone is reading.
 function home() {
+  if(!directFile && $("#trending"))customerTool("trending").then(({ids})=>{
+    const picks=ids.map(productById).filter(Boolean);
+    if(picks.length){$("#trending .product-grid").innerHTML=cards(picks);$("#trending").hidden=false;}
+  }).catch(()=>{});
+  setSeason();
   if(!directFile && $("#bestsellers"))customerTool("bestsellers").then(({ids})=>{
     const picks=ids.map(productById).filter(Boolean);
     if(picks.length){$("#bestsellers .product-grid").innerHTML=cards(picks);$("#bestsellers").hidden=false;}
@@ -828,6 +866,21 @@ function home() {
     ["Accessories","Finishing <em>Touches</em>","Evening bags, jewellery and statement shoes.","Explore accessories","accessories.html"]
   ];
   let index = 0;
+  const hero=$(".hero"),pause=$("#slide-pause");
+  let rotation;
+  const motion=window.matchMedia("(prefers-reduced-motion: reduce)");
+  function rotate(active){
+    clearInterval(rotation);
+    pause.textContent=active?"Pause":"Play";
+    pause.setAttribute("aria-label",pause.textContent+" slideshow");
+    $(".hero-copy").setAttribute("aria-live",active?"off":"polite");
+    if(active)rotation=setInterval(()=>{if(!document.hidden)displaySlide(index+1);},9000);
+  }
+  pause.onclick=()=>rotate(pause.textContent==="Play");
+  hero.addEventListener("focusin",e=>{if(e.target!==pause)rotate(false);});
+  hero.addEventListener("mouseenter",()=>rotate(false));
+  motion.addEventListener?.("change",()=>rotate(false));
+  rotate(!motion.matches);
   function displaySlide(n) {
     index = (n + slides.length) % slides.length;
     $$(".slides img").forEach((img, i) => {
@@ -835,14 +888,16 @@ function home() {
       img.classList.toggle("active", i === index);
     });
     $$(".slide-nav button").forEach((b, i) => b.setAttribute("aria-pressed", i === index));
+    $("#folio").textContent="0"+(index+1)+" / 03";
     const [label, title, description, action, url] = slides[index];
     $(".hero-copy").innerHTML = `<p class="eyebrow">${label}</p><h1>${title}</h1><p class="intro">${description}</p><a class="btn gold" href="${url}">${action}</a>`;
   }
-  $$(".slide-nav button").forEach((b, i) => b.onclick = () => displaySlide(i));
+  $$(".slide-nav button").forEach((b, i) => b.onclick = () => {rotate(false);displaySlide(i);});
   let start;
   $(".hero").addEventListener("touchstart", e => start = e.touches[0], {passive:true});
   $(".hero").addEventListener("touchend", e => {
     if (!start) return;
+    rotate(false);
     const dx = start.clientX - e.changedTouches[0].clientX;
     const dy = start.clientY - e.changedTouches[0].clientY;
     if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) displaySlide(index + Math.sign(dx));
@@ -856,10 +911,10 @@ function matchesSearch(item, search) {
   }
   const season = winterIds.includes(item.id) ? "winter collection winterwear" :
     summerIds.includes(item.id) ? "summer collection summerwear" : "";
-  const text = [item.name, item.tier, item.category, item.collection, season, item.styleCode, item.tags,
+  const text = [item.name, shoeDepartment(item), item.tier, item.category, item.collection, season, item.styleCode, item.tags,
     "RR-" + item.id, ...item.colours, item.description].join(" ").toLowerCase();
   return search.trim().toLowerCase().replace(/[’']s\b/g,"").split(/\s+/)
-    .every(word => word === "men" ? (item.category === "Men" || !!item.path) : text.includes(word));
+    .every(word => ["men","women"].includes(word) ? shoeDepartment(item).toLowerCase()===word : text.includes(word));
 }
 function shop() {
   const originalTitle = document.title;
@@ -904,7 +959,7 @@ function shop() {
     if (sort === "high") matches.sort((a,b) => b.price - a.price);
     if (sort === "saving") matches.sort((a,b)=>b.discountPercent-a.discountPercent);
     if (sort === "new") matches.sort((a,b) => Number(b.newArrival) - Number(a.newArrival) || b.id-a.id);
-    const title = [category, collection].filter(Boolean).join(" · ") || "Shop the Collection";
+    const title = [category, fields.group.value, collection].filter(Boolean).join(" · ") || "Shop the Collection";
     if (!seasonal) $(".page-title h1").textContent = title;
     const sameCategory = (category || "") === initialCategory;
     document.title = seasonal || (sameCategory && !collection) ? originalTitle : title + " | Royal Ranch India";
@@ -961,7 +1016,12 @@ function sizeGuide() {
     <table><thead><tr><th>Size</th><th>Men</th><th>Women</th></tr></thead><tbody>
     ${["XS","S","M","L","XL","XXL"].map((size, i) => `<tr><th>${size}</th><td>${34+i*2}–${35+i*2}</td><td>${30+i*2}–${31+i*2}</td></tr>`).join("")}</tbody></table>
     <h3>Kids</h3><p>Each size is an age range in years. Please share the child’s height for a more precise fit.</p>
-    <h3>Footwear &amp; accessories</h3><p>Shoes use Indian / UK sizes. Belts use waist size in inches. For one-size items, ask us for dimensions.</p>`;
+    <h3>Footwear · India / UK</h3><p>Measure both feet while standing, from heel to longest toe. Share the longer measurement in centimetres with a stylist for guidance on a specific shoe.</p>
+    <table><caption>Sizes to look for</caption><thead><tr><th>Collection</th><th>India / UK size</th></tr></thead>
+    <tbody><tr><th>Women</th><td>3, 4, 5, 6, 7, 8</td></tr>
+    <tr><th>Men</th><td>6, 7, 8, 9, 10 and selected 11</td></tr></tbody></table>
+    <p>Each style has its own size run. Select a size on the product page to see live stock. Ask us for help if your size is missing.</p>
+    <h3>Accessories</h3><p>Check your waist in inches at the point where you wear your belt. For one-size pieces, confirm dimensions with our team.</p>`;
 }
 // Require an explicit selection where shoppers have a choice of sizes.
 function variants(field, list, requireChoice = false) {
@@ -1040,9 +1100,9 @@ function productPage() {
           <div class="row"><span>${p.category === "Footwear" ? "Size (India / UK)" : p.category === "Kids" ? "Size in years" : "Size"}</span><button type="button" class="text-link" id="size-chart">Size guide</button></div>
           <div class="choices" role="group" aria-label="Select size">${variants("size",p.sizes,p.sizes.length > 1)}</div>
           <label class="count-field">Quantity <input type="number" min="1" step="1" max="${Math.max(...p.stock[0])}" name="qty" value="1"></label>
-          <small id="stock-note" role="status"></small>
+          <small id="stock-note" role="status"></small><div class="stock-options"></div>
           ${canBuyNow(p) ? `<button class="btn buy-now" type="submit" value="checkout">Buy now</button>
-            ${cart.length ? "<small>Checkout includes all items in your bag.</small>" : ""}` : ""}
+            ${cart.length ? "<small>Buy now leaves other items in your bag.</small>" : ""}` : ""}
           <div class="buy"><button class="btn" type="submit">${icon("bag")} Add to bag</button>${heart(p)}</div>
           <a target="_blank" rel="noopener noreferrer" class="btn outline" id="ask">${icon("whatsapp")} Ask a stylist</a>
         </form>
@@ -1059,7 +1119,7 @@ function productPage() {
     <section class="section"><h2 class="ornament">You May Also Like</h2><div class="product-grid">${cards(related.slice(0,4))}</div></section>
     ${previous.length ? `<section class="section"><h2 class="ornament">Recently Viewed</h2><div class="product-grid">${cards(previous.slice(0,4).map(productById))}</div></section>` : ""}`;
   if (info.verified && !directFile) productReviews(p.id);
-  if(p.photos && $(".zoom img")?.tagName==="IMG")sneakerGallery();
+  if($(".zoom img")?.tagName==="IMG")productGallery(p);
   else $(".zoom").onclick = () => modal(p.name, itemImage(p,true,form.elements.colour.value), "photo-view");
   $("#size-chart").onclick = () => modal("Size Guide", sizeGuide());
   $("#postal-check").onsubmit=e=>{
@@ -1109,18 +1169,49 @@ function unitsFor(p,colour,size) {
 }
 function stockMessage(p,form,note) {
   if (!note || !p.stock) return;
+  const sold=inventoryFor(p).filter(v=>availableUnits.get(v.sku)===0);
+  for(const input of form.querySelectorAll?.('input[name=size]')||[]){
+    input.disabled=sold.some(v=>v.size===input.value);
+    if(input.disabled)input.checked=false;
+  }
+  const alerts=form.querySelector?.(".stock-options");
+  if(alerts && alerts.dataset){
+    alerts.innerHTML=sold.map(v=>`<button class="text-link" type="button" data-stock="${v.sku}">${escapeHTML(v.size)} sold out · Request an alert</button>`).join("");
+    for(const b of alerts.querySelectorAll("button"))b.onclick=()=>alertForm(p,sold.find(v=>v.sku===b.dataset.stock));
+  }
   const v=selectionOf(p,form.elements.colour?.value || p.colours[0],form.elements.size?.value || p.sizes[0]);
-  const blocked=!canBuyNow(p) || (v && availableUnits.get(v.sku)===0 &&
+  const blocked=!canBuyNow(p) || sold.length===p.sizes.length || (v && availableUnits.get(v.sku)===0 &&
     (p.sizes.length===1 || !!form.elements.size?.value));
   form.querySelectorAll?.('button[type="submit"]').forEach(button=>button.disabled=!!blocked);
   if (!v || (p.sizes.length>1 && !form.elements.size?.value)) {
-    note.textContent="Choose a size to check availability.";
+    note.textContent=sold.length===p.sizes.length?"All sizes are currently sold out.":"Choose an available size.";
     return;
   }
   const count=unitsFor(p,v.colour,v.size);
   if(form.elements.qty)form.elements.qty.max=Math.max(1,count);
   const text=availableUnits.has(v.sku) ? (count ? count+" available" : "Sold out") : "Stock checked at checkout";
   note.textContent=v.sku+" · "+text;
+}
+function alertForm(p,option){
+  modal("Size updates",`<p>${escapeHTML(p.name)} · ${escapeHTML(option.colour)} · ${escapeHTML(option.size)}</p>
+    <form class="stack" id="request-size">
+    <label>Email address<input type="email" name="email" maxlength="150" autocomplete="email" required></label>
+    <label class="check"><input type="checkbox" name="consent" required>Contact me once by email if this size returns within 90 days.</label>
+    <small>Our team reviews requests. No reservation or marketing subscription. <a href="privacy.html">Privacy</a></small>
+    <button class="btn">Request an alert</button><p role="status"></p></form>`);
+  const f=$("#request-size"), status=$("[role=status]",f), button=$("button",f);
+  f.onsubmit=async e=>{
+    e.preventDefault();
+    button.disabled=true;
+    try{
+      await customerTool("restock",{email:f.elements.email.value.trim(),sku:option.sku,consent:f.elements.consent.checked});
+      f.reset();
+      status.textContent="Request saved. Your size will be checked by our team.";
+    }catch{
+      status.textContent="Couldn’t save this request. Refresh to check availability or contact a stylist.";
+      button.disabled=false;
+    }
+  };
 }
 async function requestStock(p,form) {
   if (directFile || typeof fetch!=="function") return;
@@ -1138,20 +1229,19 @@ function addSelection(p, colour, size, checkoutNow,qty=1) {
   if (checkoutNow && !canBuyNow(p)) return toast("This piece is unavailable.");
   const match = cart.find(row => row.id === p.id && row.size === size && row.colour === colour);
   const limit=unitsFor(p,colour,size);
-  if (!Number.isInteger(qty)||qty<1||(match?.qty||0)+qty>limit) return toast(limit ? "Maximum "+limit+" for this size and colour." : "Sold out. Choose another option.");
+  if (!Number.isInteger(qty)||qty<1||(checkoutNow ? 0 : match?.qty||0)+qty>limit) return toast(limit ? "Maximum "+limit+" for this size and colour." : "Sold out. Choose another option.");
+  if(checkoutNow){
+    const destination=new URL("checkout.html",document.baseURI);
+    destination.searchParams.set("buy",selectionOf(p,colour,size).sku);
+    destination.searchParams.set("qty",qty);
+    countAction("bag",p.id);
+    location.href=destination.href;
+    return;
+  }
   if (match) match.qty+=qty;
   else cart.push({id:p.id,colour,size,qty});
   saveCart();
   countAction("bag",p.id);
-  if (checkoutNow) {
-    if (JSON.stringify(loadCart()) !== JSON.stringify(cart)) {
-      cart = loadCart();
-      updateBadges();
-      return toast("Enable browser storage to continue to checkout.");
-    }
-    location.href = new URL("checkout.html",document.baseURI).href;
-    return;
-  }
   modal("Added to your bag", `<div class="suggestion">${itemImage(p,false,colour)}<div>${p.name}<small>${colour} · ${size}</small>${productPriceHTML(p)}</div></div>
     <div class="stack"><a class="btn" href="cart.html">View bag</a><a class="btn outline" href="shop.html">Continue shopping</a></div>`);
 }
@@ -1165,6 +1255,7 @@ function saveCart() {
     save("promo", promo);
     save("gift", gift);
     save("note", "");
+    save("remindAt",0);
   }
   save("cart", cart);
   updateBadges();
@@ -1185,7 +1276,8 @@ function summary(isBag) {
     return `<div class="summary-line">${itemImage(p,false,line.colour)}<div>${p.name} × ${line.qty}<small>${lineInfo(line)}${sale}</small></div><span>${money(p.price * line.qty)}</span></div>`;
   }).join("");
   return `<div class="panel order-summary">
-    <h2>Order summary</h2>
+    <h2>${solo?"Buy now":"Order summary"}</h2>
+    ${solo?'<p class="solo-note">This checkout includes only your selection. Your shopping bag stays saved.</p>':""}
     ${buyingTerms()}
     ${isBag ? "" : lines + (gift ? "<p>Gift wrapping requested</p>" : "")}
     ${productSavings ? `<div class="row"><span>Total MRP</span><span>${money(subtotal + productSavings)}</span></div>
@@ -1194,6 +1286,7 @@ function summary(isBag) {
     ${(codeApplied||discount) ? `<div class="row"><span>${boutiqueEvent?"Best applicable promotion "+escapeHTML(promo):escapeHTML(promo)} ${isBag && codeApplied ? '<button id="remove-code" class="text-link">Remove</button>' : ""}</span><span>${discount ? "−" : ""}${money(discount)}</span></div>` : ""}
     ${isBag || codeApplied ? `<small>${codeApplied && !discount ? "These items are at their lowest eligible price." : "Use ROYAL10 for up to 10% off eligible pieces. Total savings are capped at 30% per item."}</small>` : ""}
     ${isBag && !codeApplied ? `<form class="inline" id="promo"><input name="code" placeholder="Discount code" aria-label="Discount code" required maxlength="32"><button>Apply</button></form><small role="alert" id="promo-error"></small>` : ""}
+    <div class="row"><span>Extra shipping &amp; tax at checkout</span><span>₹0</span></div>
     <div class="row total"><span>Total</span><strong>${money(total)}</strong></div>
     ${productSavings ? `<p class="savings">You save ${money(productSavings + discount)}</p>` : ""}
     ${isBag ? `<p class="pay-hint"><strong>Choose a payment method at checkout.</strong></p>
@@ -1202,7 +1295,8 @@ function summary(isBag) {
       "Full payment is required before dispatch."}</p>
     <p class="pay-cod">For personal shopping, choose WhatsApp concierge at checkout.</p>` : ""}
     ${!canOrder(cart,products) ? "<small>Review the sizes and quantities in your bag. An item is unavailable or exceeds stock.</small>" : ""}
-    ${isBag ? '<a class="btn" href="checkout.html">Proceed to checkout</a>' : '<a class="text-link" href="cart.html">Edit bag or apply a discount code</a>'}
+    ${isBag ? '<a class="btn" href="checkout.html">Proceed to checkout</a>' : `${solo?`<a class="text-link" href="${selectionLink(productById(cart[0].id),cart[0].colour,cart[0].size)}">Change size or quantity</a>`:'<a class="text-link" href="cart.html">Edit bag</a>'}
+    <button class="text-link" type="button" id="checkout-code">${codeApplied?"Remove ROYAL10":"Apply ROYAL10"}</button><small role="status">Up to 10% extra on eligible pieces. Total savings are capped at 30%.</small>`}
   </div>`;
 }
 function renderBag() {
@@ -1235,7 +1329,8 @@ function renderBag() {
       <label id="note-label" ${gift ? "" : "hidden"}>Gift message (optional)<textarea id="gift-note" rows="2" maxlength="180"></textarea></label>
       <a href="shop.html" class="text-link">Continue shopping</a>
     </div>
-    <aside>${summary(true)}</aside></div>`;
+    <aside>${summary(true)}<label class="check bag-reminder"><input type="checkbox" id="remind" ${read("remindAt",0)>0?"checked":""}>Remind me about this bag on my next visit after 24 hours, on this browser only.</label></aside></div>`;
+  $("#remind").onchange=e=>save("remindAt",e.target.checked?Date.now()+86400000:0);
   $("#gift-note").value = giftNote;
   $("#gift-note").oninput = e => {
     giftNote = e.target.value;
@@ -1409,6 +1504,7 @@ function bankPanel(bank, amount = null) {
       </div>` : ""}
     <h3>${scan ? "Pay by UPI" : "Beneficiary details"}</h3>
     ${scan ? `<div class="upi-options">
+      <p>Use a supported UPI app such as Google Pay, PhonePe, Paytm or BHIM.</p>
       <p>Check that your app shows <strong>${escapeHTML(bank.payee)}</strong> before you pay.</p>
       <a class="btn upi-pay" href="${escapeHTML(upi)}">Open UPI app${priced ? " · " + paiseText(amount) : ""}</a>
       <img class="bank-qr" width="264" height="264" alt="UPI payment QR for ${escapeHTML(bank.payee)}" src="data:image/png;base64,${bank.qr}">
@@ -1442,8 +1538,23 @@ function checkout() {
     view.innerHTML = empty("Nothing to check out","Add a product to your bag to continue.");
     return;
   }
-  $("#summary").innerHTML = summary(false);
-  const {subtotal, productSavings, discount, total} = totals();
+  let {subtotal, productSavings, discount, total} = totals();
+  function summaryPanel(){
+    $("#summary").innerHTML = summary(false);
+    $("#checkout-code").onclick=()=>{
+      if(busy)return;
+      promo=promo==="ROYAL10"?"":"ROYAL10";
+      save("promo",promo);
+      ({subtotal,productSavings,discount,total}=totals());
+      attempt=undefined;
+      cod.disabled=!paymentPlan(total,"cod");
+      summaryPanel();
+      updateChoice();
+      $("#checkout-code").focus();
+      toast("Total due "+money(total));
+    };
+  }
+  summaryPanel();
   const form = $("#order");
   const {phone,address,method,consent} = form.elements;
   if(form.elements.pin){
@@ -1597,7 +1708,7 @@ function checkout() {
         <p>${mode === "test" ? "Test amount" : "Paid online"} · ${paiseText(result.now)}</p>
         ${result.delivery ? `<p>${mode === "test" ? "Test balance" : "Cash due on delivery"} · ${paiseText(result.delivery)}</p>` : ""}
         <a class="btn" href="shop.html">Continue shopping</a>`;
-      if (mode === "live" && JSON.stringify(cart) === JSON.stringify(loadCart()) && promo === read("promo","")) {
+      if (!solo && mode === "live" && JSON.stringify(cart) === JSON.stringify(loadCart()) && promo === read("promo","")) {
         cart = [];
         saveCart();
       }
@@ -1855,11 +1966,11 @@ function tracking() {
           out.dataset.status=status;
           out.innerHTML=`<article class="panel stack">
             <small>ROYAL RANCH · ${new Date(o.created*1000).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"})}</small>
-            <h2>Order summary</h2><strong>${escapeHTML(reference)}</strong>${status}
+            <h2>${o.paid?"Payment receipt":"Order summary"}</h2><strong>${escapeHTML(reference)}</strong>${status}
             <ul>${detail}</ul><div>Product savings · ${money(o.savings)}<br>Coupon savings · ${money(o.discount)}</div>
             <strong>Order total · ${paiseText(o.total)}</strong>
-            <small>This summary is not a GST invoice. Contact customer care for tax documentation.</small>
-            <button class="btn" type="button">Print or save summary</button>
+            <small>Marketed by Elysian Threads Private Limited. For a GST invoice, contact customer care. This document is a ${o.paid?"payment acknowledgement":"pending order summary"} only.</small>
+            <button class="btn" type="button">Print or save ${o.paid?"receipt":"summary"}</button>
             <small>Updates every minute while this page is open.</small></article>`;
           out.querySelector("button").onclick=()=>window.print();
         }
@@ -1898,8 +2009,8 @@ function syncState() {
   saved = readList("wishlist").filter(id => productById(id));
   recent = readList("recent").filter(id => productById(id));
   promo = read("promo", "");
-  gift = read("gift", false) === true;
-  giftNote = String(read("note", ""));
+  gift = !solo && read("gift", false) === true;
+  giftNote = solo?"":String(read("note", ""));
   updateBadges();
   $$("[data-save]").forEach(b => b.setAttribute("aria-pressed", saved.includes(Number(b.dataset.save))));
   if (page === "cart") renderBag();
@@ -1985,7 +2096,7 @@ function footwearEdit(){
   query.oninput=shade.onchange=sort.onchange=draw;
   draw();
 }
-function sneakerGallery(){
+function productGallery(p){
   const main=$(".zoom img");
   for(const thumb of $$(".gallery-rail a"))thumb.onclick=e=>{
     e.preventDefault();
@@ -1993,7 +2104,41 @@ function sneakerGallery(){
     main.alt=$("img",thumb).alt;
     $$(".gallery-rail a").forEach(a=>a.setAttribute("aria-current",a===thumb));
   };
-  $(".zoom").onclick=()=>modal($("h1").textContent,main.outerHTML,"photo-view");
+  $(".zoom").onclick=()=>{
+    const photos=p.photos?.length ? p.photos : [p.detailImage];
+    let i=Math.max(0,photos.indexOf(main.getAttribute("src")));
+    const markup=`<div class="inspect-actions">
+      ${photos.length>1?'<button type="button" aria-label="Previous photo" data-previous>Prev</button><span role="status"></span><button type="button" aria-label="Next photo" data-next>Next</button>':""}
+      <button type="button" aria-pressed="false" data-zoom>Zoom in</button>
+      <a class="text-link" href="${photos[i]}" rel="noopener noreferrer" target="_blank">Original</a></div>
+      <div class="inspect-area"><img alt="${escapeHTML(main.alt)}" src="${photos[i]}"></div>`;
+    modal(escapeHTML(p.name),markup,"photo-view");
+    const root=$("#dialog"),zoom=$("[data-zoom]",root),pane=$(".inspect-area",root);
+    function enlarge(active){
+      zoom.setAttribute("aria-pressed",String(active));
+      zoom.textContent=active?"Fit image":"Zoom in";
+      pane.classList.toggle("enlarged",active);
+      pane.scrollTop=0;
+      pane.scrollLeft=active?(pane.scrollWidth-pane.clientWidth)/2:0;
+    }
+    function step(n){
+      i=(i+n+photos.length)%photos.length;
+      enlarge(false);
+      $("img",pane).src=photos[i];
+      $("img",pane).alt=p.name+" in "+p.colours[0]+" · View "+(i+1);
+      $("a",root).href=photos[i];
+      $("[role=status]",root).textContent=(i+1)+" / "+photos.length;
+    }
+    zoom.onclick=pane.onclick=()=>enlarge(!pane.classList.contains("enlarged"));
+    if(photos.length>1){
+      step(0);
+      $("[data-previous]",root).onclick=()=>step(-1);
+      $("[data-next]",root).onclick=()=>step(1);
+      root.onkeydown=e=>{
+        if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();step(e.key==="ArrowRight"?1:-1);}
+      };
+    }
+  };
 
 }
 
@@ -2009,6 +2154,12 @@ if(page==="compare")comparePage();
 if(page==="offers"&&directFile)$("#offer-products").innerHTML=cards(products);
 homeScreenNavigation();
 syncState();
+if(!["cart","checkout","pay","tracking","admin"].includes(page) && read("remindAt",0)>0 && read("remindAt",0)<=Date.now()){
+  save("remindAt",0);
+  if(cart.length)$("#content")?.insertAdjacentHTML("afterbegin",'<div class="bag-return"><a href="cart.html">Your saved bag is here. Review prices and sizes</a><button type="button" aria-label="Dismiss reminder">×</button></div>');
+  const dismiss=$(".bag-return button");
+  if(dismiss)dismiss.onclick=()=>dismiss.parentElement.remove();
+}
 $$("[data-icon]").forEach(el => el.innerHTML = icon(el.dataset.icon));
 if (page === "index") home();
 if (page === "shop") shop();
@@ -2026,7 +2177,7 @@ storeMeasurements();
 function refresh() {
   if (page === "checkout") {
     if (JSON.stringify(cart) !== JSON.stringify(loadCart()) || promo !== read("promo","") ||
-      gift !== read("gift",false) || giftNote !== read("note","")) location.reload();
+      (!solo && (gift !== read("gift",false) || giftNote !== read("note","")))) location.reload();
   } else syncState();
 }
 window.addEventListener("pageshow", event => { if (event.persisted) refresh(); });

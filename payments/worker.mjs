@@ -240,17 +240,20 @@ async function merchantFeed(env,request){
     for(const size of p.sizes){
       const v=selectionOf(p,p.colours[0],size);
       const available=p.availability==="InStock" && v.units>(reserved.get(v.sku)||0);
-      const gender=p.category==="Women"?"female":p.category==="Men"?"male":null;
+      const department=shoeDepartment(p);
+      const gender=department==="Women"?"female":department==="Men"?"male":null;
       const fields={
         id:v.sku,item_group_id:"RR-"+p.id,title:p.name+" · "+v.colour+" · "+size,
         description:p.description,link:productInfo(p).url+"?sku="+v.sku,image_link:storeURL+(p.detailImage||p.image),
-        brand:"Royal Ranch",product_type:p.category+" > "+p.collection,
+        brand:"Royal Ranch",product_type:p.category+" > "+styleGroup(p)+" > "+p.collection,
         color:v.colour,size,condition:"new",availability:available?"in_stock":"out_of_stock",
         price:(p.originalPrice||p.price)+".00 INR",...(p.originalPrice?{sale_price:p.price+".00 INR"}:{}),
         age_group:p.category==="Kids"?"kids": "adult",...(gender?{gender}:{}),
         ...(p.category==="Footwear"?{size_system:"UK"}:{})
       };
-      entries.push("<item>"+Object.entries(fields).map(([k,value])=>"<g:"+k+">"+xml(value)+"</g:"+k+">").join("")+"</item>");
+      const extra=(p.photos||[]).filter(f=>f!==(p.detailImage||p.image)).slice(0,10)
+        .map(f=>"<g:additional_image_link>"+xml(storeURL+f)+"</g:additional_image_link>").join("");
+      entries.push("<item>"+Object.entries(fields).map(([k,value])=>"<g:"+k+">"+xml(value)+"</g:"+k+">").join("")+extra+"</item>");
     }
   }
   const rss='<?xml version="1.0" encoding="UTF-8"?>\n<rss xmlns:g="http://base.google.com/ns/1.0" version="2.0"><channel><title>Royal Ranch India</title><link>'+storeURL+'</link><description>Styles, sizes and INR prices for the illustrated colour of each design.</description>\n'+entries.join("\n")+'\n</channel></rss>';

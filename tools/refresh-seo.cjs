@@ -24,8 +24,14 @@ for (const p of products) {
     (!Number.isSafeInteger(p.originalPrice)||p.originalPrice<48599||p.originalPrice>7854999)))throw Error("Verify the printed MRP for "+p.id);
   if(p.verified && (p.discountPercent<5 || p.discountPercent>30 || p.colours.length!==1))throw Error("Review colour or discount on "+p.id);
   if(p.verified && approved[p.id] && approved[p.id].shade!==p.colours[0] && (p.image===approved[p.id].image||p.detailImage===approved[p.id].detail))throw Error("Supply matching photography for changed colour "+p.id);
+  const previous=approved[p.id];
+  if(previous && p.verified && previous.shade!==p.colours[0]){
+    const old=[previous.image,previous.detail,previous.share,...(previous.gallery||[])];
+    const next=[p.image,p.detailImage,p.shareImage,...(p.photos||[])];
+    if(next.some(src=>old.includes(src)))throw Error("Replace every photograph and social card for "+p.id);
+  }
   if (p.verified && !productInfo(p).verified) throw Error("Check price and availability on " + p.name);
-  for (const image of [p.image, p.shareImage].filter(Boolean)) {
+  for (const image of [p.image,p.detailImage,p.shareImage,...(p.photos||[])].filter(Boolean)) {
     if (!fs.existsSync(path.join(root, image))) throw Error("Missing image " + image);
   }
 }
@@ -131,6 +137,28 @@ for (const [key, season] of Object.entries(seasons)) {
 for (const category of ["Men","Women","Kids","Footwear","Accessories"]) {
   fillGrid(category.toLowerCase()+".html","catalogue",shopOrder.filter(p=>p.category===category));
 }
+
+// A stable, crawlable directory. Filters are generated from verified stock.
+const {styleGroup}=require("../js/products.js");
+const departments=[
+  ["Women","images/boutique/rr-148.webp","Avni emerald pleated midi dress"],
+  ["Men","images/boutique/rr-160.webp","Adil teal asymmetric kurta"],
+  ["Footwear","images/footwear/38414706-0.webp","Terrace black and white high-top sneaker"],
+  ["Accessories","images/boutique/rr-196.webp","Iris emerald pleated clutch"],
+  ["Kids","images/boutique/rr-172.webp","Daisy blue day dress with white flowers"]
+];
+const sections=departments.map(([name,image,alt],index)=>{
+  const styles=products.filter(p=>p.category===name && p.verified);
+  const groups=[...new Set(styles.map(styleGroup))].sort();
+  const url=name.toLowerCase()+".html";
+  return `<section class="rr-wardrobe"><div class="rr-cover"><img loading="${index?"lazy":"eager"}" decoding="async" alt="${alt}" src="${image}" width="560" height="705"></div><div>
+    <p class="eyebrow">0${index+1} / ${styles.length} styles</p><h2><a href="${url}">${name}</a></h2><nav aria-label="${name} styles">
+    ${groups.map(group=>`<a href="${url}?group=${encodeURIComponent(group)}">${escape(group)}<span>${styles.filter(p=>styleGroup(p)===group).length}</span></a>`).join("\n")}
+    </nav></div></section>`;
+});
+write("collections.html",read("collections.html").replace(/<!-- directory -->[\s\S]*?<!-- end directory -->/,()=>
+  "<!-- directory -->\n"+sections.join("\n")+"\n<!-- end directory -->"));
+
 
 // Build the sitemap from the canonical URLs of public pages only.
 const enquiries=buildFootwear();

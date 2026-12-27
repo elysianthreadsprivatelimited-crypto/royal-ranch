@@ -8,7 +8,7 @@
   const sections = {
     search:"Search",home:"Home",listings:"Listings and Inventory",pricing:"Pricing",
     customers:"Impressions and Customers",orders:"Orders and Returns",growth:"Growth",payments:"Payments",
-    reports:"Reports",fbm:"FBM",support:"Support",advertising:"Advertising",mdirect:"mdirect",staff:"Staff & stock",studio:"Catalogue studio",calendar:"Promotions",permissions:"Newsletter requests",audit:"Activity log",portal:"Partner portal"
+    reports:"Reports",fbm:"FBM",support:"Support",advertising:"Advertising",mdirect:"mdirect",staff:"Staff & stock",studio:"Catalogue studio",calendar:"Promotions",permissions:"Stock alerts & email",audit:"Activity log",portal:"Partner portal"
   };
   const owner=()=>session?.role==="owner";
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -328,12 +328,12 @@
   async function calendar(seq){
     const {rows}=await api("calendar");
     if(seq!==revision)return;
-    const events=["New Year","Valentine’s Day","Holi","Eid","Independence Day","Raksha Bandhan","Durga Puja","Dussehra","Diwali","Chhath Puja","Christmas","Black Friday","Cyber Monday","Wedding Season","Summer Sale","Winter Sale","Brand Anniversary","Weekend Special Sale"];
+    const events=["Exclusive Luxury Sale","End-of-Season Sale","Festive Collection","Republic Day","Christmas and New Year","Summer Collection","Winter Collection","New Year","Valentine’s Day","Holi","Eid","Independence Day","Raksha Bandhan","Durga Puja","Dussehra","Diwali","Chhath Puja","Christmas","Black Friday","Cyber Monday","Wedding Season","Summer Sale","Winter Sale","Brand Anniversary","Weekend Special Sale"];
     const dates=n=>esc(new Date(n).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}));
     view.innerHTML=panel("Schedule a promotion",`<form id="occasion" class="desk-form">
       <p>Enter India time. The newest active event takes priority. The better of this offer and ROYAL10 applies on each eligible line, capped at 30% combined. Cancel and reschedule to change a promotion.</p>
       <label>Occasion<select name="title">${option(events)}</select></label>
-      <label>Theme<select name="theme">${option(["gold","berry","jade","sapphire"])}</select></label>
+      <label>Theme · Onyx for black and gold, ivory for white and gold<select name="theme">${option(["onyx","ivory","royal","gold","berry","jade","sapphire"])}</select></label>
       <label>Eligibility<select name="scope">${option(["All",...new Set(products.map(p=>p.category))])}${products.map(p=>`<option value="RR-${p.id}">RR-${p.id} · ${esc(p.name)}</option>`).join("")}</select></label>
       <label>Additional %<select name="rate">${option([5,6,7,8,9,10])}</select></label>
       <label>Start (IST)<input name="begins" type="datetime-local" required></label>
@@ -391,12 +391,25 @@
     setTimeout(()=>URL.revokeObjectURL(a.href),10000);
   }
   async function manage(seq){
-    const records=(await api(section)).rows;
+    const {rows:records,alerts=[]}=await api(section);
     if(seq!==revision)return;
     if(section==="permissions"){
-      view.innerHTML=panel("Email newsletter requests",
+      const lines=alerts.map(a=>{
+        const p=products.find(t=>t.id===Number(a.sku.split("-")[1]));
+        const option=p && inventoryFor(p).find(v=>v.sku===a.sku);
+        const ready=option && option.units>a.held;
+        const url=p?productInfo(p).url+"?sku="+a.sku:"";
+        const subject="Royal Ranch · Size available";
+        const message=ready?`You requested an update for ${p.name} in ${option.colour}, ${option.size}. Check current availability at ${url}. A request does not reserve stock.`:"";
+        return [esc(a.email),date(a.requested),esc(a.sku),ready?`<a href="mailto:${encodeURIComponent(a.email).replace("%40","@")}?subject=${encodeURIComponent(subject)}&amp;body=${encodeURIComponent(message)}">Draft email</a>`:"Waiting",button("Clear",`data-alert="${a.id}"`)];
+      });
+      view.innerHTML=panel("One-time size alerts","<p>Confirm the request and stock before sending. Clear the record after sending or on withdrawal. Requests expire in 90 days.</p>"+table(["Email","Requested","Size code","Availability","Remove"],lines))+panel("Email newsletter requests",
         "<p>Verify each address before mailing. Remove it promptly on withdrawal. WhatsApp requests arrive separately in the business chat.</p>"+
         table(["Email","Requested","Unsubscribe"],records.map((r,i)=>[esc(r.email),date(r.consented_at),button("Remove",`data-withdraw="${i}"`)])),button("Export requests",'id="export-list"'));
+      for(const btn of view.querySelectorAll("[data-alert]"))btn.onclick=async()=>{
+        if(!confirm("Clear this one-time stock request?"))return;
+        try{await api("clear-alert",{id:Number(btn.dataset.alert)});await show(true,"Request cleared.");}catch(e){error(e);}
+      };
       $("#export-list").onclick=()=>saveFile("newsletter-requests",JSON.stringify(records,null,2));
       for(const btn of view.querySelectorAll("[data-withdraw]"))btn.onclick=async()=>{
         if(!confirm("Remove this subscription request?"))return;
