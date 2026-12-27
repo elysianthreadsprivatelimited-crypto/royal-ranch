@@ -257,8 +257,9 @@ test("All 36 new styles have matching season, approved sizes, photos, prices and
 
 test("Every catalogue tile links to the correct Buy now options with the same sale price as checkout",()=>{
   const shop = view("","");
-  for (let n=0;n<7;n++) shop.more();
-  assert.deepEqual(shop.buys(),products.map(item=>item.id));
+  for(let n=24;n<products.length;n+=24)shop.more();
+  assert.deepEqual(shop.buys().slice(0,5),[148,160,172,184,196]);
+  assert.deepEqual(shop.buys().sort((a,b)=>a-b),products.map(item=>item.id));
   for(const name of ["index","shop","winter","summer","women","men","kids","accessories","footwear"]){
     const html=read(name+".html");
     const cards=[...html.matchAll(/<article class="card"><a href="products\/rr-(\d+)\/">([\s\S]*?)<\/article>/g)];

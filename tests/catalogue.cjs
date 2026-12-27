@@ -35,7 +35,7 @@ test("Each SKU has a description, a fixed discount, valid stock and an individua
       assert.equal(payment.paymentPlan(total,"cod"),null);
     }
   }
-  assert.equal(codes.size,2192);
+  assert.equal(codes.size,2468);
 });
 
 test("Explore, drawer and footer link the same accounts and profiles. Chat stays local",()=>{
@@ -71,4 +71,63 @@ test("Explore, drawer and footer link the same accounts and profiles. Chat stays
   assert.match(app.shopAnswer("RR-103-01-02"),/rr-103/);
   assert.match(app.shopAnswer("discount"),/30%/);
   assert.doesNotMatch(app.shopAnswer("<script>"),/<script>/);
+});
+
+test("Each new listing has an illustrated product, approval, merchant information and a valid price",()=>{
+  const launch=products.filter(p=>p.id>=148);
+  assert.equal(new Set(launch.map(p=>p.image)).size,60);
+  assert.equal(new Set(products.map(p=>p.name)).size,207);
+  for(const p of products){
+    const detail=read(productInfo(p).path+"index.html");
+    for(const heading of ["Specifications","Features","Key product highlights","Manufacturer information","Marketed by","Elysian Threads Private Limited"])assert.ok(detail.includes(heading));
+    assert.ok(!productInfo(p).schema.manufacturer);
+    assert.equal(p.features.length,2);
+    if(p.id>=148)assert.equal(p.originalPrice,p.category==="Footwear"?19999:p.category==="Accessories"?9999:29999);
+  }
+});
+
+test("Every women's stock link and all colour previews use the right choice",()=>{
+  const rows=catalog.womensSelection();
+  assert.equal(rows.length,300);
+  assert.equal(new Set(rows.map(r=>r.sku)).size,300);
+  assert.equal(new Set(rows.map(r=>r.p.id)).size,48);
+  const document={querySelector(){},querySelectorAll(){return []},body:{dataset:{}},addEventListener(){}};
+  const app=vm.runInNewContext(logic+"\n"+read("js/main.js").split("\nnavigation();")[0]+
+    "\n({card,itemImage,bankPanel,selectionLink,updatePreview})",{document,location:{href:"https://royalranchluxury.shop/women?view=selection",protocol:"https:",search:""},window:{},URLSearchParams});
+  for(const r of rows){
+    assert.ok(r.units>0 && r.p.category==="Women");
+    const markup=app.card(r.p,r);
+    assert.ok(markup.includes("?sku="+r.sku) && markup.includes('data-shade="'+r.colour+'"') && markup.includes('data-fit="'+r.size+'"'));
+  }
+  for(const p of products)for(const colour of p.colours){
+    const photo=app.itemImage(p,false,colour);
+    assert.ok(photo.includes(p.image) && photo.includes('data-colour="'+colour+'"'));
+    if(colour!==p.colours[0]){
+      assert.match(photo,/shade-preview/);
+      assert.doesNotMatch(photo,/NaN|undefined/);
+      assert.ok(photo.includes('clip-rule="evenodd"'));
+    }
+  }
+  const link="https://razorpay.me/@royalranchluxury";
+  const bank={name:"Sample bank",account:"00000000000",paymentPage:link};
+  assert.ok(!app.bankPanel(bank).includes(link));
+  assert.ok(!app.bankPanel({...bank,paymentPage:link+"-other"},10000).includes(link));
+  const order=app.bankPanel(bank,10000);
+  assert.ok(order.includes('href="'+link+'"') && order.includes("₹100") && order.includes("pending"));
+});
+
+test("Merchant feed uses reserved stock and gives every listing a direct style and size link",async()=>{
+  const source=require("../tools/payment-server.cjs");
+  const worker=(await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"))).default;
+  const DB={prepare(){return{bind:()=>({all:async()=>({results:[{sku:"RR-001-01-01",units:10}]})})}}};
+  const response=await worker.fetch(new Request("https://royalranchluxury.shop/catalogue.xml"),{DB});
+  assert.equal(response.status,200);
+  const xml=await response.text();
+  assert.equal((xml.match(/<item>/g)||[]).length,products.reduce((n,p)=>n+p.sizes.length,0));
+  assert.ok(xml.split("</item>")[0].includes("out_of_stock"));
+  for (const p of products){
+    const variant=inventoryFor(p)[0];
+    assert.ok(xml.includes(productInfo(p).url+"?sku="+variant.sku));
+  }
+  assert.ok(!xml.includes("bank")||!xml.includes("beneficiary"));
 });

@@ -2,12 +2,18 @@
 
 ## Current checkout
 
-All 147 products have fixed discounts ranging from 5% to 30%. The latest 36 have original prices of ₹9,999 for accessories, ₹19,999 for shoes, ₹29,999 for regular apparel, ₹49,999 for vests, jackets and the parka, and ₹69,999 for the teddy coat. For each piece, the store rounds the markdown to the nearest rupee and limits it to 30% of the original price, rounding the limit down to a whole rupee. **ROYAL10** saves up to 10% of each sale price within the same per-piece limit. We add those coupon amounts in paise and round the coupon total once to the nearest rupee. A fully discounted item receives no further reduction. Payment is due in full. Cash on delivery is paused on both the storefront and server. The Razorpay gateway is off until configured. Changes in availability, coupons or prices must be published to the server and storefront together.
+All 207 products have fixed discounts ranging from 5% to 30%. The 36 winter and summer additions have original prices of ₹9,999 for accessories, ₹19,999 for shoes, ₹29,999 for regular apparel, ₹49,999 for vests, jackets and the parka, and ₹69,999 for the teddy coat. For each piece, the store rounds the markdown to the nearest rupee and limits it to 30% of the original price, rounding the limit down to a whole rupee. **ROYAL10** saves up to 10% of each sale price within the same per-piece limit. We add those coupon amounts in paise and round the coupon total once to the nearest rupee. A fully discounted item receives no further reduction. Payment is due in full. Cash on delivery is paused on both the storefront and server. The Razorpay gateway is off until configured. Changes in availability, coupons or prices must be published to the server and storefront together.
 
 1. Add a piece to the bag on [Royal Ranch](https://royalranchluxury.shop/shop.html). Check the size, colour and total.
-2. Select **UPI QR or bank transfer**, enter delivery details and choose **Continue to payment**. Save the order reference and private payment link.
+2. Select the prepaid method, enter delivery details and choose **Continue to payment**. Save the order reference and private payment link.
 3. On a phone, **Open UPI app** includes the order total. The reusable QR has no fixed amount. If scanning, enter the exact total. Check the recipient name against **ELYSIAN THREADS PRIVATE LIMITED** in the payment app before confirming. If the name or amount differs, stop. For a high-value order above your UPI limit, use bank transfer.
-4. Send the order reference and transaction number (UTR) to customer care. If debited, do not retry while waiting for confirmation.
+4. Send the order reference and Razorpay payment ID or transaction number (UTR) to customer care. If debited, do not retry while waiting for confirmation.
+
+## Hosted payment page
+
+The optional public setting `ROYAL_RAZORPAY_LINK` accepts only `https://razorpay.me/@royalranchluxury`. Remove it and redeploy to disable the link. This page is separate from the integrated gateway. The link appears after a server-checked order is recorded. The buyer enters the exact amount in rupees, then supplies both the payment ID and order reference. The page receives no customer data from Royal Ranch.
+
+Look up each payment in the merchant dashboard. Match its captured amount and currency to the order, and check that the payment ID has not been used for a different order. A click, redirect, message or screenshot never marks an order paid. Resolve mismatches before dispatch. The native Razorpay option supersedes this manual link when configured.
 
 ## Confirming payment
 

@@ -49,6 +49,9 @@ function transferSettings(env) {
       ![bank.payee,bank.name,bank.branch].every(v => typeof v === "string" && v.trim())) return null;
   const {payee, name, branch, account, ifsc} = bank;
   const result = {payee, name, branch, account, ifsc};
+  // Optional hosted page. It never certifies receipt or changes payment status.
+  if (env.ROYAL_RAZORPAY_LINK === "https://razorpay.me/@royalranchluxury" && activeMode(env)==="off")
+    result.paymentPage=env.ROYAL_RAZORPAY_LINK;
   // Configure the UPI address and its checked, reusable QR together on the server.
   const upi = env.ROYAL_UPI_ID || bank.upi;
   if (typeof upi === "string" && /^[\w.-]+@[a-zA-Z0-9]+$/.test(upi) &&
@@ -203,7 +206,7 @@ async function payments(request,env,url) {
   if (route === "config" && request.method === "GET") {
     const bank = transferSettings(env);
     const transfer = Boolean(bank && products.some(item => item.verified === true && item.availability === "InStock"));
-    return json({mode, transfer, qr: Boolean(transfer && bank.qr)});
+    return json({mode, transfer, qr: Boolean(transfer && bank.qr), ...(transfer && bank.paymentPage ? {hostedLink:true} : {})});
   }
   if (request.method !== "POST" || !["order","transfer","verify","webhook","link"].includes(route)) return reject(404);
   if (route !== "webhook" && (request.headers.get("Origin") !== url.origin ||
@@ -223,9 +226,43 @@ async function payments(request,env,url) {
   return route === "order" ? createOrder(env,data,mode,false,await customerKey(request)) : verifyCheckout(env,data);
 }
 
+// RSS for free catalogue listings. Only advertise variants with matching
+// original illustrations. Read aggregate stock reservations, never order details.
+async function merchantFeed(env,request){
+  const held = await staffRows(env.DB,"SELECT sku, units FROM royal_reserved_skus WHERE units>?",0);
+  const reserved = new Map(held.map(row=>[row.sku,row.units]));
+  const xml=value=>String(value).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+  const entries=[];
+  for(const p of products){
+    if(!p.verified)continue;
+    for(const size of p.sizes){
+      const v=selectionOf(p,p.colours[0],size);
+      const available=p.availability==="InStock" && v.units>(reserved.get(v.sku)||0);
+      const gender=p.category==="Women"?"female":p.category==="Men"?"male":null;
+      const fields={
+        id:v.sku,item_group_id:"RR-"+p.id,title:p.name+" · "+v.colour+" · "+size,
+        description:p.description,link:productInfo(p).url+"?sku="+v.sku,image_link:storeURL+p.image,
+        brand:"Royal Ranch",product_type:p.category+" > "+p.collection,
+        color:v.colour,size,condition:"new",availability:available?"in_stock":"out_of_stock",
+        price:p.originalPrice+".00 INR",sale_price:p.price+".00 INR",
+        age_group:p.category==="Kids"?"kids": "adult",...(gender?{gender}:{}),
+        ...(p.category==="Footwear"?{size_system:"UK"}:{})
+      };
+      entries.push("<item>"+Object.entries(fields).map(([k,value])=>"<g:"+k+">"+xml(value)+"</g:"+k+">").join("")+"</item>");
+    }
+  }
+  const rss='<?xml version="1.0" encoding="UTF-8"?>\n<rss xmlns:g="http://base.google.com/ns/1.0" version="2.0"><channel><title>Royal Ranch India</title><link>'+storeURL+'</link><description>Styles, sizes and INR prices for the illustrated colour of each design.</description>\n'+entries.join("\n")+'\n</channel></rss>';
+  return new Response(request.method==="HEAD"?null:rss,{headers:{"Content-Type":"application/rss+xml; charset=utf-8","Cache-Control":"public, max-age=300","X-Content-Type-Options":"nosniff"}});
+}
+
+
 export default {
   async fetch(request,env) {
     const url = new URL(request.url);
+    if(url.pathname==="/catalogue.xml" && ["GET","HEAD"].includes(request.method)){
+      try {return await merchantFeed(env,request);}
+      catch { return reject(503); }
+    }
     if (url.pathname.startsWith("/api/customer/")) {
       try { return await customerAccount(request,env,url); }
       catch { return json({error:"Account service unavailable."},503); }

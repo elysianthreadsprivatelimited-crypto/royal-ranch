@@ -75,7 +75,7 @@ async function main() {
     assert.equal((await call("order",body,{})).status,503);
     assert.equal((await call("order",body,{...env,RAZORPAY_WEBHOOK_SECRET:""})).status,503);
   });
-  await test("All 147 original prices have a fixed 5–30% discount and the seasonal list prices are preserved",()=>{
+  await test("All 207 original prices have a fixed 5–30% discount and the seasonal list prices are preserved",()=>{
     for (const item of actual.products) {
       if (item.id > 102) {
         const price = item.id<=111 ? [29999,69999,49999][(item.id - 103) % 3]
@@ -129,7 +129,14 @@ async function main() {
     assert.deepEqual(await config.json(),{mode:"off",transfer:true,qr:true});
     assert.equal(actual.paymentPlan(29999,"cod"),null);
     assert.equal(actual.paymentPlan(50000,"cod"),null);
-    assert.equal(actual.products.length,147);
+    assert.equal(actual.products.length,207);
+    const hostedURL = "https://razorpay.me/@royalranchluxury";
+    // Only a matching hosted link may be offered for manual payment.
+    server.ROYAL_RAZORPAY_LINK="https://invalid.example/";
+    assert.equal((await (await call("config",null,server)).json()).hostedLink,undefined);
+    server.ROYAL_RAZORPAY_LINK=hostedURL;
+    assert.equal((await (await call("config",null,server)).json()).hostedLink,true);
+    assert.equal((await (await call("config",null,{...server,...env})).json()).hostedLink,undefined);
     // Discard these synthetic orders after the test. Nothing leaves the in-memory database.
     db.exec("SAVEPOINT storetest");
     try {
@@ -148,6 +155,7 @@ async function main() {
           assert.equal(order.now,expectedTotal*100);
           assert.equal(order.delivery,0);
           assert.equal(order.beneficiary.upi,"shop@example");
+          assert.equal(order.beneficiary.paymentPage,hostedURL);
           const record = db.prepare("SELECT details FROM royal_transfers WHERE reference=?").get(data.reference);
           const saved = JSON.parse(record.details);
           assert.equal(saved.items[0].price,item.price);

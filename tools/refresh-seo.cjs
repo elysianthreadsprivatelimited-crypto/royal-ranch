@@ -3,7 +3,7 @@
 // Uses only Node's built-in file functions. No packages or build step for hosting.
 const fs = require("node:fs");
 const path = require("node:path");
-const { products, buyingTerms, productInfo, productPriceHTML, storeURL, seasons, seasonalGridHTML } = require("../js/products.js");
+const { products, detailsHTML, highlightHTML, buyingTerms, productInfo, productPriceHTML, storeURL, seasons, seasonalGridHTML } = require("../js/products.js");
 const root = path.resolve(__dirname, "..");
 const read = name => fs.readFileSync(path.join(root, name), "utf8");
 const write = (name, contents) => fs.writeFileSync(path.join(root, name), contents);
@@ -48,7 +48,9 @@ for (const p of products) {
           <p class="price">${productPriceHTML(p)}</p>
           <h2 class="description-heading">Product description</h2>
           <p>${escape(p.description)}</p>
+          ${highlightHTML(p,escape)}
           ${buyingTerms()}
+          ${detailsHTML(p,escape)}
           <small class="sample-note">${status}</small>
           <small>AI illustration. Ask a stylist for photos of the actual piece.</small>
           <p>Colours · ${escape(p.colours.join(", "))}</p>
@@ -107,8 +109,10 @@ function fillGrid(file, id, list, season) {
   }
   write(file,html);
 }
+fillGrid("index.html","boutique",[148,160,172,196].map(id=>products.find(p=>p.id===id)));
 fillGrid("index.html","featured",products.filter(p=>p.featured));
-fillGrid("shop.html","catalogue",products.slice(0,24));
+const shopOrder=[...products].sort((a,b)=> (a.id>=148?(a.id-148)%12:12)-(b.id>=148?(b.id-148)%12:12));
+fillGrid("shop.html","catalogue",shopOrder.slice(0,24));
 for (const [key, season] of Object.entries(seasons)) {
   if (new Set(season.ids).size !== season.ids.length || season.items.length !== season.ids.length) {
     throw Error("Please check for missing or repeated product IDs in " + season.name);
@@ -116,7 +120,7 @@ for (const [key, season] of Object.entries(seasons)) {
   fillGrid(key+".html","catalogue",season.items,key);
 }
 for (const category of ["Men","Women","Kids","Footwear","Accessories"]) {
-  fillGrid(category.toLowerCase()+".html","catalogue",products.filter(p=>p.category===category));
+  fillGrid(category.toLowerCase()+".html","catalogue",shopOrder.filter(p=>p.category===category));
 }
 
 // Build the sitemap from the canonical URLs of public pages only.

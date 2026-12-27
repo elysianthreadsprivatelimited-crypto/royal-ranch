@@ -2,7 +2,7 @@
 
 Royal Ranch is a mobile-friendly fashion store for men, women and children in India. It uses plain HTML, CSS and JavaScript. The images and Google Fonts are included, so you can preview the store without installing anything.
 
-The catalogue contains 147 products confirmed in stock at their listed prices. Customers can search and filter products, choose sizes and colours, save favourites and add items to a shopping bag. The browser remembers the bag after a refresh.
+The catalogue contains 207 products confirmed in stock at their listed prices. Customers can search and filter products, choose sizes and colours, save favourites and add items to a shopping bag. The browser remembers the bag after a refresh.
 
 ## Preview the website
 
@@ -16,7 +16,7 @@ Keep the folders together. For a local preview, use one tab and allow browser st
 
 Open the files in a text editor. Save your changes and refresh the browser.
 
-**Buy now** is available for all 147 in-stock products, including the [Winter Collection](winter.html) and [Summer Collection](summer.html). Shoppers confirm the colour and size, then continue to checkout with any items already in their bag.
+**Buy now** is available for all 207 in-stock products, including the [Winter Collection](winter.html) and [Summer Collection](summer.html). Shoppers confirm the colour and size, then continue to checkout with any items already in their bag.
 
 The two collections use the `winterIds` and `summerIds` lists in [js/products.js](js/products.js). Each number points to one existing product. To change the order, move its number in that list. Run `node tools/refresh-seo.cjs` to refresh the saved pages for search engines after a catalogue change.
 
@@ -33,7 +33,7 @@ The two collections use the `winterIds` and `summerIds` lists in [js/products.js
 
 ## How checkout works
 
-All 147 products support full payment on the hosted store. Each style has a fixed discount from 5% to 30% off the original price. **ROYAL10** takes up to another 10% off sale prices, with a 30% limit on total savings for each piece. A ₹10,000 piece at 25% off costs ₹7,500, or ₹7,000 with the code. A piece already at 30% off stays at that price. After they enter delivery details the server checks prices and creates a pending order. Buyers can open a UPI app, scan the QR or transfer to the bank account and share the transaction reference. Staff must check the actual bank credit before confirming and dispatching. See the [payment guide](PAYMENTS.md).
+All 207 products support full payment on the hosted store. Each style has a fixed discount from 5% to 30% off the original price. **ROYAL10** takes up to another 10% off sale prices, with a 30% limit on total savings for each piece. A ₹10,000 piece at 25% off costs ₹7,500, or ₹7,000 with the code. A piece already at 30% off stays at that price. After they enter delivery details the server checks prices and creates a pending order. Buyers can open a UPI app, scan the QR or transfer to the bank account and share the transaction reference. Staff must check the actual bank credit before confirming and dispatching. See the [payment guide](PAYMENTS.md).
 
 Cash on delivery is paused. Razorpay requires separate merchant credentials. Opening the files locally or hosting only static files supports browsing and enquiries. For payments use the [hosted store](https://royalranchluxury.shop/). Never put payment secrets or customer records in the project.
 
@@ -56,7 +56,7 @@ Each product has its own share link, such as `https://royalranchluxury.shop/prod
 
 ### Catalogue and staff access
 
-The [catalogue CSV](catalogue/Royal-Ranch-2192.csv) lists 2,192 size and colour combinations on 147 style pages. The original product photos illustrate the first colour. Stock starts at 1–5 units per combination. The opening counts were assigned for launch, so compare them with a physical count before publishing. The Staff & stock tab exports current availability after deployment. Its download respects the search filter.
+The [catalogue CSV](catalogue/Royal-Ranch-2468.csv) lists 2,468 size and colour combinations on 207 style pages. The original product photos illustrate the first colour. Stock starts at 1–5 units per combination. The opening counts were assigned for launch, so compare them with a physical count before publishing. The Staff & stock tab exports current availability after deployment. Its download respects the search filter.
 
 Under **Explore**, customers can use My Account, visitors can open Investors or Franchise, and approved team members can use Staff login. The owner grants and revokes individual email addresses under **Admin login → Staff & stock**. No staff are granted access automatically. Staff can search the stock list and download the catalogue. Only the owner can manage access. Simulated 3–5 star examples are confined to a collapsed owner preview. Public ratings use approved purchase reviews.
 
@@ -103,3 +103,11 @@ Use [Admin login](https://royalranchluxury.shop/admin) and sign in with the owne
 - **Listings and Inventory** and **Pricing** show the published catalogue and store internal quantities, cost and target notes. Counts are manual. Use the catalogue publishing steps above to change what shoppers see.
 - **Reports** exports daily and product CSV reports. **Support** stores internal and partner requests. To grant partner access, save a name and sign-in email under **Partner portal**, then share the [partner link](https://royalranchluxury.shop/admin#portal). Partners sign in with that address and can submit and read their own cases. The first sign-in binds access to that account. Revocation blocks further requests.
 - Run `node --test tests/*.cjs` with Node 24 to test locally using temporary data. Keep the hosted migration journal and the Worker in sync with the files under payments.
+
+## Boutique additions
+
+The Boutique Edit contains 60 new designs at ₹29,999 for clothing, ₹19,999 for footwear and ₹9,999 for accessories before discounts. Each of the five categories has 12 designs. Each product has its own description, two features, specifications and an instruction for obtaining the maker's label. Elysian Threads Private Limited markets the collection.
+
+[Women’s selection](https://royalranchluxury.shop/women?view=selection) contains 300 distinct combinations picked across 48 styles. The full women's category offers 796 combinations. A URL ending in `?sku=RR-001-01-01` selects that particular size and colour on its product page. Alternative colours use digital previews. When you replace an original photo, check the fabric outline in `garmentPanels` in `js/main.js` before releasing it.
+
+Run `node tools/stock-list.cjs` and `node tools/refresh-seo.cjs` after stock or product changes. The hosted [catalogue feed](https://royalranchluxury.shop/catalogue.xml) includes the first illustrated colour of each style, by size. Free listings require an approved merchant profile and any additional brand identifiers and image disclosures requested by the destination platform.

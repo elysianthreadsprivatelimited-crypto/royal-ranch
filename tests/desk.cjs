@@ -193,14 +193,14 @@ test("Mobile bag handoff validates merchandise, ignores client prices, requires 
   for(const tamper of ["","bad size","unknown","duplicate","invalid","cancel"]) {
     const line={id:1,size:"XS",colour:"Black",qty:1,price:2};
     if(tamper==="bad size")line.size="fake";
-    if(tamper==="unknown")line.id=200;
+    if(tamper==="unknown")line.id=products.length+1;
     if(tamper==="invalid")line.qty=-1;
     const payload={lines:tamper==="duplicate"?[line,line]:[line],offer:true};
     const state={cart:[{id:6}]},nodes={};
     const $=id=>nodes[id]??={};
     const location={hash:"#bag="+encodeURIComponent(JSON.stringify(payload)),replace:s=>location.at=s};
     const context={products,$,directFile:true,location,window:{addEventListener:()=>{}},sessionStorage:{removeItem(){},setItem(){}},history:{replaceState(){}},
-      money:String,escapeHTML:String,productById:id=>products.find(p=>p.id===id),save:(k,v)=>state[k]=v,read:k=>state[k],loadCart:()=>state.cart,confirm:()=>tamper!=="cancel"};
+      money:String,escapeHTML:String,itemImage:p=>p.image,productById:id=>products.find(p=>p.id===id),save:(k,v)=>state[k]=v,read:k=>state[k],loadCart:()=>state.cart,confirm:()=>tamper!=="cancel"};
     vm.runInNewContext(read(browser+"js/products.js")+"\n"+read(browser+"js/payments.js")+"\n"+read(browser+"js/account.js"),context);
     assert.equal(state.cart[0].id,6);
     if(tamper===""||tamper==="cancel"){

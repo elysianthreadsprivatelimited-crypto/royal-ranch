@@ -38,7 +38,7 @@
       selection.innerHTML='<h2 id="app-heading">Your app bag</h2><p>Review today’s prices and sizes before checkout.</p>'+
         clean.map(line=>{
           const p=productById(line.id);
-          return `<article class="client-line"><img src="${escapeHTML(p.image)}" alt="${escapeHTML(p.name)}"><div>
+          return `<article class="client-line">${itemImage(p,false,line.colour)}<div>
             <strong>${escapeHTML(p.name)}</strong><small>${escapeHTML(line.size)} · ${escapeHTML(line.colour)} · Qty ${line.qty}</small>
             ${money(p.price*line.qty)}</div></article>`;
         }).join("")+
