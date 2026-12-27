@@ -111,3 +111,7 @@ The Boutique Edit has 60 styles. Elysian Threads Private Limited markets the col
 Women’s apparel has 48 designs. The [women’s footwear edit](womens-footwear.html) features 16 styles. The [men’s sneaker edit](mens-sneakers.html) links to 35 marketplace items. Update their separate references in js/products.js and rebuild pages with tools/refresh-seo.cjs.
 
 Run `node tools/stock-list.cjs` and `node tools/refresh-seo.cjs` after stock or product changes. The hosted [catalogue feed](https://royalranchluxury.shop/catalogue.xml) includes the first illustrated colour of each style, by size. Free listings require an approved merchant profile and any additional brand identifiers and image disclosures requested by the destination platform.
+
+## Search updates
+
+Keep the public IndexNow verification text file at the site root. Send only the changed public canonical URLs after a verified release. Customer and account URLs never belong in a submission. Hosting redirects HTML filenames to extensionless URLs. Local file links keep the extension so they still work offline.

@@ -7,10 +7,10 @@ const esc=s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll
 const json=x=>JSON.stringify(x).replaceAll("<","\\u003c");
 const money=n=>"₹"+n.toLocaleString("en-IN");
 function crumbs(trail) {
-  return {"@context":"https://schema.org","@type":"BreadcrumbList",itemListElement:[["Home",""],...trail].map(([name,href],i)=>({"@type":"ListItem",position:i+1,name,item:storeURL+href}))};
+  return {"@context":"https://schema.org","@type":"BreadcrumbList",itemListElement:[["Home",""],...trail].map(([name,href],i)=>({"@type":"ListItem",position:i+1,name,item:storeURL+href.replace(/\.html$/,"")}))};
 }
 function page({route,title,description,cover,alt,main,trail,product,kind}) {
-  const url=storeURL+route;
+  const url=storeURL+route.replace(/\.html$/,"");
   const tags={description,robots:"index,follow,max-image-preview:large","og:type":product?"product":"website","og:url":url};
   for(const key of ["og:","twitter:"])Object.assign(tags,{[key+"title"]:title,[key+"description"]:description,[key+"image"]:storeURL+cover,[key+"image:alt"]:alt});
   const html=template.replace('<meta charset="utf-8">','<meta charset="utf-8">'+(product?'\n  <base href="../../">':''))

@@ -728,7 +728,7 @@ function shop() {
     const sameCategory = (category || "") === initialCategory;
     document.title = seasonal || (sameCategory && !collection) ? originalTitle : title + " | Royal Ranch India";
     const destination = seasonal ? season + ".html" : category ? categoryLink(category) : "shop.html";
-    $('link[rel="canonical"]').href = seasonal || sameCategory ? defaultCanonical : storeURL + destination;
+    $('link[rel="canonical"]').href = seasonal || sameCategory ? defaultCanonical : storeURL + destination.replace(/\.html$/,"");
     if ($(".category-intro")) $(".category-intro").hidden = !sameCategory;
     $$(".browse a, .desktop-menu a").forEach(a => {
       const current = a.hasAttribute("data-group") ? a.dataset.group === (category || "") : a.getAttribute("href") === destination;

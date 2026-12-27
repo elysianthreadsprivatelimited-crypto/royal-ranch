@@ -17,7 +17,7 @@ test("Winter cards use the same product links and prices as the rest of the stor
     assert.ok(html.includes(price));
     assert.ok(read(productInfo(item).path + "index.html").includes(price));
   }
-  assert.ok(read("sitemap.xml").includes("/winter.html</loc>"));
+  assert.ok(read("sitemap.xml").includes("/winter</loc>"));
   for (const file of ["index.html","shop.html","lookbook.html"]) assert.ok(read(file).includes('href="winter.html"'));
 });
 
@@ -233,7 +233,7 @@ test("All 36 new styles have matching season, approved sizes, photos, prices and
     const styles=items.filter(p=>p.id>=112);
     assert.equal(styles.length,18);
     assert.deepEqual(view(season).ids(),items.map(p=>p.id));
-    assert.ok(read("sitemap.xml").includes("/"+season+".html</loc>"));
+    assert.ok(read("sitemap.xml").includes("/"+season+"</loc>"));
     for(const path of ["index.html","shop.html","lookbook.html"])assert.ok(read(path).includes('href="'+season+'.html"'));
     for(const item of styles){
       assert.ok(html.includes(item.image) && html.includes(productPriceHTML(item)));
