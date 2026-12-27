@@ -11,10 +11,10 @@ const {products,productInfo,inventoryFor}=catalog;
 const logic=read("js/products.js")+"\n"+read("js/payments.js");
 const payment=vm.runInNewContext(logic+"\n({canOrder,bagTotals,paymentPlan})");
 
-test("Each SKU has a description, a fixed discount, valid stock and an individual quantity limit",()=>{
+test("Each SKU has a description, a valid price, valid stock and an individual quantity limit",()=>{
   const codes=new Set();
   for(const p of products){
-    assert.ok(p.description.trim() && p.discountPercent>=5 && p.discountPercent<=30);
+    assert.ok(p.description.trim() && p.price>=32999 && p.price<=1054999 && p.colours.length===1);
     const markup=read(productInfo(p).path+"index.html");
     assert.match(markup,/Product description/);
     assert.match(markup,/Pay on Delivery is not available for any product\./);
@@ -31,11 +31,11 @@ test("Each SKU has a description, a fixed discount, valid stock and an individua
       assert.ok(!payment.canOrder([{...item,qty:v.units+1}],products));
       assert.ok(!payment.canOrder([item,item],products));
       const {total}=payment.bagTotals([item],"ROYAL10",products);
-      assert.ok(total*100>=70*p.originalPrice*v.units);
+      assert.ok(total>=p.couponFloor*v.units);
       assert.equal(payment.paymentPlan(total,"cod"),null);
     }
   }
-  assert.equal(codes.size,2468);
+  assert.equal(codes.size,941);
 });
 
 test("Explore, drawer and footer link the same accounts and profiles. Chat stays local",()=>{
@@ -56,7 +56,7 @@ test("Explore, drawer and footer link the same accounts and profiles. Chat stays
   app.stockMessage(style,form,note);
   assert.ok(submit.disabled);
   assert.match(note.textContent,/Sold out/);
-  form.elements.colour.value="Navy";
+  form.elements.size.value="M";
   app.stockMessage(style,form,note);
   assert.ok(!submit.disabled);
   assert.match(app.shopAnswer("Returns"),/7 days/);
@@ -69,7 +69,7 @@ test("Explore, drawer and footer link the same accounts and profiles. Chat stays
   assert.match(app.shopAnswer("Instagram"),/explore.html#profiles-title/);
   assert.match(app.shopAnswer("Pay on delivery"),/unavailable/);
   assert.match(app.shopAnswer("RR-103-01-02"),/rr-103/);
-  assert.match(app.shopAnswer("discount"),/30%/);
+  assert.match(app.shopAnswer("discount"),/ROYAL10/);
   assert.doesNotMatch(app.shopAnswer("<script>"),/<script>/);
 });
 
@@ -79,18 +79,18 @@ test("Each new listing has an illustrated product, approval, merchant informatio
   assert.equal(new Set(products.map(p=>p.name)).size,207);
   for(const p of products){
     const detail=read(productInfo(p).path+"index.html");
-    for(const heading of ["Specifications","Features","Key product highlights","Manufacturer information","Marketed by","Elysian Threads Private Limited"])assert.ok(detail.includes(heading));
+    for(const heading of ["Specifications","Features","Key product highlights","Product information","Marketed by","Elysian Threads Private Limited"])assert.ok(detail.includes(heading));
     assert.ok(!productInfo(p).schema.manufacturer);
     assert.equal(p.features.length,2);
-    if(p.id>=148)assert.equal(p.originalPrice,p.category==="Footwear"?19999:p.category==="Accessories"?9999:29999);
+    if(p.id>=148)assert.equal(p.price,32999);
   }
 });
 
-test("Every women's stock link and all colour previews use the right choice",()=>{
-  const rows=catalog.womensSelection();
-  assert.equal(rows.length,300);
-  assert.equal(new Set(rows.map(r=>r.sku)).size,300);
+test("Style pages show one colour and use the correct image and stock link",()=>{
+  const rows=catalog.womensSelection().flatMap(p=>inventoryFor(p).map(v=>({...v,p})));
   assert.equal(new Set(rows.map(r=>r.p.id)).size,48);
+  assert.equal(new Set(rows.map(r=>r.sku)).size,rows.length);
+  assert.equal(catalog.womensFootwear().length,16);
   const document={querySelector(){},querySelectorAll(){return []},body:{dataset:{}},addEventListener(){}};
   const app=vm.runInNewContext(logic+"\n"+read("js/main.js").split("\nnavigation();")[0]+
     "\n({card,itemImage,bankPanel,selectionLink,updatePreview})",{document,location:{href:"https://royalranchluxury.shop/women?view=selection",protocol:"https:",search:""},window:{},URLSearchParams});
@@ -102,11 +102,17 @@ test("Every women's stock link and all colour previews use the right choice",()=
   for(const p of products)for(const colour of p.colours){
     const photo=app.itemImage(p,false,colour);
     assert.ok(photo.includes(p.image) && photo.includes('data-colour="'+colour+'"'));
-    if(colour!==p.colours[0]){
-      assert.match(photo,/shade-preview/);
-      assert.doesNotMatch(photo,/NaN|undefined/);
-      assert.ok(photo.includes('clip-rule="evenodd"'));
-    }
+    assert.ok(app.itemImage(p,true,colour).includes(p.detailImage));
+    assert.ok(!photo.includes("shade-preview"));
+  }
+  assert.equal(catalog.sneakers.length,35);
+  assert.equal(new Set(catalog.sneakers.map(p=>p.id)).size,35);
+  for (const p of catalog.sneakers){
+    const html=read(p.path+"index.html");
+    assert.ok(html.includes(p.market) && html.includes("wa.me/919973010775") && !html.includes("data-buy"));
+    assert.ok(p.photos.every(f=>html.includes(f)) && p.price>=32999 && p.price<=1054999);
+    assert.ok(!payment.canOrder([{id:p.id,qty:1,size:"6",colour:p.colours[0]}],products));
+    assert.ok(app.card(p).includes(p.path));
   }
   const link="https://razorpay.me/@royalranchluxury";
   const bank={name:"Sample bank",account:"00000000000",paymentPage:link};

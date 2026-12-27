@@ -2,7 +2,7 @@
 
 ## Current checkout
 
-All 207 products have fixed discounts ranging from 5% to 30%. The 36 winter and summer additions have original prices of ₹9,999 for accessories, ₹19,999 for shoes, ₹29,999 for regular apparel, ₹49,999 for vests, jackets and the parka, and ₹69,999 for the teddy coat. For each piece, the store rounds the markdown to the nearest rupee and limits it to 30% of the original price, rounding the limit down to a whole rupee. **ROYAL10** saves up to 10% of each sale price within the same per-piece limit. We add those coupon amounts in paise and round the coupon total once to the nearest rupee. A fully discounted item receives no further reduction. Payment is due in full. Cash on delivery is paused on both the storefront and server. The Razorpay gateway is off until configured. Changes in availability, coupons or prices must be published to the server and storefront together.
+Each of the 207 checkout styles has a fixed price between ₹32,999 and ₹10,54,999. ROYAL10 saves up to 10% per item, limited by the per-style minimum. The 35 sneaker references cannot be charged or reserved.
 
 1. Add a piece to the bag on [Royal Ranch](https://royalranchluxury.shop/shop.html). Check the size, colour and total.
 2. Select the prepaid method, enter delivery details and choose **Continue to payment**. Save the order reference and private payment link.

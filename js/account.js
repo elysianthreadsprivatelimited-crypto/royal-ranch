@@ -42,8 +42,8 @@
             <strong>${escapeHTML(p.name)}</strong><small>${escapeHTML(line.size)} · ${escapeHTML(line.colour)} · Qty ${line.qty}</small>
             ${money(p.price*line.qty)}</div></article>`;
         }).join("")+
-        (offer ? (summary.discount ? `<p>ROYAL10 &nbsp; −${money(summary.discount)}</p><small>Total savings are limited to 30% per item.</small>` :
-          "<small>Every item is already at the 30% limit. ROYAL10 gives no further discount.</small>") : "")+
+        (offer ? (summary.discount ? `<p>ROYAL10 &nbsp; −${money(summary.discount)}</p><small>Prices stay at or above ₹32,999 per item.</small>` :
+          "<small>These items are at their lowest eligible price. ROYAL10 gives no further discount.</small>") : "")+
         `<p><strong>Total ${money(summary.total)}</strong></p>
         <small>This will replace any bag in this browser. Your app bag stays on this device until you clear it.</small>
         <button class="btn" id="app-confirm">Use this bag &amp; check out</button>

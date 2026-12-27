@@ -75,23 +75,18 @@ async function main() {
     assert.equal((await call("order",body,{})).status,503);
     assert.equal((await call("order",body,{...env,RAZORPAY_WEBHOOK_SECRET:""})).status,503);
   });
-  await test("All 207 original prices have a fixed 5–30% discount and the seasonal list prices are preserved",()=>{
+  await test("All 207 checkout styles and ROYAL10 remain inside the approved price range",()=>{
+    assert.equal(actual.products.length,207);
     for (const item of actual.products) {
-      if (item.id > 102) {
-        const price = item.id<=111 ? [29999,69999,49999][(item.id - 103) % 3]
-          : item.category==="Footwear" ? 19999 : item.category==="Accessories" ? 9999
-          : /Parka|Vest|Jacket/.test(item.name) ? 49999 : /Coat/.test(item.name) ? 69999 : 29999;
-        assert.equal(item.originalPrice,price);
-      }
-      assert.ok(Number.isInteger(item.discountPercent) && item.discountPercent >= 5 && item.discountPercent <= 30);
-      assert.ok(Number.isSafeInteger(item.originalPrice) && item.originalPrice > item.price);
-      const minimum = Math.ceil(70 * item.originalPrice / 100);
-      assert.equal(item.price, Math.max(minimum,item.originalPrice - Math.round(item.originalPrice * item.discountPercent / 100)));
+      assert.ok(Number.isInteger(item.price) && item.price>=32999 && item.price<=1054999);
+      assert.ok(!item.originalPrice && item.discountPercent===0);
+      const minimum=item.couponFloor;
+      assert.ok(minimum>=32999 && minimum<=item.price);
       for(const qty of [1,2,7,99]) {
         const cart = [{id:item.id,qty}];
         const bag = actual.bagTotals(cart,"ROYAL10",actual.products);
         assert.equal(bag.total,Math.max(minimum*qty,item.price*qty-Math.round(item.price*qty/10)));
-        assert.ok((bag.productSavings+bag.discount)*100 <= 30*qty*item.originalPrice);
+        assert.ok((bag.productSavings+bag.discount)*100 <= 30*qty*item.price);
       }
     }
     const catalogue = [
@@ -146,7 +141,7 @@ async function main() {
         for(const promo of ["","ROYAL10"]){
           // Each promo scenario starts with the original stock.
           db.exec("DELETE FROM royal_transfers");
-          const expectedTotal = Math.max(Math.ceil(item.originalPrice*70/100), item.price - (promo ? Math.round(item.price / 10) : 0));
+          const expectedTotal = Math.max(item.couponFloor, item.price - (promo ? Math.round(item.price / 10) : 0));
           const data = {...body,mode:"transfer",method:"transfer",consent:false,reference:crypto.randomUUID(),cart,promo,expectedTotal};
           const response = await post("transfer",data);
           assert.equal(response.status,200);
@@ -423,7 +418,7 @@ test("Concierge opens a bag-only draft and survives a late payment check", async
       const item = products[0];
       item.verified = verified;
       item.availability = "InStock";
-      Object.assign(item, {price:80000,originalPrice:100000,discountPercent:20});
+      Object.assign(item, {couponFloor:0,price:80000,originalPrice:100000,discountPercent:20});
       cart = [{id:item.id,qty:1,size:item.sizes[0],colour:item.colours[0]}];
       promo = "ROYAL10";
       gift = true;
@@ -499,7 +494,7 @@ test("Hosted checkout opens UPI with the server total and keeps the order pendin
   });
   vm.runInContext(scripts + `
     // Fixed fixture so future catalogue edits do not change this UPI test.
-    Object.assign(productById(15), {originalPrice:29999,price:26999,discountPercent:10});
+    Object.assign(productById(15), {couponFloor:0,originalPrice:29999,price:26999,discountPercent:10});
     cart = [{id:15,qty:1,colour:"Burgundy",size:"One size"}];
     promo = "ROYAL10";
     paymentAPI = fakeAPI;

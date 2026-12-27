@@ -8,7 +8,6 @@ const STORE = {
   whatsapp: "919973010775",
   phone: "9241916402",
   email: "elysianthreadsprivatelimited@gmail.com",
-  registeredOffice: "Digwadih.10 D/O MUKUNDO SINGH 10 DIGWADIH 10 Digwadih, Dhanbad, Jharkhand 828110",
   cin: "U74101JH2024PTC022913",
   // Profile links used by navigation, contact and footer. Keep explore.html in sync.
   social: {
@@ -17,7 +16,7 @@ const STORE = {
     LinkedIn: "https://www.linkedin.com/in/ayush-kumar-sharma-456253329/",
     X: "https://x.com/ElysianLimited"
   },
-  offer: "5%–30% off every style"
+  offer: "The footwear edit · Explore men’s sneakers"
 };
 
 // Helpers shared by every page. No server, importing or setup is needed.
@@ -28,7 +27,7 @@ const params = new URLSearchParams(location.search);
 const money = value => "₹" + value.toLocaleString("en-IN");
 const productById = id => products.find(item => item.id === Number(id));
 // Use a shareable HTML page on the web. Keep the original local-file links.
-const productLink = item => directFile ? "product.html?id=" + item.id : productInfo(item).path;
+const productLink = item => item.path || (directFile ? "product.html?id=" + item.id : productInfo(item).path);
 const categoryLink = name => name.toLowerCase() + ".html";
 const categories = ["Men", "Women", "Kids", "Footwear", "Accessories"];
 const unique = values => [...new Set(values)];
@@ -82,7 +81,7 @@ function loadCart() {
   });
 }
 let cart = loadCart();
-let saved = readList("wishlist").filter(id => productById(id));
+let saved = readList("wishlist").filter(id => productById(id) || sneakerById(id));
 let recent = readList("recent").filter(id => productById(id));
 let promo = read("promo", "");
 let gift = read("gift", false) === true;
@@ -190,7 +189,7 @@ function navigation() {
   const explore=`<a href="explore.html"${page==="explore"?' aria-current="page"':""}>Explore</a>`;
   const menu = links.map(([text, url]) => `<a href="${url}" ${current === text ? 'aria-current="page"' : ""}>${text}</a>`).join("");
   $("#masthead").innerHTML = `
-    <div class="announcement"><a href="shop.html">${escapeHTML(STORE.offer)}</a></div>
+    <div class="announcement"><a href="mens-sneakers.html">${escapeHTML(STORE.offer)}</a></div>
     <div class="bar">
       <div class="mobile-tools">
         <button class="icon-btn" id="menu" aria-label="Open menu">${icon("menu")}</button>
@@ -210,7 +209,7 @@ function navigation() {
       <h3>${explore}</h3><div class="drawer-grid">${storeAccess()}</div>
     </nav>
     <nav class="drawer-links drawer-grid" aria-label="Shop and services">${menu}
-      <a href="shop.html?collection=New+Arrivals">New Arrivals</a><a href="women.html?view=selection">Women’s selection</a>
+      <a href="shop.html?collection=New+Arrivals">New Arrivals</a><a href="womens-footwear.html">Women’s footwear</a><a href="mens-sneakers.html">Men’s sneakers</a>
       <a href="lookbook.html">Collections</a><a href="about.html">About Us</a><a href="contact.html">Contact Us</a>
     </nav>
     <nav class="drawer-social" aria-label="Social"><h3>Social</h3><div class="social-grid">${socialLinks()}</div></nav>`, "drawer");
@@ -223,6 +222,7 @@ function shopAnswer(query, item = null) {
   const link=(url,label)=>`<a href="${escapeHTML(url)}">${escapeHTML(label)}</a>`;
   if (/\b(pin|otp|password|cvv)\b|\d{9,}/.test(q))return "Please leave out personal and banking details. We never need a PIN, OTP or card number here.";
   if (item && /^(this item|this product|price|what is the price|description|colou?rs?|sizes?|what sizes are available)\??$/.test(q)) {
+    if(item.path)return link(item.path,item.name)+" · "+money(item.price)+"<br>"+escapeHTML(item.description)+"<br>Please enquire with your UK size to confirm stock.";
     return `<strong>${escapeHTML(item.name)} · ${money(item.price)}</strong><br>${escapeHTML(item.description)}<br>Colours · ${escapeHTML(item.colours.join(", "))}<br>Sizes · ${escapeHTML(item.sizes.join(", "))}<br>Select a size and colour on the page to see current stock.`;
   }
   if (/\b(staff|admin)\b/.test(q))return /\bstaff\b/.test(q)
@@ -234,21 +234,21 @@ function shopAnswer(query, item = null) {
   if (/\b(return\w*|refund\w*|exchange\w*)\b/.test(q))return "Easy returns are available within 7 days of delivery for every item. We do not offer exchanges. "+link("contact.html?topic=delivery","Start a return");
   if (/\b(cod|pay on delivery|cash on delivery)\b/.test(q))return "Pay on Delivery is unavailable for all items. Pay in full at checkout before dispatch.";
   if (/\b(payment\w*|pay|upi|cards?|net ?banking|razorpay|debited)\b/.test(q))return "Save your order reference before paying. Razorpay shows eligible methods on its payment page. For manual payments, send the payment ID or UTR to customer care for verification. If debited, contact us before trying again. "+link("faq.html#payments","Payment help");
-  if (/\b(offers?|discount\w*|coupons?|royal10)\b/.test(q))return "Every style is 5% to 30% off. Enter ROYAL10 in your bag for up to 10% extra. Total savings are capped at 30% per item. "+link("cart.html","Open bag");
+  if (/\b(offers?|discount\w*|coupons?|royal10)\b/.test(q))return "Use ROYAL10 for up to 10% off eligible items. No price falls below ₹32,999. "+link("cart.html","Open bag");
   if (/\b(track\w*|order\w*|deliver\w*|ship\w*)\b/.test(q))return "Sign in to see your orders, or use your order reference to ask the team. "+link("account.html","My Account")+" · "+link("tracking.html","Track an order");
-  if (/\b(siz\w*|fit|measure\w*)\b/.test(q))return "Select a size and colour on the product page to check stock. "+link("size-guide.html","See the size guide");
+  if (/\b(siz\w*|fit|measure\w*)\b/.test(q))return "Select a size on the product page to check stock. For men’s sneakers, enquire with our team. "+link("size-guide.html","See the size guide");
   if (/\b(social|facebook|instagram|linkedin|twitter|x)\b/.test(q))return "Find us on Facebook, Instagram, LinkedIn and X. "+link("explore.html#profiles-title","Social profiles");
-  if (/\b(stock|availability)\b/.test(q))return "Choose a size and colour on any product page. We confirm availability again at checkout. "+link("shop.html","Find a style");
+  if (/\b(stock|availability)\b/.test(q))return "Select your size to check stock. For the men’s sneaker edit, please use the enquiry link. "+link("shop.html","Find a style");
   const term=q.replace(/^(show me|show|find|search for|search|i want|i need|do you have)\s+/,"").replace(/[?!]+$/,"").trim();
   if(term.length>=2) {
-    const hits=products.filter(p=>matchesSearch(p,term));
+    const hits=[...products,...sneakers].filter(p=>matchesSearch(p,term));
     if (hits.length) return "You might like"+hits.slice(0,3).map(p=>`<br>${link(productLink(p),p.name)} · ${money(p.price)}`).join("")+
       (hits.length>3?"<br>"+link("shop.html?q="+encodeURIComponent(term),"See all "+hits.length+" matches"):"");
   }
   return "Try a product name, colour or stock code, or ask about sizing, delivery or returns. For personal assistance, choose WhatsApp below.";
 }
 function shoppingChat() {
-  const item=page==="product" && productById(document.body.dataset.productId ?? params.get("id") ?? 1);
+  const item=page==="sneaker" ? sneakers.find(p=>location.pathname.includes(p.path)) : page==="product" && productById(document.body.dataset.productId ?? params.get("id") ?? 1);
   const topics=[item?"This item":"Winter","Discounts","Size guide","Payment","Returns","Track order"];
   modal("Ask Royal Ranch",`<p><small>Automated shopping help · This chat stays on your device. Leave out private details.</small></p>
     <div class="help-log" role="log" aria-label="Conversation"><p>${item?"What would you like to know about the "+escapeHTML(item.name)+"?":"What can I help you find?"}</p></div>
@@ -283,8 +283,8 @@ function showSearch() {
   };
   input.focus();
   input.oninput = () => {
-    const hits = products.filter(p => matchesSearch(p, input.value)).slice(0,4);
-    $("#suggestions").innerHTML = hits.map(p => `<a class="suggestion" href="${productLink(p)}">
+    const hits = [...products,...sneakers].filter(p => matchesSearch(p, input.value)).slice(0,4);
+    $("#suggestions").innerHTML = hits.map(p => p.path ? `<a class="suggestion" href="${p.path}"><img src="${p.image}" alt="${escapeHTML(p.name)}"><span>${escapeHTML(p.name)}<small>${money(p.price)} · Check availability</small></span></a>` : `<a class="suggestion" href="${productLink(p)}">
         ${itemImage(p)}<span>${p.name}<small>${productPriceHTML(p)}</small></span></a>`).join("") || "<p>No matching pieces. Try another name or colour.</p>";
   };
   input.oninput();
@@ -305,7 +305,7 @@ function footer() {
   $("#footer").innerHTML = `<div class="wrap footer-grid">
     <div>${logo()}<p>Luxury fashion for the whole family.</p>
       <nav class="footer-shop" aria-label="Shop">
-        <a href="shop.html">Shop All</a><a href="shop.html?collection=New+Arrivals">New Arrivals</a><a href="women.html?view=selection">Women’s selection</a>
+        <a href="shop.html">Shop All</a><a href="shop.html?collection=New+Arrivals">New Arrivals</a><a href="womens-footwear.html">Women’s footwear</a><a href="mens-sneakers.html">Men’s sneakers</a>
         <a href="winter.html">Winter Collection</a><a href="summer.html">Summer Collection</a>
         <a href="lookbook.html">Lookbook</a><a href="about.html">About Us</a>
       </nav>
@@ -328,8 +328,7 @@ function footer() {
       ${phoneLink("Customer Care: ")}
       ${emailLink("Email ID: ")}
       <div class="office-details">
-        <strong>Registered Office Address</strong>
-        <address>${escapeHTML(STORE.registeredOffice)}</address>
+        <p>Marketed by Elysian Threads Private Limited</p>
         <div><strong>CIN:</strong> ${escapeHTML(STORE.cin)}</div>
       </div>
       <p>Marketed by Elysian Threads Private Limited</p>
@@ -502,152 +501,16 @@ function productReviews(id) {
 }
 
 // Product tiles and wishlist
-// Interactive garment previews. The coordinates follow the fabric on each
-// original illustration (100 x 100). Cut-outs keep the background and trim visible.
-const garmentPanels = {
-  1:["d", "M43 28L54 34 63 28 82 38 90 73 81 100H24L7 74 20 36Z M24 62L20 72 25 82Z M76 62L76 83 80 73Z", 274, 344],
-  2:["l", "M41 16L59 16 66 24 83 88 94 96 32 96 39 68 36 43 52 42 33 36 38 19Z", 274, 344],
-  5:["l", "M40 23L47 19 56 20 67 25 65 48 67 72 32 73 35 47 31 32 34 24Z", 274, 344],
-  6:["d", "M43 29L58 64 67 32 78 40 78 73 90 89 84 100 33 100 24 90 12 72 25 33Z M32 56L26 68 34 83 37 69Z", 274, 344],
-  7:["d", "M26 38L40 32 43 25 58 26 63 31 78 34 75 52 80 94 53 98 25 94 30 74Z", 274, 344],
-  8:["d", "M41 22L56 27 63 17 70 21 82 68 99 94 74 99 23 98 3 94 41 38 47 46 55 47 61 38 42 37Z", 274, 344],
-  11:["m", "M42 22L56 19 65 23 75 62 90 94 54 98 16 96 37 43 54 52 61 44 36 38Z", 274, 344],
-  12:["l", "M39 29L36 71 31 90 23 98 13 94 5 73 15 39Z M56 29L80 37 95 71 82 98 69 92 61 74Z", 274, 344],
-  13:["d", "M39 26L50 30 57 26 80 34 92 70 65 89 55 81 75 69 71 58 73 76 60 80 37 80 26 74 29 59 24 71 35 79 30 86 10 73 20 40Z M28 84L43 95 59 91 73 82 78 100H23Z", 274, 344],
-  14:["d", "M37 19L46 24 55 23 64 18 70 39 98 94 75 98 15 98 1 94 31 43 44 45 52 51 57 45 68 37 61 34 51 42 43 41 35 35Z", 274, 344],
-  17:["d", "M43 21L52 21 65 25 71 42 64 53 60 52 60 32 55 57 36 56 37 33 32 50 26 39 33 25Z", 274, 344],
-  18:["l", "M32 34L37 47 53 53 76 43 69 63 38 64 28 100H2L21 41Z M33 100L39 75 69 75 82 99 59 98 71 87 66 82 53 98Z", 274, 344],
-  19:["d", "M40 27L52 65 64 28 85 36 96 73 72 87 68 77 82 70 75 54 74 73 50 72 50 84 76 88 80 100 30 100 27 59 24 79 21 97 10 76 20 37Z", 274, 344],
-  20:["m", "M41 18L58 18 70 35 66 39 93 96 61 99 16 96 39 41 48 45 55 42 65 38 65 33 53 38 45 38 33 34Z", 274, 344],
-  23:["d", "M40 20L60 19 68 33 87 92 61 98 15 96 40 43 49 51 58 46 63 41 56 39 51 43 42 41 33 36Z", 274, 344],
-  24:["d", "M37 26L54 31 61 26 82 35 91 73 69 87 62 79 75 68 71 54 74 77 40 80 28 71 29 60 24 68 40 80 35 89 30 100 22 100 23 82 9 71 21 36Z M57 94L72 84 78 100H40Z", 274, 344],
-  25:["l", "M42 26L49 39 56 27 80 39 90 72 84 80 77 78 75 60 81 100 27 100 32 57 26 84 17 81 14 54 22 40Z", 274, 344],
-  26:["d", "M38 23L56 18 66 22 72 47 81 86 92 97 34 97 38 71 34 46 44 38 56 36 54 32 30 34Z", 274, 344],
-  29:["l", "M44 19L59 20 67 27 71 55 64 56 62 49 65 74 37 75 38 47 38 56 33 55 34 27Z", 274, 344],
-  30:["m", "M30 50L42 48 53 54 71 36 80 34 90 55 95 100 24 100 25 80 35 66Z M48 84L54 74 69 70 72 76 60 80Z", 274, 344],
-  31:["m", "M43 27L52 31 60 28 80 38 89 77 78 91 71 81 69 63 69 79 54 83 35 78 31 65 28 73 44 80 38 91 11 80 20 38Z M27 89L60 98 76 94 80 100H24Z", 274, 344],
-  32:["l", "M42 23L49 35 57 24 70 39 83 94 63 97 55 82 28 80 35 49 43 48 48 46 43 39 33 35Z", 274, 344],
-  35:["l", "M40 20L55 20 65 24 73 53 95 94 55 98 11 96 38 45 50 54 59 46 64 40 53 44 38 40Z", 274, 344],
-  36:["d", "M39 26L50 39 57 26 79 37 94 63 89 79 80 77 76 55 77 97 23 100 21 83 26 55 20 77 6 75 14 40Z", 274, 344],
-  37:["d", "M41 27L57 71 65 28 83 35 90 68 87 96 75 90 76 62 71 77 81 100H22L26 79 24 59 21 76 29 89 22 100 8 77 18 37Z", 274, 344],
-  38:["m", "M44 17L56 17 68 32 74 48 98 96 65 99 2 96 30 39 43 42 51 47 62 40 57 37 47 39 38 34Z", 274, 344],
-  41:["d", "M38 21L51 38 57 21 65 26 71 41 64 50 58 53 61 33 56 52 37 52 36 34 32 50 27 40 33 25Z", 274, 344],
-  42:["l", "M35 41L51 48 68 46 70 64 82 100 27 100 33 76 37 59 31 50Z", 274, 344],
-  43:["d", "M40 28L47 42 54 29 72 36 84 49 96 76 89 83 76 74 73 61 78 93 74 99 26 99 26 79 21 73 17 82 10 79 16 42Z", 274, 344],
-  44:["d", "M43 25L52 27 61 21 70 48 81 78 98 95 50 96 47 74 40 97 12 96 34 74 41 39 36 28Z", 274, 344],
-  47:["l", "M40 20L62 21 68 36 64 47 89 96 55 99 14 96 36 39 45 44 53 50 60 43 51 42 42 40 32 34Z", 274, 344],
-  48:["d", "M35 29L48 73 64 28 86 36 96 71 88 95 72 100 79 72 76 57 76 82 79 100H18L20 54 14 92 14 60 19 37Z", 274, 344],
-  49:["l", "M39 28L53 31 64 29 80 39 85 78 78 88 77 100 20 100 17 88 7 74 20 40Z", 274, 344],
-  50:["m", "M40 23L51 29 63 20 68 30 82 81 91 96 34 97 40 66 37 51 45 41 56 40 52 36 31 35 33 24Z", 274, 344],
-  53:["m", "M38 25L48 21 57 24 65 26 64 59 36 59Z", 274, 344],
-  54:["l", "M39 33L57 56 62 30 79 37 91 71 83 99 57 100 75 86 73 79 55 77 39 73 38 100H9L11 70 21 39Z", 274, 344],
-  55:["d", "M40 27L50 63 60 29 85 42 96 74 82 74 78 59 77 86 83 100 23 100 25 57 20 79 5 77 13 41Z", 274, 344],
-  56:["l", "M42 20L47 27 58 21 65 36 69 52 94 95 58 98 8 95 38 43 52 48 59 41 54 36 43 38 36 34Z", 274, 344],
-  59:["l", "M44 21L58 21 67 41 79 65 92 95 51 98 14 95 36 45 46 48 57 45 63 41 58 38 50 42 41 41Z", 274, 344],
-  60:["l", "M40 31L54 37 61 30 82 42 87 77 75 78 74 62 72 84 81 100 22 100 23 83 24 65 21 78 9 75 16 42Z", 274, 344],
-  61:["m", "M41 23L53 30 60 23 81 39 89 67 84 76 77 75 75 57 78 99 26 99 29 55 23 76 17 76 14 57 22 37Z", 274, 344],
-  62:["l", "M43 20L55 22 59 38 63 44 56 75 39 77 41 39 46 34 42 30Z", 274, 344],
-  65:["d", "M42 20L51 22 58 18 68 26 70 45 63 52 67 71 34 72 36 47 30 42 34 25Z", 274, 344],
-  66:["d", "M34 34L40 40 64 39 70 27 82 31 99 98 13 100 31 67 18 63 26 36Z M38 55L46 57 61 50 70 55 59 68 50 78 33 67Z", 274, 344],
-  67:["l", "M39 29L50 52 59 30 83 38 95 73 88 91 77 93 75 76 81 100 23 100 23 92 18 92 11 74 19 40Z", 274, 344],
-  68:["m", "M39 23L48 29 58 19 68 30 84 81 96 97 27 97 32 47 54 33 49 30 28 34 33 24Z", 274, 344],
-  71:["d", "M43 22L56 21 69 36 72 55 89 94 48 99 17 97 37 45 52 52 62 46 62 40 51 45 39 41 34 37Z", 274, 344],
-  72:["m", "M28 36L40 32 45 25 57 29 61 30 81 35 77 54 82 95 51 99 25 97 28 78 33 55Z", 274, 344],
-  73:["m", "M37 29L51 36 57 29 83 40 94 67 88 78 79 64 82 94 86 100 29 100 32 79 28 61 28 78 18 77 15 63 21 40Z M30 74L51 83 79 70 78 77 51 94 30 88Z", 274, 344],
-  74:["d", "M38 22L51 30 63 19 68 21 82 78 94 96 31 97 38 67 33 46 50 39 55 34 50 33 29 34 33 22Z", 274, 344],
-  77:["l", "M41 23L52 25 60 22 68 31 72 55 66 55 63 42 65 73 37 74 37 47 34 55 30 55 34 30Z", 274, 344],
-  78:["d", "M36 32L40 53 51 59 77 29 88 56 96 100H28L32 86 45 99 50 89 31 70Z M48 80L61 62 72 61 69 73Z", 274, 344],
-  79:["d", "M22 34L39 29 43 25 58 29 77 34 72 51 79 94 53 99 25 95 29 75Z", 274, 344],
-  80:["m", "M40 21L53 22 62 20 72 44 85 89 99 96 63 96 61 82 31 82 38 42 52 50 57 41 44 38 33 35Z", 274, 344],
-  83:["m", "M40 23L60 22 67 37 70 51 89 96 55 99 18 96 37 44 50 50 62 43 58 39 51 45 39 41Z", 274, 344],
-  84:["d", "M39 26L51 34 62 25 82 34 87 71 73 95 76 100H21L9 72 20 38Z", 274, 344],
-  85:["d", "M40 30L51 34 62 29 80 39 94 75 74 86 80 99 18 99 9 74 19 39Z M46 80L63 78 75 85 53 93Z", 274, 344],
-  86:["l", "M43 24L50 26 58 22 65 43 94 96 54 99 10 96 38 44 50 52 63 41 57 39 49 45 40 42Z", 274, 344],
-  89:["m", "M36 23L47 19 57 22 64 30 62 61 33 60Z", 274, 344],
-  90:["l", "M37 32L58 54 62 30 81 36 92 97 10 99 21 45Z M56 88L64 82 72 86 62 96Z", 274, 344],
-  91:["m", "M39 21L52 30 60 21 81 38 88 71 75 72 69 60 75 98 22 98 30 60 23 71 9 70 19 37Z", 274, 344],
-  92:["m", "M38 22L48 25 57 20 62 36 68 59 97 98 50 98 52 72 41 98 26 97 37 62 39 42 42 32Z", 274, 344],
-  95:["l", "M43 21L55 22 62 32 67 41 87 96 49 98 16 96 37 44 50 54 63 41 58 36 48 47 37 39Z", 274, 344],
-  96:["d", "M35 29L50 57 60 30 85 38 90 74 77 94 78 100 18 99 12 71 21 37Z", 274, 344],
-  97:["l", "M39 57L48 63 61 52 69 64 94 72 99 100H1L10 78Z", 461, 555],
-  98:["d", "M37 60L55 63 73 43 86 45 99 69 99 100H22L29 81 35 79Z", 461, 555],
-  99:["l", "M35 48L50 56 58 44 80 43 95 93 94 99H8L2 76 17 50Z", 461, 555],
-  103:["l", "M34 38L48 45 58 33 73 39 82 61 77 89 68 91 65 81 30 78 25 87 21 82 22 45Z", 358, 461],
-  104:["m", "M39 33L50 58 63 29 78 43 85 61 79 75 84 99H25L31 76 16 67 25 42Z", 358, 461],
-  105:["d", "M30 26L47 34 61 31 82 43 90 67 79 84 79 92 27 94 29 83 16 69 22 40Z", 358, 461],
-  106:["d", "M37 22L62 23 70 31 80 42 87 75 79 79 72 77 72 83 29 83 24 77 12 72 22 40Z", 358, 461],
-  107:["d", "M43 24L56 26 79 38 89 74 83 80 77 81 73 100H30L29 79 15 62 22 40Z", 358, 461],
-  108:["m", "M37 29L42 38 57 35 66 28 79 38 91 70 81 86 69 88 63 86 66 48 50 47 52 87 26 86 11 62 21 36Z", 358, 461],
-  109:["m", "M34 28L47 35 58 29 76 36 86 70 78 83 68 85 30 83 18 78 16 58 22 38Z", 358, 461],
-  110:["m", "M42 24L55 31 71 33 76 60 83 95 21 97 29 67 24 36Z M42 80L61 77 64 84 53 87Z", 358, 461],
-  111:["d", "M36 24L51 31 66 24 84 41 91 68 79 92 67 91 33 90 18 70 26 43Z", 358, 461],
-  112:["d", "M43 23L53 46 60 26 80 34 86 75 81 92 28 92 26 79 11 63 24 37Z M28 65L39 67 36 71 28 71Z M68 67L81 65 78 70 68 70Z", 359, 480],
-  113:["l", "M42 18L55 18 64 24 71 39 61 45 61 73 34 73 35 47 28 41 31 26Z M39 43L56 40 56 48 43 48Z", 358, 480],
-  114:["m", "M28 41L42 32 55 43 65 34 85 41 79 82 83 99 23 99 27 69Z", 359, 480],
-  115:["d", "M32 26L55 35 72 26 91 46 98 67 77 88 77 95 25 95 23 86 5 66 14 42Z", 359, 478],
-  116:["d", "M37 27L45 37 44 93 19 97 8 66 16 39Z M59 28L85 39 93 74 87 97 57 96 55 37Z", 358, 478],
-  117:["d", "M36 26L51 35 63 25 83 37 95 68 86 80 82 90 26 90 18 71 26 42Z M25 57L35 35 44 32 45 46 34 58Z", 359, 478],
-  118:["m", "M37 30L49 36 65 31 79 43 88 72 81 95 31 94 17 79 24 48Z", 359, 480],
-  119:["d", "M40 15L54 19 60 20 71 42 61 50 66 86 57 86 48 56 42 87 32 87 35 49 26 37 33 23Z", 358, 480],
-  120:["m", "M30 33L49 26 76 36 81 64 79 96 24 96 28 79 36 48Z", 359, 480],
-  121:["d", "M37 21L50 40 63 24 79 40 82 71 76 83 80 96 20 96 25 71 13 60 24 38Z", 371, 506],
-  122:["d", "M34 31L48 39 64 29 83 42 94 71 82 92 70 94 25 93 15 86 5 62 16 41Z", 369, 506],
-  123:["l", "M38 24L50 34 66 25 81 43 85 56 76 74 80 90 24 90 28 74 17 55 23 36Z", 370, 506],
-  130:["m", "M43 14L50 20 60 13 67 24 60 26 70 60 37 60 42 30 37 26Z", 369, 461],
-  131:["l", "M46 15L50 21 61 21 62 14 65 25 79 86 48 88 6 74 29 49 44 28Z", 369, 461],
-  132:["m", "M41 18L51 29 62 18 74 38 65 48 69 88 35 88 39 45 31 39Z M38 35L52 41 63 33 57 42 48 45Z", 369, 461],
-  133:["d", "M34 29L47 38 64 26 82 36 91 54 77 58 72 52 78 95 24 95 29 59 21 61 20 45Z", 369, 446],
-  134:["l", "M33 26L48 40 61 27 81 36 90 58 78 60 74 52 77 81 46 86 23 81 27 62 20 61 23 41Z", 369, 446],
-  135:["l", "M39 42L60 43 64 62 52 65 48 57 46 65 41 65Z", 369, 446],
-  136:["m", "M41 20L58 19 72 22 66 26 75 70 20 70 38 50 43 24Z", 369, 481],
-  137:["m", "M37 24L49 32 62 23 74 32 79 48 70 52 67 69 31 69 31 51 22 49 28 32Z", 369, 481],
-  138:["l", "M43 19L54 24 58 19 67 20 71 33 65 36 64 67 51 67 50 56 46 67 37 67 36 35 31 33 37 21Z", 369, 481],
-  139:["m", "M46 17L56 20 62 17 66 36 71 83 48 86 49 55 43 84 18 79 39 37Z", 370, 523],
-  140:["l", "M41 24L52 31 60 24 82 33 85 57 72 66 75 97 24 96 29 69 15 52 22 33Z M32 66L50 64 64 68 52 75 39 72Z", 370, 523],
-  141:["m", "M39 19L44 20 45 28 58 28 57 18 61 20 66 39 65 87 53 87 49 52 40 88 24 88 41 41Z", 369, 523]
-};
-const previewTones={Black:[31,29,33],Navy:[27,49,87],Ivory:[241,228,201],Burgundy:[117,24,49],Blush:[229,168,167]};
-let previewNumber=0;
-function colourView(p,colour){
-  const [lighting,panel,width,height]=garmentPanels[p.id];
-  const key='shade'+(++previewNumber);
-  // Product pages set a base URL for assets. SVG resources refer to the document itself.
-  const here=escapeHTML((location.href||"").split("#")[0].replaceAll("(","%28").replaceAll(")","%29"));
-  const url=id=>"url("+here+"#"+key+id+")";
-  const target=previewTones[colour];
-  const bright=target[0]>180;
-  // Map studio shadows, folds and highlights into the selected colour.
-  const curves={
-    d:bright?[.16,.85,.96,1,1,1,1,1,1]:[0,1,1.55,1.9,2.3,2.8,3.3,4,5],
-    m:bright?[.23,.55,.76,.89,.97,1,1,1,1]:[0,.4,.8,1.1,1.45,1.9,2.6,3.5,5],
-    l:bright?[.03,.2,.4,.57,.69,.8,.91,.98,1]:[0,.1,.2,.32,.47,.72,1,1.52,3.6]
-  };
-  const stops=curves[lighting];
-  const channels=target.map((byte,index)=>{
-    const table=stops.map((level,k)=>Math.min(1,byte/255*level+(k===8?.11:0)).toFixed(3)).join(" ");
-    return `<feFunc${"RGB"[index]} type="table" tableValues="${table}"/>`;
-  }).join("");
-  const asset=escapeHTML(p.image);
-  return `<svg class="shade-preview" data-colour="${colour}" role="img" aria-label="${escapeHTML(p.name+" in "+colour+", digital preview")}" width="${width}" height="${height}" viewBox="0 0 100 100" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-    <defs><clipPath id="${key}mask"><path clip-rule="evenodd" d="${panel}"/></clipPath>
-    <filter id="${key}tone" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
-      <feColorMatrix type="saturate" values="0"/><feComponentTransfer>${channels}</feComponentTransfer>
-    </filter></defs>
-    <image href="${asset}" width="100" height="100" preserveAspectRatio="none"/>
-    <g clip-path="${url("mask")}"><image href="${asset}" width="100" height="100" preserveAspectRatio="none" filter="${url("tone")}" opacity=".95"/></g>
-  </svg>`;
-}
-function itemImage(p, priority = false, colour=p.colours[0]) {
-  if (colour!==p.colours[0] && p.colours.includes(colour) && garmentPanels[p.id] && previewTones[colour])return colourView(p,colour);
+function itemImage(p, priority = false) {
   const loading = priority ? 'fetchpriority="high"' : 'loading="lazy"';
-  return `<img src="${escapeHTML(p.image)}" data-colour="${escapeHTML(p.colours[0])}" ${loading} decoding="async" alt="${escapeHTML(productInfo(p).alt)}">`;
+  return `<img src="${escapeHTML(priority ? p.detailImage : p.image)}" data-colour="${escapeHTML(p.colours[0])}" ${loading} decoding="async" alt="${escapeHTML(productInfo(p).alt)}">`;
 }
 function updatePreview(p,form,container,label){
   const shade=form.elements.colour?.value||p.colours[0];
   const current=$(container+" [data-colour]");
   if (current?.dataset && current.dataset.colour!==shade)current.outerHTML=itemImage(p,true,shade);
   const caption=$(label);
-  if(caption)caption.textContent=(shade===p.colours[0]?"AI illustration in ":"Digital colour preview in ")+shade+". Ask for a photo to confirm the shade.";
+  if(caption)caption.textContent="AI illustration in "+shade+". Ask for a photo to confirm the shade.";
   const link=$(container);
   if(link?.tagName==="A")link.href=selectionLink(p,shade,form.elements.size?.value);
   const quickDetails=$("#quick-details");
@@ -675,6 +538,7 @@ function canBuyNow(p) {
     p.colours.length > 0 && p.sizes.length > 0;
 }
 function card(p,choice) {
+  if(p.path)return sneakerCard(p);
   const selected=choice?.colour && p.colours.includes(choice.colour) ? choice : null;
   const shade=selected?.colour || p.colours[0], size=selected?.size || "";
   const to=selectionLink(p,shade,size);
@@ -705,7 +569,6 @@ document.addEventListener("click", event => {
   const p = productById(button.dataset.buy);
   if (!canBuyNow(p)) return;
   const single = p.sizes.length === 1;
-  const multiColour = p.colours.length > 1;
   const label = p.category === "Kids" ? "Size in years" : p.category === "Footwear" ? "Size (India / UK)" : "Size";
   modal(single ? "Review your selection" : "Choose your size", `
     <a class="suggestion" id="quick-image" href="${productLink(p)}">${itemImage(p)}
@@ -713,9 +576,7 @@ document.addEventListener("click", event => {
       ${productPriceHTML(p)}</div>
     </a>
     <form id="quick-order">
-      ${multiColour ? `<fieldset><legend>Colour</legend>
-        <div class="choices">${variants("colour",p.colours)}</div>
-      </fieldset>` : ""}
+      <input type="hidden" name="colour" value="${escapeHTML(p.colours[0])}">
       ${single ? `<p>${escapeHTML(p.sizes[0])}</p>` : `<fieldset><legend>${label}</legend>
         <div class="choices">${variants("size",p.sizes,true)}</div>
       </fieldset>`}
@@ -744,7 +605,7 @@ document.addEventListener("click", event => {
   form.onsubmit = e => {
     e.preventDefault();
     const size = single ? p.sizes[0] : form.elements.size.value;
-    const colour = multiColour ? form.elements.colour.value : p.colours[0];
+    const colour = p.colours[0];
     if (!p.sizes.includes(size) || !p.colours.includes(colour)) return;
     $("#dialog").close();
     addSelection(p, colour, size, e.submitter?.value === "checkout");
@@ -755,7 +616,7 @@ function empty(title, message) {
   return `<section class="empty"><h2>${title}</h2><p>${message}</p><a class="btn" href="shop.html">Explore the shop</a></section>`;
 }
 function showSaved() {
-  $("#saved").innerHTML = saved.length ? `<div class="product-grid">${cards(saved.map(productById))}</div>` :
+  $("#saved").innerHTML = saved.length ? `<div class="product-grid">${saved.map(id=>sneakerById(id)?sneakerCard(sneakerById(id)):card(productById(id))).join("")}</div>` :
     empty("Your wishlist is empty", "Tap a heart to save a piece for later.");
 }
 function showHistory() {
@@ -819,18 +680,17 @@ function matchesSearch(item, search) {
   }
   const season = winterIds.includes(item.id) ? "winter collection winterwear" :
     summerIds.includes(item.id) ? "summer collection summerwear" : "";
-  const text = [item.name, item.category, item.collection, season, item.styleCode, item.tags,
+  const text = [item.name, item.tier, item.category, item.collection, season, item.styleCode, item.tags,
     "RR-" + item.id, ...item.colours, item.description].join(" ").toLowerCase();
   return search.trim().toLowerCase().replace(/[’']s\b/g,"").split(/\s+/)
-    .every(word => word === "men" ? item.category === "Men" : text.includes(word));
+    .every(word => word === "men" ? (item.category === "Men" || !!item.path) : text.includes(word));
 }
 function shop() {
   const originalTitle = document.title;
   // Clearing filters stays within the current season.
   const season = document.body.dataset.season;
   const seasonal = Object.hasOwn(seasons,season);
-  const catalogue = seasonal ? seasons[season].items : products;
-  const womenList = params.get("view")==="selection" && document.body.dataset.category==="Women";
+  const catalogue = seasonal ? seasons[season].items : [...products,...sneakers];
   const initialCategory = document.body.dataset.category || "";
   const defaultCanonical = $('link[rel="canonical"]').href;
   const fields = {q:$("#query"), category:$("#category"), collection:$("#collection"), size:$("#size"), colour:$("#colour"), price:$("#price"), sort:$("#sort")};
@@ -840,14 +700,14 @@ function shop() {
   }
   options("category","All categories",categories);
   const seasonNames = Object.values(seasons).map(s => s.name + " Collection");
-  const collections = unique(catalogue.map(p => p.collection)).filter(name => !seasonNames.includes(name));
+  const collections = unique(catalogue.flatMap(p => [p.collection,p.tier+" Collection"])).filter(name => !seasonNames.includes(name));
   if (!seasonal) collections.unshift(...seasonNames);
   options("collection","All collections",["New Arrivals",...collections]);
   options("colour","All colours",unique(catalogue.flatMap(p => p.colours)).sort());
   options("size","All sizes",unique(catalogue.flatMap(p => p.sizes)));
   const limit = seasonal ? catalogue.length : 24;
   // Category pages link to every design, including those below the first 24.
-  let shown = initialCategory && !womenList ? Math.max(limit, products.filter(p => p.category === initialCategory).length) : limit;
+  let shown = initialCategory ? Math.max(limit, catalogue.filter(p => p.category === initialCategory).length) : limit;
   function render() {
     const state = new URLSearchParams();
     for (const [key, field] of Object.entries(fields)) if (field.value) state.set(key,field.value);
@@ -856,7 +716,7 @@ function shop() {
     const matches = (seasonalFilter ? seasonalFilter.items : catalogue).filter(p => {
       const tier = p.price < 50000 ? 1 : p.price < 100000 ? 2 : p.price < 300000 ? 3 : 4;
       return matchesSearch(p, q) && (!category || p.category === category)
-        && (!collection || seasonalFilter || (collection === "New Arrivals" ? p.newArrival : p.collection === collection))
+        && (!collection || seasonalFilter || (collection === "New Arrivals" ? p.newArrival : p.collection === collection || p.tier+" Collection"===collection))
         && (!colour || p.colours.includes(colour)) && (!size || p.sizes.includes(size))
         && (!price || tier === Number(price));
     });
@@ -876,12 +736,9 @@ function shop() {
       else a.removeAttribute("aria-current");
     });
     const canReset = [...state.keys()].some(k=>k!=="category"||category!==initialCategory);
-    if(womenList)state.set("view","selection");
-    if(!seasonal && !sort && !seasonalFilter)matches.sort((a,b)=>(a.id>=148?(a.id-148)%12:12)-(b.id>=148?(b.id-148)%12:12));
-    const rank=new Map(matches.map((p,i)=>[p.id,i]));
-    const rows=womenList ? womensSelection().filter(v=>rank.has(v.p.id) && (!colour || colour===v.colour) && (!size || size===v.size) && (!q || v.p.name.toLowerCase().includes(q.toLowerCase()) || matchesSearch({...v.p,colours:[v.colour]},q)))
-      .sort((a,b)=>sort ? rank.get(a.p.id)-rank.get(b.p.id) : 0) : matches;
-    const visible=rows.slice(0, seasonalFilter && !womenList ? rows.length : shown);
+    if(!seasonal && !sort && !seasonalFilter)matches.sort((a,b)=>(a.path?13:a.id>=148?(a.id-148)%12:12)-(b.path?13:b.id>=148?(b.id-148)%12:12));
+    const rows=matches;
+    const visible=rows.slice(0, seasonalFilter ? rows.length : shown);
     const filteredCard=p=>card(p,colour||size?{colour:colour||p.colours[0],size}:null);
     // Some browsers restrict history changes for local files.
     // Named categories have their own URLs, titles and sharing images.
@@ -889,18 +746,11 @@ function shop() {
       if (!seasonal) state.delete("category");
       history.replaceState(null, "", destination + (state.size ? "?" + state : ""));
     }
-    const html = womenList ? visible.map(v=>card(v.p,v)).join("") : seasonal && !sort ? seasonalGridHTML(visible,filteredCard,season) : visible.map(filteredCard).join("");
+    const html = seasonal && !sort ? seasonalGridHTML(visible,filteredCard,season) : visible.map(filteredCard).join("");
     $("#catalogue").innerHTML = html || '<p class="no-results">No matching pieces. Try a different filter or clear your search.</p>';
     const count = rows.length;
-    $("#results").textContent = count + (womenList ? (count===1?" selection":" selections") : count===1?" piece":" pieces");
+    $("#results").textContent = count + (count===1?" piece":" pieces");
     $("#more").hidden = count <= visible.length;
-    if(womenList){
-      $(".category-intro").textContent="Browse 300 size and colour combinations from 48 styles. Select a piece to see all its available options.";
-      $(".page-title h1").textContent="Women’s selection";
-      fields.category.disabled=true;
-      $("#styles-mode").removeAttribute("aria-current");
-      $("#selection-mode").setAttribute("aria-current","page");
-    }
     $("#reset-filters").hidden = !canReset;
     const active = [category,collection,colour,size,price].filter(Boolean).length;
     $("#filter-toggle").innerHTML = icon("filter") + " Filters" + (active ? " (" + active + ")" : "");
@@ -909,7 +759,6 @@ function shop() {
   for (const [key, field] of Object.entries(fields)) {
     field.value = params.get(key) || (key === "category" ? initialCategory : "");
     if (field.selectedIndex === -1) field.selectedIndex = 0;
-    if(womenList && key==="category")field.value="Women";
     field.oninput = () => { shown = limit; render(); };
   }
   $("#filter-toggle").onclick = () => {
@@ -993,7 +842,7 @@ function productPage() {
     <section class="product-main">
       <button class="zoom${p.styleCode ? " signed-photo" : ""}" aria-label="Zoom product photo">${itemImage(p, true)}<span>${icon("zoom")}</span></button>
       <div class="product-info">
-        <a class="eyebrow" href="${p.styleCode ? (summerIds.includes(p.id) ? "summer.html" : "winter.html") : "shop.html?collection=" + encodeURIComponent(p.collection)}">${p.collection}</a>
+        <a class="eyebrow" href="${p.styleCode ? (summerIds.includes(p.id) ? "summer.html" : "winter.html") : "shop.html?collection=" + encodeURIComponent(p.collection)}">${p.collection} · ${p.tier}</a>
         <h1>${escapeHTML(p.name)}</h1>
         <button id="rating-jump" class="plain text-link" type="button" data-rating="${p.id}" hidden></button>
         <p class="price">${productPriceHTML(p)}</p><h2 class="description-heading">Product description</h2><p id="design-description">${escapeHTML(p.description)}</p>
@@ -1001,7 +850,7 @@ function productPage() {
         ${buyingTerms()}
         <small class="sample-note">${info.verified ? {InStock:"", OutOfStock:"Out of stock", PreOrder:"Available for pre-order"}[p.availability] : "Sample design and price · For preview only"}</small>
         <form id="select-product">
-          <fieldset><legend>Colour</legend><div class="choices">${variants("colour", p.colours)}</div></fieldset>
+          <input type="hidden" name="colour" value="${escapeHTML(p.colours[0])}"><p>Colour · <strong>${escapeHTML(p.colours[0])}</strong></p>
           <small id="colour-caption" aria-live="polite">AI illustration in ${escapeHTML(p.colours[0])}. Ask a stylist for actual photos.</small>
           <div class="row"><span>${p.category === "Footwear" ? "Size (India / UK)" : p.category === "Kids" ? "Size in years" : "Size"}</span><button type="button" class="text-link" id="size-chart">Size guide</button></div>
           <div class="choices" role="group" aria-label="Select size">${variants("size",p.sizes,p.sizes.length > 1)}</div>
@@ -1024,6 +873,12 @@ function productPage() {
   $("#size-chart").onclick = () => modal("Size Guide", sizeGuide());
   const form = $("#select-product");
   const requested=inventoryFor(p).find(v=>v.sku===params.get("sku"));
+  if ((params.has("sku") && !requested) || (params.has("colour") && !p.colours.includes(params.get("colour")))) {
+    const warning = document.createElement("p");
+    warning.className="notice";
+    warning.textContent="That selection is unavailable. Showing "+p.colours[0]+". Please check your choice before ordering.";
+    form.prepend(warning);
+  }
   chooseOptions(form,p,requested?.colour || params.get("colour"),requested?.size);
   if (info.verified && p.availability === "OutOfStock") {
     const buy = $(".buy .btn", form);
@@ -1033,9 +888,6 @@ function productPage() {
   form.onchange = () => {
     updatePreview(p,form,".zoom","#colour-caption");
     const currentShade=form.elements.colour.value;
-    const description=$("#design-description");
-    if(description)description.textContent=currentShade===p.colours[0] ? p.description :
-      currentShade+" option. "+p.features.join(" · ")+". Original illustration in "+p.colours[0]+".";
     const share=$("#share-product");
     if(share)share.onclick=()=>sharePiece(p,currentShade,form.elements.size.value);
     stockMessage(p,form,$("#stock-note"));
@@ -1143,7 +995,7 @@ function summary(isBag) {
     <div class="row savings"><span>Product discounts</span><span>−${money(productSavings)}</span></div>` : ""}
     <div class="row"><span>${productSavings ? "Sale subtotal" : "Subtotal"}</span><span>${money(subtotal)}</span></div>
     ${codeApplied ? `<div class="row"><span>${escapeHTML(promo)} ${isBag ? '<button id="remove-code" class="text-link">Remove</button>' : ""}</span><span>${discount ? "−" : ""}${money(discount)}</span></div>` : ""}
-    ${isBag || codeApplied ? `<small>${codeApplied && !discount ? "Every item is already at the 30% limit. No further discount applies." : "ROYAL10 gives up to 10% extra off sale prices. Total savings are limited to 30% per item."}</small>` : ""}
+    ${isBag || codeApplied ? `<small>${codeApplied && !discount ? "These items are at their lowest eligible price." : "Use ROYAL10 for up to 10% off eligible pieces. Minimum price per piece is ₹32,999."}</small>` : ""}
     ${isBag && !codeApplied ? `<form class="inline" id="promo"><input name="code" placeholder="Discount code" aria-label="Discount code" required maxlength="32"><button>Apply</button></form><small role="alert" id="promo-error"></small>` : ""}
     <div class="row total"><span>Total</span><strong>${money(total)}</strong></div>
     ${productSavings ? `<p class="savings">You save ${money(productSavings + discount)}</p>` : ""}
@@ -1761,7 +1613,7 @@ function tracking() {
 // Page entry point. All scripts load after the HTML is ready.
 function syncState() {
   cart = loadCart();
-  saved = readList("wishlist").filter(id => productById(id));
+  saved = readList("wishlist").filter(id => productById(id) || sneakerById(id));
   recent = readList("recent").filter(id => productById(id));
   promo = read("promo", "");
   gift = read("gift", false) === true;
@@ -1838,6 +1690,42 @@ function storeMeasurements() {
   scan();
 }
 
+// Enquiry styles have their own pages and never enter the payment catalogue.
+function sneakerCard(p) {
+  return `<article class="card"><a href="${p.path}">
+    <div class="card-photo sneaker-tile"><img loading="lazy" decoding="async" width="420" height="560" src="${p.image}" alt="${escapeHTML(p.name)} in ${escapeHTML(p.colours[0])}"></div>
+    <small class="style-code">${p.tier} · ${escapeHTML(p.colours[0])}</small>
+    <h3>${escapeHTML(p.name)}</h3><span>${money(p.price)}</span>
+    </a>${heart(p)}<a class="btn quick-buy" href="${p.path}">Check availability</a></article>`;
+}
+function footwearEdit(){
+  const list=page==="women-shoes"?womensFootwear():sneakers;
+  const query=$("#edit-query"), shade=$("#edit-shade"), sort=$("#edit-sort");
+  for(const colour of unique(list.map(p=>p.colours[0])).sort())shade.add(new Option(colour,colour));
+  function draw(){
+    const rows=list.filter(p=>(!shade.value || p.colours[0]===shade.value) && matchesSearch(p,query.value));
+    if(sort.value)rows.sort((a,b)=>sort.value==="low"?a.price-b.price:b.price-a.price);
+    $("#edit-count").textContent=rows.length+(rows.length===1?" style":" styles");
+    $("#catalogue").innerHTML=cards(rows)||'<p class="no-results">No matches. Try another name or colour.</p>';
+  }
+  query.oninput=shade.onchange=sort.onchange=draw;
+  draw();
+}
+function sneakerGallery(){
+  const main=$(".zoom img");
+  for(const thumb of $$(".gallery-rail a"))thumb.onclick=e=>{
+    e.preventDefault();
+    main.src=thumb.href;
+    main.alt=$("img",thumb).alt;
+    $$(".gallery-rail a").forEach(a=>a.setAttribute("aria-current",a===thumb));
+  };
+  $(".zoom").onclick=()=>modal($("h1").textContent,main.outerHTML,"photo-view");
+  const button=$(".enquire button");
+  const label=()=>button.textContent=button.getAttribute("aria-pressed")==="true"?"Saved · Remove from wishlist":"Save to wishlist";
+  new MutationObserver(label).observe(button,{attributes:true,attributeFilter:["aria-pressed"]});
+  label();
+}
+
 navigation();
 footer();
 homeScreenNavigation();
@@ -1863,3 +1751,5 @@ function refresh() {
 }
 window.addEventListener("pageshow", event => { if (event.persisted) refresh(); });
 window.addEventListener("storage", e => { if (e.key?.startsWith("royal.")) refresh(); });
+if(page==="sneaker")sneakerGallery();
+if(page==="women-shoes" || page==="men-shoes")footwearEdit();

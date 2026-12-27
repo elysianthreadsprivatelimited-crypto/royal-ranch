@@ -241,10 +241,10 @@ async function merchantFeed(env,request){
       const gender=p.category==="Women"?"female":p.category==="Men"?"male":null;
       const fields={
         id:v.sku,item_group_id:"RR-"+p.id,title:p.name+" · "+v.colour+" · "+size,
-        description:p.description,link:productInfo(p).url+"?sku="+v.sku,image_link:storeURL+p.image,
+        description:p.description,link:productInfo(p).url+"?sku="+v.sku,image_link:storeURL+(p.detailImage||p.image),
         brand:"Royal Ranch",product_type:p.category+" > "+p.collection,
         color:v.colour,size,condition:"new",availability:available?"in_stock":"out_of_stock",
-        price:p.originalPrice+".00 INR",sale_price:p.price+".00 INR",
+        price:(p.originalPrice||p.price)+".00 INR",...(p.originalPrice?{sale_price:p.price+".00 INR"}:{}),
         age_group:p.category==="Kids"?"kids": "adult",...(gender?{gender}:{}),
         ...(p.category==="Footwear"?{size_system:"UK"}:{})
       };

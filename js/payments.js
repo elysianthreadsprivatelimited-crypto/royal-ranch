@@ -14,7 +14,7 @@ function bagTotals(lines, code, catalogue) {
     const item = catalogue.find(p => p.id === Number(line.id));
     const original = item.originalPrice ?? item.price;
     const alreadySaved = original - item.price;
-    const remaining = Math.max(0, maxSaving(original) - alreadySaved);
+    const remaining = Math.max(0, Math.min(maxSaving(original) - alreadySaved, item.price - (item.couponFloor || 0)));
     subtotal += item.price * line.qty;
     productSavings += alreadySaved * line.qty;
     couponPaise += Math.min(item.price * percent, remaining * 100) * line.qty;

@@ -4,6 +4,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { products, detailsHTML, highlightHTML, buyingTerms, productInfo, productPriceHTML, storeURL, seasons, seasonalGridHTML } = require("../js/products.js");
+const {crumbs,buildFootwear}=require("./footwear.cjs");
 const root = path.resolve(__dirname, "..");
 const read = name => fs.readFileSync(path.join(root, name), "utf8");
 const write = (name, contents) => fs.writeFileSync(path.join(root, name), contents);
@@ -41,7 +42,7 @@ for (const p of products) {
   const firstView = `<div class="wrap page" id="product-view">
       <nav class="crumb"><a href="shop.html">Shop</a> / <a href="${p.category.toLowerCase()}.html">${escape(p.category)}</a> / ${escape(p.name)}</nav>
       <section class="product-main">
-        <img src="${escape(p.image)}" fetchpriority="high" alt="${escape(info.alt)}">
+        <img src="${escape(p.detailImage)}" fetchpriority="high" alt="${escape(info.alt)}">
         <div class="product-info">
           <p class="eyebrow">${escape(p.collection)}</p>
           <h1>${escape(p.name)}</h1>
@@ -53,7 +54,7 @@ for (const p of products) {
           ${detailsHTML(p,escape)}
           <small class="sample-note">${status}</small>
           <small>AI illustration. Ask a stylist for photos of the actual piece.</small>
-          <p>Colours · ${escape(p.colours.join(", "))}</p>
+          <p>Colour · ${escape(p.colours.join(", "))}</p>
           <p>Sizes · ${escape(p.sizes.join(", "))}</p>
           <p>Reference RR-${p.id}</p>
           <a class="text-link" href="contact.html?topic=product">Ask a stylist</a>
@@ -68,7 +69,7 @@ for (const p of products) {
     .replace(/<meta (name|property)="([^"]+)" content="[^"]*">/g,
       (tag, attr, key) => Object.hasOwn(tags,key) ? `<meta ${attr}="${key}" content="${escape(tags[key])}">` : tag)
     .replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${info.url}">`)
-    .replace("</head>", () => `  <script id="product-schema" type="application/ld+json">\n${schema}\n  </script>\n</head>`)
+    .replace("</head>", () => `  <script id="product-schema" type="application/ld+json">\n${schema}\n  </script>\n  <script type="application/ld+json">${JSON.stringify(crumbs([[p.category,p.category.toLowerCase()+".html"],[p.name,info.path]]))}</script>\n</head>`)
     .replace('data-page="product"', `data-page="product" data-product-id="${p.id}"`)
     .replace('href="#content"', `href="${info.path}#content"`)
     .replace(/    <!-- The id in product\.html.*\n/, "")
@@ -124,6 +125,7 @@ for (const category of ["Men","Women","Kids","Footwear","Accessories"]) {
 }
 
 // Build the sitemap from the canonical URLs of public pages only.
+const enquiries=buildFootwear();
 const publicPages = [];
 for (const name of fs.readdirSync(root).filter(name=>name.endsWith(".html")).sort()) {
   const html = read(name);
@@ -132,7 +134,7 @@ for (const name of fs.readdirSync(root).filter(name=>name.endsWith(".html")).sor
   if (!url || !url.startsWith(storeURL)) throw Error("Check the canonical URL in " + name);
   publicPages.push(url);
 }
-const urls = [...publicPages.sort(), ...productURLs];
+const urls = [...publicPages.sort(), ...productURLs,...enquiries];
 const entries = urls.map(url => "  <url><loc>" + escape(url) + "</loc></url>").join("\n");
 write("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

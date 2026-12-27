@@ -54,7 +54,7 @@ test("The first nine winter pieces have the agreed prices, stock, product links 
   for (const p of arrivals.slice(0,9)) {
     const info = productInfo(p);
     const html = read(info.path+"index.html");
-    assert.equal(p.originalPrice,/sweater/i.test(p.name)?29999:/coat/i.test(p.name)?69999:49999);
+    assert.ok(p.price>=32999 && p.price<=69999);
     assert.equal(info.schema.offers.price,p.price);
     assert.equal(info.schema.offers.availability,"https://schema.org/InStock");
     assert.ok(html.includes(p.name) && html.includes(info.shareImage));
@@ -154,7 +154,7 @@ test("Buy now requires a size and sends the selected piece straight to the corre
       assert.match(customer.html(),/Edit bag/);
       assert.doesNotMatch(customer.html(),/Preview only/);
       assert.ok(customer.html().includes(p.name));
-      assert.equal(customer.evaluate('promo="ROYAL10"; totals().total'),Math.max(Math.ceil(70*p.originalPrice/100),p.price-Math.round(p.price/10)));
+      assert.equal(customer.evaluate('promo="ROYAL10"; totals().total'),Math.max(p.couponFloor,p.price-Math.round(p.price/10)));
     }
   }
 });
@@ -278,16 +278,16 @@ test("Every catalogue tile links to the correct Buy now options with the same sa
     const html=read(productInfo(p).path+"index.html");
     const offer=JSON.parse(html.match(/<script id="product-schema" type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]).offers;
     assert.equal(offer.price,p.price);
-    assert.equal(offer.priceSpecification.price,p.originalPrice);
+    assert.equal(offer.priceSpecification,undefined);
     assert.ok(html.includes(productPriceHTML(p)));
   }
 });
 
 test("A customer already at the sale limit can see and remove a zero-value coupon",()=>{
-  const p=products.find(p=>p.discountPercent===30);
+  const p=products.find(p=>p.price===p.couponFloor);
   const customer=buyer("https:",[{id:p.id,colour:p.colours[0],size:p.sizes[0],qty:1}]);
   const summary=customer.evaluate('promo="ROYAL10"; summary(true)');
-  assert.match(summary,/already at the 30% limit/);
+  assert.match(summary,/lowest eligible price/);
   assert.match(summary,/id="remove-code"/);
   assert.doesNotMatch(summary,/−₹0/);
   assert.equal(customer.evaluate("totals().total"),p.price);
