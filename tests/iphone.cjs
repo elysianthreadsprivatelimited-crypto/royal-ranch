@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const dir = path.resolve(__dirname,fs.existsSync(path.resolve(__dirname,"../index.html")) ? ".." : "../dist/client");
-const read = file=>fs.readFileSync(path.resolve(dir,file),"utf8");
+const read = file=>fs.readFileSync(fs.existsSync(path.resolve(dir,file))?path.resolve(dir,file):path.resolve(__dirname,"../templates",file),"utf8");
 
 test("The iPhone guide and homepage offer the same app identity and launch the shop",()=>{
   for(const route of ["index.html","iphone.html"]){

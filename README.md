@@ -67,7 +67,7 @@ The local shopping assistant finds products and answers common questions without
 Use a new style ID for another colour and matching photos. Preserve existing IDs, sizes and their order. Each stock row is the original opening quantity per size, before reservations. Leave earlier stock records in place.
 
 
-1. In [js/products.js](js/products.js) enter the verified printed MRP as price, a 5–30 discountPercent, one matching colour and authorised photos. New style MRPs must fall between ₹48,599 and ₹78,54,999. Existing styles retain their approved printed MRPs. Never renumber stock positions.
+1. In [js/products.js](js/products.js) enter the verified printed MRP as price, a 5–30 discountPercent, one matching colour and authorised photos. New style MRPs must fall between ₹32,999 and ₹9,90,54,999. Existing styles retain their approved printed MRPs. Never renumber stock positions.
 2. Only after checking the product, price and stock, change `verified: false` to `verified: true, availability: "InStock"`. Use `"OutOfStock"` or `"PreOrder"` when appropriate. Keep every other sample marked `false`.
 3. After any catalogue change, refresh the saved product pages, sharing previews, category listings and sitemap. From the project folder on a computer with Node.js, run the following command. This editing helper uses no extra packages. Browsing and hosting the finished site require no Node.js installation.
 

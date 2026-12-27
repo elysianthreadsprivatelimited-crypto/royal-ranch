@@ -102,7 +102,7 @@ test("Only live captures count automatically, transfer instructions remain pendi
   assert.equal(orders.rows.length,2);assert.doesNotMatch(JSON.stringify(orders),/Secret location/);
 });
 test("Admin and partner views render with the same API responses used by the website",async()=>{
-  const doc=read(browser+"admin.html");
+  const doc=read((browser?"templates/":"")+"admin.html");
   assert.match(doc,/noindex/);assert.match(doc,/signin-with-chatgpt/);
   const source=read(browser+"js/products.js")+"\n"+read(browser+"js/desk.js").replace("gateText();start();","window.ready=start();window.show=show;");
   for(const actor of [owner,b,{}]){

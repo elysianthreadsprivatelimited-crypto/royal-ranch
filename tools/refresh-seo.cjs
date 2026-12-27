@@ -23,7 +23,7 @@ for (const p of products) {
   if (!Number.isSafeInteger(p.id) || p.id < 1 || ids.has(p.id)) throw Error("Check product ID " + p.id);
   ids.add(p.id);
   if(p.verified && (p.originalPrice!==approved[p.id]?.mrp &&
-    (!Number.isSafeInteger(p.originalPrice)||p.originalPrice<48599||p.originalPrice>7854999)))throw Error("Verify the printed MRP for "+p.id);
+    (!Number.isSafeInteger(p.originalPrice)||p.originalPrice<32999||p.originalPrice>99054999)))throw Error("Verify the printed MRP for "+p.id);
   if(p.verified && (p.discountPercent<5 || p.discountPercent>30 || p.colours.length!==1))throw Error("Review colour or discount on "+p.id);
   if(p.verified && approved[p.id] && approved[p.id].shade!==p.colours[0] && (p.image===approved[p.id].image||p.detailImage===approved[p.id].detail))throw Error("Supply matching photography for changed colour "+p.id);
   const previous=approved[p.id];

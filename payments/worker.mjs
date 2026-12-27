@@ -280,9 +280,22 @@ async function merchantFeed(env,request){
 // This is important for crawlers and link previews which never execute JavaScript.
 const publicStyles=new Map(products.filter(p=>p.verified).map(p=>["/"+productInfo(p).path,p]));
 async function stockPage(request,env,url){
-  const p=publicStyles.get(url.pathname);
-  if(!p||!env.DB||request.method!=="GET")return env.ASSETS.fetch(request);
-  const response=await env.ASSETS.fetch(request);
+  const pages=typeof hostedTemplates==="undefined"?null:hostedTemplates;
+  const key=url.pathname.replace(/\/index\.html$/,"/").replace(/\.html$/,"");
+  const route=publicStyles.has(key+"/")?key+"/":key;
+  const shell=pages&&Object.hasOwn(pages,route)?pages[route]:null;
+  const p=publicStyles.get(route);
+  if(shell){
+    if(!["HEAD","GET"].includes(request.method))return reject(405);
+    if(route!==url.pathname){
+      const redirect=new URL(url);
+      redirect.pathname=route;
+      return Response.redirect(redirect.href,308);
+    }
+    if(!p||request.method==="HEAD")return new Response(request.method==="HEAD"?null:shell,
+      {headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}});
+  }else if(!p||!env.DB||request.method!=="GET")return env.ASSETS.fetch(request);
+  const response=shell?new Response(shell,{headers:{"Content-Type":"text/html; charset=utf-8"}}):await env.ASSETS.fetch(request);
   if(response.status!==200||!response.headers.get("content-type")?.includes("text/html"))return response;
   const variants=inventoryFor(p);
   let stock=null;
@@ -318,7 +331,8 @@ export default {
     headers.set("X-Content-Type-Options","nosniff");
     headers.set("Referrer-Policy","strict-origin-when-cross-origin");
     headers.set("Permissions-Policy","geolocation=(), camera=()");
-    headers.set("Content-Security-Policy","base-uri 'self'; object-src 'none'");
+    headers.set("Content-Security-Policy","base-uri 'self'; object-src 'none'; script-src-attr 'none'");
+    headers.set("Strict-Transport-Security","max-age=86400");
     const pathname=new URL(request.url).pathname;
     if(/^\/(account|admin|checkout|cart|tracking|pay|review-admin)(?:\.html)?\/?$/.test(pathname)){
       headers.set("Cache-Control","no-store");

@@ -5,7 +5,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const vm=require("node:vm");
 const root=path.resolve(__dirname,fs.existsSync(__dirname+"/../index.html")?"..":"../dist/client");
-const read=file=>fs.readFileSync(path.join(root,file),"utf8");
+const read=file=>fs.readFileSync(fs.existsSync(path.join(root,file))?path.join(root,file):path.join(__dirname,"../templates",file),"utf8");
 const catalog=require(path.join(root,"js/products.js"));
 const {products,productInfo,inventoryFor}=catalog;
 const logic=read("js/products.js")+"\n"+read("js/payments.js");
@@ -14,7 +14,7 @@ const payment=vm.runInNewContext(logic+"\n({canOrder,bagTotals,paymentPlan})");
 test("Each SKU has a description, a valid price, valid stock and an individual quantity limit",()=>{
   const codes=new Set();
   for(const p of products){
-    assert.ok(p.description.trim() && p.originalPrice>=32999 && p.originalPrice<=1054999 && p.colours.length===1);
+    assert.ok(p.description.trim() && p.originalPrice>=32999 && p.originalPrice<=99054999 && p.colours.length===1);
     const markup=read(productInfo(p).path+"index.html");
     assert.match(markup,/Product description/);
     assert.match(markup,/Pay on Delivery is not available for any product\./);
@@ -112,7 +112,7 @@ test("Style pages show one colour and use the correct image and stock link",()=>
     const html=read(p.path+"index.html");
     const state=JSON.parse(html.match(/<script id="product-schema"[^>]*>([\s\S]*?)<\/script>/)[1]).offers.availability;
     assert.ok(html.includes(state.endsWith("OutOfStock")?"Request a size alert":"Buy now") && app.card(p).includes(`data-buy="${p.id}"`));
-    assert.ok(p.photos.every(f=>html.includes(f)) && p.originalPrice>=32999 && p.originalPrice<=1054999);
+    assert.ok(p.photos.every(f=>html.includes(f)) && p.originalPrice>=32999 && p.originalPrice<=99054999);
     for(const size of p.sizes){assert.ok(payment.canOrder([{id:p.id,qty:1,size,colour:p.colours[0]}],products));assert.ok(!payment.canOrder([{id:p.id,qty:2,size,colour:p.colours[0]}],products));}
     assert.ok(app.card(p).includes(p.path));
   }
@@ -182,4 +182,34 @@ test("Search markup follows the last reservation, releases and unavailable inven
  const [back,b]=await preview(0);
  assert.match(back,/>Buy now</);assert.equal(b,"https://schema.org/InStock");
  const [unknown,c]=await preview(null);assert.equal(c,undefined);assert.match(unknown,/Check size availability/);
+});
+
+test("Compiled storefront renders stock and private pages before static hosting",async()=>{
+ const {execFileSync}=require("node:child_process");
+ const built=execFileSync(process.execPath,[path.resolve(__dirname,"../tools/payment-server.cjs")],{maxBuffer:6*1024*1024});
+ const worker=(await import("data:text/javascript;base64,"+built.toString("base64"))).default;
+ const get=(name,method="GET")=>worker.fetch(new Request("https://royalranchluxury.shop/"+name,{method}),{
+   DB:{prepare:()=>({bind:()=>({all:()=>({results:[]})})})},
+   ASSETS:{fetch(){throw Error("This page must reach the server first.");}}
+ });
+ for(const name of ["admin","account","pay","tracking","cart","review-admin","checkout"]){
+   const r=await get(name);
+   assert.equal(r.status,200);
+   assert.equal(r.headers.get("cache-control"),"no-store");
+   assert.match(r.headers.get("x-robots-tag"),/noindex/);
+   assert.match(r.headers.get("content-security-policy"),/script-src-attr 'none'/);
+   assert.match(await r.text(),/<meta name="robots" content="noindex/);
+   assert.equal((await get(name+".html?ref=1")).headers.get("location"),"https://royalranchluxury.shop/"+name+"?ref=1");
+ }
+ for(const item of products){
+   const route=productInfo(item).path;
+   const r=await get(route);
+   assert.equal(r.status,200);
+   assert.equal(r.headers.get("cache-control"),"no-store");
+   const doc=await r.text();
+   assert.ok(doc.includes(productInfo(item).url));
+   assert.match(doc,/schema.org\/InStock/);
+ }
+ assert.equal((await get("products/rr-1/","HEAD")).status,200);
+ assert.equal((await get("checkout","POST")).status,405);
 });

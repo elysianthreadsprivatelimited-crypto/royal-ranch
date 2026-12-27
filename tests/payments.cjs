@@ -78,7 +78,7 @@ async function main() {
   await test("All 242 checkout styles have verified MRPs and a 30% combined savings cap",()=>{
     assert.equal(actual.products.length,242);
     for (const item of actual.products) {
-      assert.ok(Number.isInteger(item.price) && item.originalPrice>=32999 && item.originalPrice<=1054999);
+      assert.ok(Number.isInteger(item.price) && item.originalPrice>=32999 && item.originalPrice<=99054999);
       assert.ok(item.originalPrice>item.price && item.discountPercent>=5 && item.discountPercent<=30);
       const minimum=item.couponFloor;
       assert.ok(minimum===Math.ceil(item.originalPrice*70/100) && minimum<=item.price);
@@ -379,7 +379,7 @@ async function main() {
 main().catch(e=>{console.error(e.message.slice(0,350));process.exitCode=1;});
 
 test("Checkout lists all four choices and selects only Razorpay by default", () => {
-  const root = require("node:fs").existsSync(__dirname + "/../checkout.html") ? ".." : "../dist/client";
+  const root = require("node:fs").existsSync(__dirname + "/../checkout.html") ? ".." : "../templates";
   const page = readFileSync(__dirname + "/" + root + "/checkout.html", "utf8");
   const options = page.match(/<input\b[^>]*name="method"[^>]*>/g);
   assert.deepEqual(options.map(input => input.match(/value="([^"]+)"/)[1]), ["online", "cod", "transfer", "concierge"]);
