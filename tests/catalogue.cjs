@@ -160,7 +160,7 @@ test("Seasonal calendar changes themes without changing selling prices",()=>{
   for(const [day,theme] of [["01-14","ivory"],["02-01","berry"],["06-20","ivory"],["08-05","royal"],["11-04","jade"],["12-27","onyx"]]){
     const [,palette,url]=choose("2027-"+day);
     assert.equal(theme,palette);
-    assert.ok(fs.existsSync(path.join(root,url.split("?")[0])));
+    assert.match(read(url.split("?")[0]),/<!doctype html>/i);
   }
 });
 
@@ -192,6 +192,23 @@ test("Compiled storefront renders stock and private pages before static hosting"
    DB:{prepare:()=>({bind:()=>({all:()=>({results:[]})})})},
    ASSETS:{fetch(){throw Error("This page must reach the server first.");}}
  });
+ const base=fs.existsSync(path.join(root,"index.html"))?root:path.join(__dirname,"../templates");
+ const files=fs.readdirSync(base).filter(f=>f.endsWith(".html"));
+ assert.ok(files.length>=43);
+ for(const file of files){
+   const route=file==="index.html"?"":file.slice(0,-5);
+   const r=await get(route);
+   assert.equal(r.status,200);assert.equal(r.headers.get("x-content-type-options"),"nosniff");
+   assert.match(r.headers.get("strict-transport-security"),/max-age/);
+   assert.match(r.headers.get("content-security-policy"),/object-src 'none'/);
+   assert.equal(await r.text(),read(file));
+   const alias=await get(file+"?ref=1");assert.equal(alias.status,308);
+   assert.equal(alias.headers.get("location"),"https://royalranchluxury.shop/"+route+"?ref=1");
+ }
+ const help=await get("grievance");
+ assert.equal(help.headers.get("cache-control"),"no-store");
+ assert.match(help.headers.get("content-security-policy"),/form-action 'self'/);
+ assert.equal(help.headers.get("referrer-policy"),"no-referrer");
  for(const name of ["admin","account","pay","tracking","cart","review-admin","checkout"]){
    const r=await get(name);
    assert.equal(r.status,200);

@@ -290,7 +290,8 @@ const publicStyles=new Map(products.filter(p=>p.verified).map(p=>["/"+productInf
 async function stockPage(request,env,url){
   const pages=typeof hostedTemplates==="undefined"?null:hostedTemplates;
   const key=url.pathname.replace(/\/index\.html$/,"/").replace(/\.html$/,"");
-  const route=publicStyles.has(key+"/")?key+"/":key;
+  const plain=key.replace(/\/$/,"")||"/";
+  const route=publicStyles.has(key+"/")?key+"/":pages&&Object.hasOwn(pages,plain)?plain:key;
   const shell=pages&&Object.hasOwn(pages,route)?pages[route]:null;
   const p=publicStyles.get(route);
   if(shell){
@@ -300,8 +301,11 @@ async function stockPage(request,env,url){
       redirect.pathname=route;
       return Response.redirect(redirect.href,308);
     }
-    if(!p||request.method==="HEAD")return new Response(request.method==="HEAD"?null:shell,
-      {headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}});
+    if(!p||request.method==="HEAD"){
+      const sensitive=p||/^\/(admin|account|cart|checkout|tracking|review-admin|pay|grievance)$/.test(route);
+      return new Response(request.method==="HEAD"?null:shell,
+        {headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":sensitive?"no-store":"public, max-age=0, must-revalidate"}});
+    }
   }else if(!p||!env.DB||request.method!=="GET")return env.ASSETS.fetch(request);
   const response=shell?new Response(shell,{headers:{"Content-Type":"text/html; charset=utf-8"}}):await env.ASSETS.fetch(request);
   if(response.status!==200||!response.headers.get("content-type")?.includes("text/html"))return response;
@@ -342,6 +346,12 @@ export default {
     headers.set("Content-Security-Policy","base-uri 'self'; object-src 'none'; script-src-attr 'none'");
     headers.set("Strict-Transport-Security","max-age=86400");
     const pathname=new URL(request.url).pathname;
+    if(/^\/(grievance|account|admin|cart|checkout|pay|tracking|review-admin)(?:\.html)?\/?$/.test(pathname)){
+      headers.set("Referrer-Policy","no-referrer");
+      headers.set("X-Frame-Options","SAMEORIGIN");
+      headers.set("Content-Security-Policy","base-uri 'self'; object-src 'none'; script-src-attr 'none'; frame-ancestors 'self'"+
+        (pathname.startsWith("/grievance")?"; script-src 'self'; form-action 'self'; connect-src 'self'":""));
+    }
     if(/^\/(account|admin|checkout|cart|tracking|pay|review-admin)(?:\.html)?\/?$/.test(pathname)){
       headers.set("Cache-Control","no-store");
       headers.set("X-Robots-Tag","noindex, nofollow");

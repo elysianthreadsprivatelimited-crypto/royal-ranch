@@ -16,8 +16,10 @@ function pageTemplates(){
     if(!/^(products|sneakers)\/[a-z0-9-]+\/$/.test(route))throw Error("Invalid style path");
     pages["/"+route]=fs.readFileSync(path.join(base,route,"index.html"),"utf8");
   }
-  for(const route of ["admin","account","checkout","pay","cart","tracking","review-admin"]){
-    pages["/"+route]=fs.readFileSync(path.join(base,route+".html"),"utf8");
+  // Route all top-level pages through the same security policy, including new ones.
+  for(const file of fs.readdirSync(base).filter(f=>/^[a-z0-9-]+\.html$/.test(f)).sort()){
+    const route=file==="index.html"?"/":"/"+file.slice(0,-5);
+    pages[route]=fs.readFileSync(path.join(base,file),"utf8");
   }
   return "const hostedTemplates="+JSON.stringify(pages)+";\n";
 }

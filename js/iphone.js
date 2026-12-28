@@ -3,6 +3,8 @@
 if (window.navigator.standalone === true || window.matchMedia?.("(display-mode: standalone)").matches) {
   window.location.replace("/");
 } else {
+  const year=document.getElementById("guide-year");
+  if(year)year.textContent=new Date().getFullYear();
   const copy = document.getElementById("copy-setup");
   const status = document.getElementById("copy-status");
   const url = "https://royalranchluxury.shop/iphone";
