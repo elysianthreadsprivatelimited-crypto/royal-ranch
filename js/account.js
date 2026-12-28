@@ -136,7 +136,7 @@
         return;
       }
       if(!res.ok)throw Error();
-      const {email,orders}=await res.json();
+      const {email,orders,receipts}=await res.json();
       if(!selection.hidden)login.before(selection);
       $("#account-intro").textContent="Signed in"+(email?" as "+email:"");
       login.innerHTML=`${signedInPanel(email)}<h2 id="my-orders">My orders</h2><small>ROYAL RANCH · Elysian Threads Private Limited · GSTIN 20AAICE2786L1ZG · CIN U74101JH2024PTC022913</small>
@@ -147,12 +147,23 @@
           ${o.stage==="Delivered"?'<p>Check return eligibility below within seven days of delivery.</p>':""}
           <small>Order ${escapeHTML(o.reference)}</small><a class="text-link" href="tracking.html#${escapeHTML(o.reference)}">${o.stage==="Delivered"?"Returns &amp; receipt":"Track &amp; print "+(o.paid?"receipt":"summary")}</a>
           ${o.invoice?`<button type="button" class="text-link" data-pdf="${escapeHTML(o.reference)}">Download GST invoice</button>`:o.requested?"<small>GST invoice requested. Our team will check the billing details.</small>":""}
+          ${o.credit?`<button type="button" data-credit="true" class="text-link" data-pdf="${escapeHTML(o.reference)}">Download credit note</button>`:""}
           ${o.tracking?`<p>${escapeHTML(o.courier||"Tracking")} · ${escapeHTML(o.tracking)}</p>`:""}</article>`).join("")}
-        <h2 id="security">Account security</h2><p>Sign-in is managed by ChatGPT. Sign out of Royal Ranch on shared devices.</p>
+        <h2 id="security">Account security</h2>
+        ${receipts&&email?'<button type="button" class="text-link" id="account-receipt">Request a one-time account confirmation by email</button>':""}<p>Sign-in is managed by ChatGPT. Sign out of Royal Ranch on shared devices.</p>
         <a class="text-link" target="_top" href="${signOut}">Sign out</a>
         <details id="delete" ${deletion?"open":""}><summary>Delete customer account</summary>
         <p>This removes your saved addresses and disconnects your Royal Ranch order history permanently. We retain transaction records for fulfilment, disputes and legal obligations. Your ChatGPT account and device bag are separate.</p>
         <button type="button" class="text-link" id="unlink">Delete customer account</button></details>`;
+      const receipt=$("#account-receipt");
+      if(receipt)receipt.onclick=async()=>{
+        receipt.disabled=true;
+        try{
+          const response=await fetch("/api/customer/receipt",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({consent:true})});
+          if(!response.ok)throw Error();
+          receipt.textContent="Confirmation requested";
+        }catch{receipt.disabled=false;toast("Unable to request an email right now.");}
+      };
       addressPanel();
       const panel=$("#my-addresses");
       if(panel&&location.hash==="#my-addresses"){panel.open=true;panel.scrollIntoView?.();}
@@ -160,7 +171,7 @@
       if(openBook)openBook.onclick=()=>{panel.open=true;};
       for(const btn of login.querySelectorAll?.("[data-pdf]")||[])btn.onclick=async()=>{
         btn.disabled=true;
-        try{await downloadInvoice(btn.dataset.pdf,"");}
+        try{await downloadInvoice(btn.dataset.pdf,"",btn.dataset.credit==="true");}
         catch{toast("Could not download. Sign in again or use order tracking.");}
         finally{btn.disabled=false;}
       };

@@ -80,9 +80,9 @@
   const labels = {eligible:"Ready for the buyer to review",pending:"Awaiting approval",approved:"Published",hidden:"Hidden"};
   function drawOrder(data,reference) {
     const {amount,source,lastFour,items,created} = data;
-    const method = {transfer:"UPI or bank transfer",online:"Razorpay",cod:"Cash on delivery"}[source];
+    const method = {transfer:"Manually verified payment",online:"Razorpay",cod:"Cash on delivery"}[source];
     lookup.innerHTML = `<p class="enquiry-note"><strong>${method} · ${paiseText(amount)}</strong><br>Phone ending ${lastFour} · ${new Date(created*1000).toLocaleDateString("en-IN")}<br>
-      ${source==="transfer"?"Match the settled credit and transaction reference to this order in your bank. A payment request alone cannot prove payment.":source==="cod"?"Confirm the advance and cash balance.":"Confirm the live payment is settled and has not been refunded."}</p>`;
+      ${source==="transfer"?"Match the settled amount and payment ID to this order in Razorpay or your bank for older payments. A payment request alone cannot prove payment.":source==="cod"?"Confirm the advance and cash balance.":"Confirm the live payment is settled and has not been refunded."}</p>`;
     for (const item of items) {
       const p = productById(item.id);
       const box = document.createElement("div");

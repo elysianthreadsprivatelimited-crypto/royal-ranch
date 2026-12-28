@@ -2,7 +2,7 @@
 
 Royal Ranch is a mobile-friendly fashion store for men, women and children in India. It uses plain HTML, CSS and JavaScript. The images and Google Fonts are included, so you can preview the store without installing anything.
 
-The store lists 242 checkout styles including 35 authorised sneaker styles. Filter by category, type and colour, compare three pieces and save favourites locally.
+The store lists 242 styles with 35 approved sneaker galleries and 207 illustrated previews. Filter by category, type and colour, compare four pieces and save favourites locally.
 
 ## Preview the website
 
@@ -25,8 +25,8 @@ The two collections use the `winterIds` and `summerIds` lists in [js/products.js
 | [index.html](index.html) | Homepage banner, categories and featured sections |
 | [js/products.js](js/products.js) | Product names, prices, photos, sizes and colours. Give each product a unique ID and enter prices in whole rupees. |
 | [js/main.js](js/main.js) | Business contact details, WhatsApp enquiries and shared navigation |
-| [js/payments.js](js/payments.js) | Discount codes, COD threshold, advance and balance calculations |
-| [pay.html](pay.html) | Bank transfer instructions for confirmed invoice links and eligible bank order references |
+| [js/payments.js](js/payments.js) | Discount codes, photo eligibility and prepaid totals |
+| [pay.html](pay.html) | Private payment lookup for pending hosted orders |
 | [css/style.css](css/style.css) | Colours, fonts, spacing and mobile layouts |
 | [images/](images/) | Store photography and product images |
 | [fonts/](fonts/) | Local Google Fonts and their licences |
@@ -35,7 +35,7 @@ The two collections use the `winterIds` and `summerIds` lists in [js/products.js
 
 Full payment is required. Discounts are 5% to 30% of verified printed MRP. Apply the better of the active event and ROYAL10 per item, with total savings capped at 30%. Owner-approved schedules are entered in India time in the Promotions tab.
 
-Cash on delivery is paused. Razorpay requires separate merchant credentials. Opening the files locally or hosting only static files supports browsing and enquiries. For payments use the [hosted store](https://royalranchluxury.shop/). Never put payment secrets or customer records in the project.
+Checkout is prepaid through Razorpay. The hosted page requires manual reconciliation. Automatic confirmation requires separate merchant credentials. Opening the files locally or hosting only static files supports browsing and enquiries. For payments use the [hosted store](https://royalranchluxury.shop/). Never put payment secrets or customer records in the project.
 
 WhatsApp concierge, appointment and tracking requests go to +91 9973010775. Customer care calls go to +91 9241916402. To change these numbers, edit `STORE` in [js/main.js](js/main.js). Include the country code in `whatsapp` and use ten digits for `phone`.
 
@@ -56,7 +56,7 @@ Each product has its own share link, such as `https://royalranchluxury.shop/prod
 
 ### Catalogue and staff access
 
-The [active stock CSV](catalogue/Royal-Ranch-1081.csv) lists opening quantities for 1081 size SKUs. The earlier 941, 2,192 and 2,468 files are historical snapshots. Always check current reservations in the store before committing stock.
+The [opening stock CSV](catalogue/Royal-Ranch-1081.csv) lists opening quantities for 1081 size SKUs. The earlier 941, 2,192 and 2,468 files are historical snapshots. Always check current reservations in the store before committing stock.
 
 Customer navigation includes My Account and the Partner Portal. Owners use /admin and approved staff use /admin#staff. Authorisation is checked in the Worker.
 
@@ -67,7 +67,7 @@ The local shopping assistant finds products and answers common questions without
 Use a new style ID for another colour and matching photos. Preserve existing IDs, sizes and their order. Each stock row is the original opening quantity per size, before reservations. Leave earlier stock records in place.
 
 
-1. In [js/products.js](js/products.js) enter the verified printed MRP as price, a 5–30 discountPercent, one matching colour and authorised photos. New style MRPs must fall between ₹32,999 and ₹9,90,54,999. Existing styles retain their approved printed MRPs. Never renumber stock positions.
+1. In [js/products.js](js/products.js) enter the verified printed MRP as price, a 5–30 discountPercent, one matching colour and authorised photos. New style printed MRPs start at ₹49,999, targeting up to ₹9,44,99,999 and above. Record approval in catalogue/approved-mrps.json. Existing styles retain their approved printed MRPs. Never renumber stock positions.
 2. Only after checking the product, price and stock, change `verified: false` to `verified: true, availability: "InStock"`. Use `"OutOfStock"` or `"PreOrder"` when appropriate. Keep every other sample marked `false`.
 3. After any catalogue change, refresh the saved product pages, sharing previews, category listings and sitemap. From the project folder on a computer with Node.js, run the following command. This editing helper uses no extra packages. Browsing and hosting the finished site require no Node.js installation.
 
@@ -98,7 +98,7 @@ Use [Admin login](https://royalranchluxury.shop/admin) and sign in with the owne
 
 - **Home and Growth** compare the chosen 7, 30 or 90 days with the previous equal period, by India date. Visits are estimated sessions. A new browser tab or a 30-minute gap between page loads starts a new visit. Customers can opt out under Privacy. Counts start on publication and may include automated traffic.
 - **Impressions and Customers** shows anonymous browsing counts. Customer records come from order details. Search by name, phone, reference or item, then open a record to see its delivery information.
-- **Orders and Returns, Payments and FBM** share order records. Verify a full bank credit independently before recording it. Returning or cancelling excludes the sale from the chart. A status edit never moves money, books a shipment, issues a refund or sends customer messages. Verified reviews retain their own checks.
+- **Orders and Returns, Payments and FBM** share order records. Verify a settled hosted payment in Razorpay independently before recording it. Returning or cancelling excludes the sale from the chart. A status edit never moves money, books a shipment, issues a refund or sends customer messages. Verified reviews retain their own checks.
 - **mdirect** records WhatsApp, phone and in-store sales manually, one product and size per entry. Avoid re-entering an existing web order. Advertising results are also entered manually.
 - **Listings and Inventory** and **Pricing** show the published catalogue and store internal quantities, cost and target notes. Counts are manual. Use the catalogue publishing steps above to change what shoppers see.
 - **Reports** exports daily and product CSV reports. **Support** stores internal and partner requests. To grant partner access, save a name and sign-in email under **Partner portal**, then share the [partner link](https://royalranchluxury.shop/admin#portal). Partners sign in with that address and can submit and read their own cases. The first sign-in binds access to that account. Revocation blocks further requests.
@@ -115,3 +115,14 @@ Run `node tools/stock-list.cjs` and `node tools/refresh-seo.cjs` after stock or 
 ## Search updates
 
 Keep the public IndexNow verification text file at the site root. Send only the changed public canonical URLs after a verified release. Customer and account URLs never belong in a submission. Hosting redirects HTML filenames to extensionless URLs. Local file links keep the extension so they still work offline.
+
+## Supplier intake
+
+The owner can open **Catalogue intake** under [Admin](https://royalranchluxury.shop/admin#intake) to download the template, get a photo checklist or check a CSV locally. Use one SKU per size. Group identical details under one style code. Use a separate code and gallery for each colour. Keep original images, invoices and permission records private. Large batches go through the offline tool.
+
+1. Start from [Supplier-Template.csv](catalogue/Supplier-Template.csv). Use uppercase letters, digits, underscores or hyphens for new codes. Keep the original header. Units, printed MRP in rupees and discount percentage must be whole numbers. Use a discount of 5–30. Mark zero units for unavailable sizes.
+2. Give two different relative photo paths per style, for example `item1/front.webp` and `item1/side.webp`. Use JPEG, PNG or WebP at least 1000 pixels on the short side and 1400 on the long side. Keep files at or below 20 MB and 32 megapixels. Use `own`, `brand` or `supplier` for rights. Enter `yes` only after checking permission, shade, price and stock.
+3. On a private machine with Python 3.10+ and Pillow, run `python tools/supplier-intake.py ../batch.csv ../private-check --photos ../photos`. Each run requires a new output folder outside the store. Omitting the photo folder gives a data-only check.
+4. Read `summary.json` and `issues.csv`. The private SQLite file holds a staging copy. No batch goes live automatically. Compare the actual garment to both photographs and verify supplier evidence. Price and stock changes require a reviewed catalogue update. Keep batches, databases and evidence outside Git and web hosting.
+
+The current site serves a small reviewed catalogue. Never paste tens of thousands of records into the browser JavaScript. Expanding to the target requires paginated server queries, managed image storage, a reviewed publishing step and load testing with real assets.

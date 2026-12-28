@@ -1,11 +1,8 @@
 // Shared with the payment server. Edit these rules once, then publish both together.
 // Prices and discounts use whole rupees. Razorpay accepts integer paise (100 = ₹1).
-const COD_LIMIT = 50000;
-// Full payment only. This switch is also enforced by the payment server.
-const COD_ENABLED = false;
 const COUPONS = { ROYAL10: 10 };
 
-function bagTotals(lines, code, catalogue, event=null) {
+function bagTotals(lines, code, catalogue, event=null, allocations=null) {
   // Cap each piece separately. An item already at 30% cannot use another
   // item's remaining allowance. Keep paise until the final coupon rounding.
   const couponPercent = Object.hasOwn(COUPONS, code) ? COUPONS[code] : 0;
@@ -19,7 +16,9 @@ function bagTotals(lines, code, catalogue, event=null) {
     const remaining = Math.max(0, Math.min(maxSaving(original) - alreadySaved, item.price - (item.couponFloor || 0)));
     subtotal += item.price * line.qty;
     productSavings += alreadySaved * line.qty;
+    const prior=Math.round(couponPaise / 100);
     couponPaise += Math.min(item.price * percent, remaining * 100) * line.qty;
+    if(allocations)allocations.push((Math.round(couponPaise / 100)-prior)*100);
   }
   const discount = Math.round(couponPaise / 100);
   return { subtotal, productSavings, discount, total: subtotal - discount };
@@ -28,10 +27,7 @@ function bagTotals(lines, code, catalogue, event=null) {
 function paymentPlan(total, method) {
   const paise = total * 100;
   if (!Number.isSafeInteger(paise) || paise <= 0) return null;
-  if (method === "online" || method === "transfer") return { now: paise, delivery: 0 };
-  if (method !== "cod" || !COD_ENABLED || total > COD_LIMIT) return null;
-  const advance = Math.round(paise / 5);
-  return { now: advance, delivery: paise - advance };
+  return method==="online"?{now:paise,delivery:0}:null;
 }
 
 // A mixed bag stays in preview until every line is ready to sell.
@@ -42,7 +38,7 @@ function canOrder(lines, catalogue) {
     if (seen.has(key)) return false;
     seen.add(key);
     const item = catalogue.find(p => p.id === line?.id);
-    return item?.verified === true && item.availability === "InStock" &&
+    return purchasePhoto(item) && item.availability === "InStock" &&
       Number.isSafeInteger(item.price) && item.price > 0 &&
       item.colours.includes(line.colour) && item.sizes.includes(line.size) &&
       Number.isInteger(line.qty) && line.qty > 0 && line.qty <= 99 &&

@@ -104,7 +104,7 @@ async function commerce(request,env,url) {
     return changed.meta.changes?json({ok:true}):reject(409);
   }
 
-  if(["POST track","POST invoice","POST return"].includes(route)){
+  if(["POST track","POST invoice","POST credit","POST return"].includes(route)){
     const miss=()=>deskError(404,"Unable to match the order.");
     if(!referenceOK(d.reference)||!deskText(d.phone||"",20))return miss();
     const row=await db.prepare(deskOrders+`SELECT * FROM ledger WHERE source IN ('transfer','online') AND reference=?`).bind(d.reference).first();
@@ -114,12 +114,11 @@ async function commerce(request,env,url) {
       digits.slice(-10)!==String(data.phone).replace(/\D/g,"").slice(-10)))return miss();
     if(route==="POST return")return requestReturn(env,row,d.reason);
     const invoice=await one(db,"SELECT * FROM royal_tax_docs WHERE reference=?",row.reference);
-    if(route==="POST invoice"){
-      if(!invoice||!row.paid)return reject(404);
-      return new Response(taxPDF(invoice),{headers:{"Content-Type":"application/pdf","Content-Disposition":"attachment; filename=Royal-Ranch-"+invoice.id+".pdf","Cache-Control":"no-store"}});
-    }
+    const credit=row.refund==="Completed"&&await one(db,"SELECT * FROM royal_credit_notes WHERE reference=?",row.reference);
+    if(route==="POST credit")return credit&&row.paid?downloadDoc(credit,true):reject(404);
+    if(route==="POST invoice")return invoice&&row.paid?downloadDoc(invoice,false):reject(404);
     const shipment=await orderShipment(env,row);
-    return json({shipment,canReturn:await returnWindow(db,row),invoice:!!invoice,stage:row.stage,refund:row.refund,paid:!!row.paid,created:row.created_at,courier:row.courier,tracking:row.tracking,
+    return json({shipment,credit:!!credit,canReturn:await returnWindow(db,row),invoice:!!invoice,stage:row.stage,refund:row.refund,paid:!!row.paid,created:row.created_at,courier:row.courier,tracking:row.tracking,
       total:row.total_paise,discount:data.discount||0,savings:data.productSavings||0,
       items:data.items.map(({name,colour,size,qty,price,originalPrice,discountPercent})=>({name,colour,size,qty,price,originalPrice,discountPercent}))});
   }
@@ -173,7 +172,7 @@ async function limitRequests(request,db,url){
   const ip=request.headers.get("cf-connecting-ip");
   if(!ip||!db||request.method!=="POST")return false;
   const path=url.pathname;
-  if(!["/api/report","/api/grievance/track","/api/grievance/submit","/api/commerce/delivery","/api/commerce/restock","/api/commerce/return","/api/commerce/unsubscribe","/api/commerce/invoice","/api/commerce/subscribe","/api/commerce/track","/api/payments/transfer","/api/payments/order","/api/reviews/submit"].includes(path))return false;
+  if(!["/api/report","/api/grievance/track","/api/grievance/submit","/api/commerce/delivery","/api/commerce/restock","/api/commerce/return","/api/commerce/unsubscribe","/api/commerce/invoice","/api/commerce/credit","/api/customer/receipt","/api/commerce/subscribe","/api/commerce/track","/api/payments/hosted","/api/payments/order","/api/reviews/submit"].includes(path))return false;
   const now=Math.floor(Date.now()/60000);
   const bytes=await crypto.subtle.digest("SHA-256",encode([now,path,ip].join("|")));
   const key=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,"0")).join("");

@@ -3,7 +3,7 @@
 // Uses only Node's built-in file functions. No packages or build step for hosting.
 const fs = require("node:fs");
 const path = require("node:path");
-const { products, detailsHTML, highlightHTML, buyingTerms, productInfo, productPriceHTML, storeURL, seasons, seasonalGridHTML } = require("../js/products.js");
+const { purchasePhoto, products, detailsHTML, highlightHTML, buyingTerms, productInfo, productPriceHTML, storeURL, seasons, seasonalGridHTML } = require("../js/products.js");
 const {crumbs,buildFootwear}=require("./footwear.cjs");
 const root = path.resolve(__dirname, "..");
 const read = name => fs.readFileSync(path.join(root, name), "utf8");
@@ -19,11 +19,12 @@ const productURLs = [];
 const ids = new Set();
 // Preserve the previously approved printed MRPs. Validate new styles and image mapping at release.
 const approved = require("../catalogue/approved-mrps.json");
+const launchIds=new Set(require("../catalogue/launch-ids.json"));
 for (const p of products) {
   if (!Number.isSafeInteger(p.id) || p.id < 1 || ids.has(p.id)) throw Error("Check product ID " + p.id);
   ids.add(p.id);
-  if(p.verified && (p.originalPrice!==approved[p.id]?.mrp &&
-    (!Number.isSafeInteger(p.originalPrice)||p.originalPrice<32999||p.originalPrice>99054999)))throw Error("Verify the printed MRP for "+p.id);
+  if(p.verified && (p.originalPrice!==approved[p.id]?.mrp ||
+    (!Number.isSafeInteger(p.originalPrice)||(!launchIds.has(p.id)&&p.originalPrice<49999)||p.originalPrice>90071992547409)))throw Error("Verify the printed MRP for "+p.id);
   if(p.verified && (p.discountPercent<5 || p.discountPercent>30 || p.colours.length!==1))throw Error("Review colour or discount on "+p.id);
   if(p.verified && approved[p.id] && approved[p.id].shade!==p.colours[0] && (p.image===approved[p.id].image||p.detailImage===approved[p.id].detail))throw Error("Supply matching photography for changed colour "+p.id);
   const previous=approved[p.id];
@@ -53,7 +54,8 @@ for (const p of products) {
   };
   if(unavailable.has(p.id)&&info.schema.offers)info.schema.offers.availability="https://schema.org/OutOfStock";
   const schema = JSON.stringify(info.schema,null,2).replaceAll("<","\\u003c");
-  const status = info.verified ? unavailable.has(p.id)?"Out of stock":labels[p.availability] : "Sample design and price · For preview only";
+  if(p.photoApproval && (!purchasePhoto(p)||approved[p.id]?.shade!==p.photoApproval||JSON.stringify(p.photos)!==JSON.stringify(approved[p.id]?.gallery)))throw Error("Unapproved photograph or shade "+p.id);
+  const status = !purchasePhoto(p)?"AI illustration · Preview only":info.verified ? unavailable.has(p.id)?"Out of stock":labels[p.availability] : "Sample design and price · For preview only";
   const firstView = `<div class="wrap page" id="product-view">
       <nav class="crumb"><a href="shop.html">Shop</a> / <a href="${p.category.toLowerCase()}.html">${escape(p.category)}</a> / ${escape(p.name)}</nav>
       <section class="product-main">
@@ -73,7 +75,7 @@ for (const p of products) {
           <p>Sizes · ${escape(p.sizes.join(", "))}</p>
           <p>Reference RR-${p.id}</p>
           ${p.photos ? p.photos.slice(1).map((src,i)=>`<img loading="lazy" src="${escape(src)}" alt="${escape(info.alt)} · view ${i+2}">`).join("") : ""}
-          <a class="btn" href="${info.path}#select-product">${unavailable.has(p.id)?"Request a size alert":"Buy now"}</a>
+          ${purchasePhoto(p)?`<a class="btn" href="${info.path}#select-product">${unavailable.has(p.id)?"Request a size alert":"Buy now"}</a>`:'<a class="btn" href="contact.html?topic=product">Request photographs</a>'}
           <a class="text-link" href="contact.html?topic=product">Ask a stylist</a>
         </div>
       </section>
@@ -103,9 +105,9 @@ function fillGrid(file, id, list, season) {
     const price = info.verified
       ? productPriceHTML(p)
       : `<span data-nosnippet>${money(p.price)} · Sample</span>`;
-    const buy = info.verified && p.availability === "InStock" && p.sizes.length && p.colours.length
+    const buy = purchasePhoto(p) && info.verified && p.availability === "InStock" && p.sizes.length && p.colours.length
       ? `<a href="${info.path}#select-product" class="btn quick-buy" aria-label="Buy ${escape(p.name)} now">Buy now</a>`
-      : "";
+      : "<small>AI illustration · Preview only</small>";
     return `        <article class="card"><a href="${info.path}">
           <div class="card-photo${p.styleCode ? " signed-photo" : ""}"><img src="${escape(p.image)}" alt="${escape(info.alt)}"${load} decoding="async"></div>
           ${p.styleCode ? `<small class="style-code">${p.category} · ${escape(p.styleCode)}</small>` : ""}<h3>${escape(p.name)}</h3>${price}
@@ -129,7 +131,7 @@ function fillGrid(file, id, list, season) {
 }
 fillGrid("index.html","boutique",[148,160,172,196].map(id=>products.find(p=>p.id===id)));
 fillGrid("index.html","featured",products.filter(p=>p.featured));
-const shopOrder=[...products].sort((a,b)=> (a.market?13:a.id>=148?(a.id-148)%12:12)-(b.market?13:b.id>=148?(b.id-148)%12:12));
+const shopOrder=[...products].sort((a,b)=>Number(purchasePhoto(b))-Number(purchasePhoto(a)) || (a.market?13:a.id>=148?(a.id-148)%12:12)-(b.market?13:b.id>=148?(b.id-148)%12:12));
 fillGrid("shop.html","catalogue",shopOrder.slice(0,24));
 for (const [key, season] of Object.entries(seasons)) {
   if (new Set(season.ids).size !== season.ids.length || season.items.length !== season.ids.length) {
@@ -181,4 +183,4 @@ ${entries}
 </urlset>
 `);
 write("robots.txt", "User-agent: *\nAllow: /\n\nSitemap: " + storeURL + "sitemap.xml\n");
-console.log(products.length + " product pages, " + productURLs.length + " verified offers, " + urls.length + " sitemap URLs.");
+console.log(products.length + " product pages, " + products.filter(purchasePhoto).length + " photographed listings, " + urls.length + " sitemap URLs.");

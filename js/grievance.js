@@ -5,6 +5,17 @@
   const form=find("complaint-form"),track=find("care-tracker");
   const time=s=>new Date(s*1000).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"})+" IST";
   const support=document.body.dataset.page==="support";
+  const receipt=find("email-receipt");
+  if(receipt&&location.protocol==="https:"){
+    fetch("/api/customer/orders",{cache:"no-store",credentials:"same-origin"}).then(r=>r.ok?r.json():null).then(a=>{
+      if(!a?.receipts||!a.email)return;
+      const match=()=>{
+        receipt.hidden=form.elements.email.value.trim().toLowerCase()!==a.email.toLowerCase();
+        if(receipt.hidden)form.elements.receipt.checked=false;
+      };
+      form.elements.email.addEventListener("input",match);match();
+    }).catch(()=>{});
+  }
   if(support){
     const query=new URLSearchParams(location.search);
     const topics=new Map([["payment","Payment help"],["product","Product enquiry"],["delivery","Shipping enquiry"]]);

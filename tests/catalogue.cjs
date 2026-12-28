@@ -27,7 +27,7 @@ test("Each SKU has a description, a valid price, valid stock and an individual q
       assert.ok(!codes.has(v.sku));
       codes.add(v.sku);
       const item={id:p.id,colour:v.colour,size:v.size,qty:v.units};
-      assert.ok(payment.canOrder([item],products));
+      assert.equal(payment.canOrder([item],products),catalog.purchasePhoto(p));
       assert.ok(!payment.canOrder([{...item,qty:v.units+1}],products));
       assert.ok(!payment.canOrder([item,item],products));
       const {total}=payment.bagTotals([item],"ROYAL10",products);
@@ -59,7 +59,7 @@ test("Explore, drawer and footer link the same accounts and profiles. Chat stays
   assert.match(note.textContent,/Sold out/);
   form.elements.size.value="M";
   app.stockMessage(style,form,note);
-  assert.ok(!submit.disabled);
+  assert.ok(submit.disabled,"A size change cannot enable an illustrated piece");
   assert.match(app.shopAnswer("Returns"),/7 days/);
   for (const item of products) {
     const answer=app.shopAnswer("This item",item);
@@ -94,7 +94,7 @@ test("Style pages show one colour and use the correct image and stock link",()=>
   assert.equal(catalog.womensFootwear().length,16);
   const document={querySelector(){},querySelectorAll(){return []},body:{dataset:{}},addEventListener(){}};
   const app=vm.runInNewContext(logic+"\n"+read("js/main.js").split("\nnavigation();")[0]+
-    "\n({card,itemImage,bankPanel,selectionLink,updatePreview})",{document,location:{href:"https://royalranchluxury.shop/women?view=selection",protocol:"https:",search:""},window:{},URLSearchParams});
+    "\n({card,itemImage,razorSteps,selectionLink,updatePreview})",{document,location:{href:"https://royalranchluxury.shop/women?view=selection",protocol:"https:",search:""},window:{},URLSearchParams});
   for(const r of rows){
     assert.ok(r.units>0 && r.p.category==="Women");
     const markup=app.card(r.p,r);
@@ -118,25 +118,26 @@ test("Style pages show one colour and use the correct image and stock link",()=>
   }
   const link="https://razorpay.me/@royalranchluxury";
   const bank={name:"Sample bank",account:"00000000000",paymentPage:link};
-  assert.ok(!app.bankPanel(bank).includes(link));
-  assert.ok(!app.bankPanel({...bank,paymentPage:link+"-other"},10000).includes(link));
-  const order=app.bankPanel(bank,10000);
-  assert.ok(order.includes('href="'+link+'"') && order.includes("₹100") && order.includes("pending"));
+  assert.throws(()=>app.razorSteps({beneficiary:bank}));
+  assert.throws(()=>app.razorSteps({beneficiary:{...bank,paymentPage:link+"-other"},now:10000}));
+  const order=app.razorSteps({beneficiary:bank,now:10000,reference:"private"});
+  assert.ok(order.includes('href="'+link+'"') && order.includes("₹100") && order.includes("Awaiting"));
+  assert.ok(!order.includes(bank.account));
 });
 
 test("Merchant feed uses reserved stock and gives every listing a direct style and size link",async()=>{
   const source=require("../tools/payment-server.cjs");
   const worker=(await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"))).default;
-  const DB={prepare(){return{bind:()=>({all:async()=>({results:[{sku:"RR-001-01-01",units:10}]})})}}};
+  const DB={prepare(){return{bind:()=>({all:async()=>({results:[{sku:"RR-40839993-01-01",units:10}]})})}}};
   const response=await worker.fetch(new Request("https://royalranchluxury.shop/catalogue.xml"),{DB});
   assert.equal(response.status,200);
   const xml=await response.text();
-  assert.equal((xml.match(/<item>/g)||[]).length,products.reduce((n,p)=>n+p.sizes.length,0));
+  assert.equal((xml.match(/<item>/g)||[]).length,products.filter(catalog.purchasePhoto).reduce((n,p)=>n+p.sizes.length,0));
   assert.ok(xml.includes("<g:additional_image_link>") && xml.includes("<g:size_system>UK</g:size_system>"));
   assert.ok(xml.split("</item>")[0].includes("out_of_stock"));
   for (const p of products){
     const variant=inventoryFor(p)[0];
-    assert.ok(xml.includes(productInfo(p).url+"?sku="+variant.sku));
+    assert.equal(xml.includes(productInfo(p).url+"?sku="+variant.sku),catalog.purchasePhoto(p));
   }
   assert.ok(!xml.includes("bank")||!xml.includes("beneficiary"));
 });
@@ -225,8 +226,26 @@ test("Compiled storefront renders stock and private pages before static hosting"
    assert.equal(r.headers.get("cache-control"),"no-store");
    const doc=await r.text();
    assert.ok(doc.includes(productInfo(item).url));
-   assert.match(doc,/schema.org\/InStock/);
+   if(catalog.purchasePhoto(item))assert.match(doc,/schema.org\/InStock/);
+   else {assert.doesNotMatch(doc,/schema.org\/InStock|>Buy now</);assert.match(doc,/Preview only/);}
  }
  assert.equal((await get("products/rr-1/","HEAD")).status,200);
  assert.equal((await get("checkout","POST")).status,405);
+});
+
+test("Owner intake checks supplier CSVs locally, rejects shade conflicts and separates sizes",()=>{
+  const desk=read("js/desk.js");
+  const parse=desk.slice(desk.indexOf("  function importCSV("),desk.indexOf("  function exportListing("));
+  const {supplierIntake,importCSV}=vm.runInNewContext(logic+"\n"+read("js/intake.js")+"\n"+parse+"\n({supplierIntake,importCSV})");
+  const {inspect,columns}=supplierIntake;
+  const a='SAMPLE,SAMPLE-M,"Name, example",Women,Ivory,M,1,49999,10,Demo,Demo,Demo,front.webp,side.webp,supplier,yes';
+  const b=a.replace("SAMPLE-M","SAMPLE-L").replace(",M,",",L,");
+  const check=(...rows)=>inspect(importCSV([columns.join(","),...rows].join("\r\n")),products);
+  assert.equal(check(a,b).problems,0);
+  assert.equal(check(a,b).styles,1);
+  for(const bad of [a,b.replace("Ivory","Red"),b.replace("side.webp","front.webp"),b.replace("49999","20000"),b.replace("yes","no"),b.replace("supplier","ai"),b.replace("front.webp","../front.webp")]){
+    assert.ok(check(a,bad).problems);
+  }
+  assert.equal(check(a.replace("SAMPLE,","RR-1,")).problems,1);
+  assert.ok(read("admin.html").includes('src="js/intake.js"'));
 });

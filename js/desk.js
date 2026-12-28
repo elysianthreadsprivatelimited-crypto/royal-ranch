@@ -10,7 +10,7 @@
   const gate=$("#gate"), app=$("#desk-app"), view=$("#desk-view"), status=$("#desk-status");
   const dialog=$("#desk-dialog"), range=$("#range"), nav=$("#sections");
   const sections = {
-    search:"Search",home:"Home",operations:"Daily operations",alerts:"Notifications",listings:"Listings and Inventory",pricing:"Pricing",
+    search:"Search",home:"Home",operations:"Daily operations",dispatch:"Dispatch & billing",alerts:"Notifications",listings:"Listings and Inventory",intake:"Catalogue intake",pricing:"Pricing",
     customers:"Impressions and Customers",orders:"Orders and Returns",growth:"Growth",payments:"Payments",
     reports:"Reports",fbm:"FBM",support:"Support",grievances:"Enquiries & complaints",advertising:"Advertising",mdirect:"mdirect",staff:"Staff & stock",studio:"Catalogue studio",calendar:"Promotions",permissions:"Stock alerts & email",audit:"Activity log",portal:"Partner portal"
   };
@@ -124,7 +124,7 @@
       esc(i.next),button("Resolve alert",`data-resolve-incident="${i.id}" data-hits="${i.hits}"`)
     ]);
     return panel("Incident inbox",metrics+`<p>🟢 Dashboard connected. Refreshes every 30 seconds while open. Browser reports are unconfirmed. Critical alerts escalate after 15 minutes. Resolving an alert does not close an order or ticket.</p>
-      <p>🟡 Courier checks are manual. Payments through the hosted link require merchant confirmation. Tax invoices need an approved billing profile.</p>
+      <p>Check <a href="#dispatch">dispatch and billing</a> for current service availability. Verify hosted payments before dispatch.</p>
       <p><a href="#grievances">Customer enquiries and complaints</a> · <a href="#operations">Service checks</a></p>`+
       table(["Last report","Priority","Issue","Action","Review"],detail,"No open incidents.")+
       (issues.total>60?"<p>Showing the first 60 open alerts, critical first. Resolve reviewed alerts to see the rest.</p>":""));
@@ -507,6 +507,76 @@
     }
   }
 
+  function fulfilmentPanel(a){
+    const x=a.automation;
+    const badge=(ready,on,off)=>`<span class="rr-state ${ready?"ready":"hold"}">${esc(ready?on:off)}</span>`;
+    const services=[
+      ["Shipping",badge(x.shipping,"Enabled","Manual"),x.shipping?"Eligible parcels only. Review the booking result below.":"Book through DTDC and save the airway bill under Orders."],
+      ["Courier updates",badge(x.readable,"Connected to adapter","Store updates"),x.readable?"Check each parcel for a matching scan.":"No verified live tracking feed. Enter confirmed events manually."],
+      ["Tax documents",badge(x.tax,"Profile enabled","On hold"),x.tax?num(x.rules)+" SKU rules loaded. Review exceptions.":"Confirm GST registration, place of supply and SKU tax rules."],
+      ["Customer email",badge(x.email,x.email,"Off"),x.email?"Only customers who request updates.":"A verified sender and an approved email route are required."],
+      ["Order SMS",badge(x.sms,x.sms,"Off"),x.sms?"Only opted-in messages with an approved template.":"Requires a registered sender, approved DLT templates and provider access."]
+    ];
+    const action=(label,kind,ref,extra="")=>button(label,`data-job="${kind}" data-ref="${esc(ref)}" ${extra}`);
+    const reference=v=>`<span class="desk-ref">${esc(v)}</span>`;
+    return `<header class="ops-head rr-ops"><p>ROYAL RANCH &nbsp; / &nbsp; ${esc(a.day)} IST</p><h2>Dispatch &amp; billing</h2>
+      <p>Check each shipment, document and message before following up with a customer.</p>
+      <div class="rr-actions"><button type="button" data-job="refresh">Refresh records</button>
+      <button type="button" data-job="report">Download daily report</button></div></header>
+      <div class="rr-channels">${services.map(([name,mark,detail])=>`<section><h3>${name}</h3>${mark}<p>${esc(detail)}</p></section>`).join("")}</div>
+      <nav class="rr-actions" aria-label="Related operations"><a href="#orders">Orders &amp; returns</a><a href="#operations">Daily operations</a><a href="#alerts">Alerts</a><a href="#staff">Stock</a></nav>`+
+      panel("Ready for dispatch",table(["Payment verified","Order","Stage","Action"],x.manual.map(p=>[
+        date(p.paid),reference(p.reference),esc(p.stage),action("Manage order","manage",p.reference,`data-source="${esc(p.source)}"`)]),"No paid orders are waiting for a tracking number.")+
+        '<p class="desk-tip">Check the booking list before creating a shipment manually. A missing response can mean the courier already booked it.</p>')+
+      panel("Courier bookings",table(["Order","Booking","Waybill","Pickup","Latest scan","Action"],x.parcels.map(p=>[
+        reference(p.reference),esc(p.state)+" · "+num(p.attempts),esc(p.awb? p.carrier+" · "+p.awb:"Pending"),esc(p.pickup||"—"),
+        esc(p.scan||"No scan")+(p.checked?" · "+date(p.checked):""),
+        (p.printable&&p.state==="Booked"?action("Label PDF","parcel-label",p.reference)+" ":"")+
+        (p.state==="Booked"?action("Check scan","sync-parcel",p.reference):p.state==="Retry"?action("Retry check","retry-parcel",p.reference):
+          p.state==="Review"?"Reconcile in courier dashboard":"In progress")]),"No automated bookings recorded.")+
+        '<p class="desk-tip">A returned parcel does not confirm a refund. Verify the goods and payment separately.</p>')+
+      panel("Refunds and credit notes",table(["Order","Original invoice","Order status","Next step"],x.eligible.map(r=>[
+        reference(r.reference),esc(r.number),esc(r.stage),x.credit?action("Issue credit note","credit-note",r.reference,`data-original="${esc(r.number)}"`):"Tax review required"]),"No invoiced full refunds awaiting review.")+
+        table(["Date","Credit note","Original invoice","Order"],x.credits.map(r=>[date(r.issued),esc(r.number),esc(r.original),reference(r.reference)]),"No credit notes issued."))+
+      panel("Customer updates",table(["Channel","Provider status","Count"],x.delivery.map(j=>[esc(j.channel),esc(j.status),num(j.n)]),"No messages sent.")+
+        table(["Reference","Event","Channel","Attempts","Status"],x.failures.map(j=>[reference(j.reference.startsWith("account-")?"Account":j.reference),esc(j.event),esc(j.channel),num(j.attempts),esc(j.status)]),"No messages waiting for attention.")+
+        '<p class="desk-tip">Accepted means the provider took the request. Review uncertain sends with the provider. Due requests retry during store visits and while this view is open.</p>',button("Process due requests",'data-job="work-queue"'));
+  }
+  function wireFulfilment(a){
+    for(const btn of view.querySelectorAll("[data-job]"))btn.onclick=async()=>{
+      const {job,ref:reference,source,original}=btn.dataset;
+      btn.disabled=true;
+      try{
+        if(job==="refresh")return await show(true,"Updated");
+        if(job==="manage")return await orderDetails({source,reference});
+        if(job==="report"){
+          const stats=[["Day (IST)",a.day],["Orders received",a.sales.orders],["Confirmed orders",a.sales.confirmed],["Confirmed INR",Number(a.sales.revenue)/100],
+            ["Invoices issued to date",a.tax],["Refund exceptions",a.refund],...a.metrics.map(x=>[x.kind,x.n])];
+          const link=document.createElement("a");
+          link.href=URL.createObjectURL(new Blob([stats.map(line=>line.join(",")).join("\r\n")],{type:"text/csv"}));
+          link.download="Royal-Ranch-"+a.day+".csv";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),15000);return;
+        }
+        if(job==="parcel-label"){
+          const r=await fetch("/api/store/parcel-label",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({reference}),cache:"no-store"});
+          if(!r.ok||!r.headers.get("content-type")?.startsWith("application/pdf"))throw Error("Get the label in the courier dashboard.");
+          const link=document.createElement("a");link.href=URL.createObjectURL(await r.blob());link.download="Royal-Ranch-Parcel-"+reference+".pdf";link.click();
+          setTimeout(()=>URL.revokeObjectURL(link.href),15000);return;
+        }
+        if(job==="credit-note"&&!window.confirm("Confirm your accountant approved a full tax credit for "+original+" within the reporting period. Issuing this numbered document is permanent."))return;
+        const r=await api(job,{reference,invoice:original,confirm:job==="credit-note"});
+        await show(true,r.number?"Credit note issued · "+r.number:r.status||r.state||"Due requests checked.");
+      }catch(e){error(e);}finally{btn.disabled=false;}
+    };
+  }
+  let checkingJobs=false;
+  if(typeof window.setInterval==="function")window.setInterval(async()=>{
+    if(section!=="dispatch"||!owner()||document.hidden||dialog.open||checkingJobs)return;
+    checkingJobs=true;
+    try{await api("work-queue",{});if(section==="dispatch"&&!dialog.open&&!view.contains(document.activeElement))await show(true);}
+    catch{status.textContent="Unable to refresh. Check the connection and refresh records.";}
+    finally{checkingJobs=false;}
+  },120000);
+
   // Refresh passive notifications only while this owner view is visible.
   if(typeof window.setInterval==="function")window.setInterval(()=>{
     if(section==="alerts"&&owner()&&!document.hidden&&!dialog.open)show(true);
@@ -582,16 +652,55 @@
       if(section==="grievances"){
         status.textContent="";return await complaintView(seq);
       }
+      if(section==="intake"){
+        if(!owner())throw Error("Owner access required.");
+        const ready=products.filter(purchasePhoto),pending=products.filter(p=>!purchasePhoto(p));
+        view.innerHTML=panel("Catalogue readiness",`<div class="desk-metrics ops-metrics">
+          <div><small>Published designs</small><strong>${products.length}</strong></div>
+          <div><small>Approved galleries</small><strong>${ready.length}</strong></div>
+          <div><small>Awaiting photos</small><strong>${pending.length}</strong></div>
+          </div><p>Only styles with approved photos and available sizes qualify for checkout. Use the stockroom for physical counts.</p>
+          ${button("Download photo checklist","id='photo-list'")}`)+
+          panel("Check a supplier file",`<p>Use one code per colour and a separate SKU for each size. Include two photo filenames, permission source (own, supplier or brand) and a final yes after verifying the item, rights, stock and printed price.</p>
+          <p>Use whole rupees, 5–30 for discount, and a category of Women, Men, Kids, Footwear or Accessories. New printed prices start at ₹49,999.</p>
+          ${button("Download CSV template","id='template-file'")}
+          <label class="desk-tip">Choose a UTF-8 CSV file for a local check<input type="file" id="preview-file" accept=".csv,text/csv"></label>
+          <small>The check runs on this device. It checks the file structure, not the photos. Nothing is uploaded or published. Use the private import tool for gallery checks.</small>
+          <div id="intake-report" role="status"></div>`);
+        status.textContent="";
+        $("#photo-list").onclick=()=>exportRows([["Style","Name","Colour","Front","Alternate","Rights","Approved"],...pending.map(p=>["RR-"+p.id,p.name,p.colours[0],"","","",""])],"Photo-checklist");
+        $("#template-file").onclick=()=>exportRows([supplierIntake.columns],"Supplier-template");
+        $("#preview-file").onchange=async e=>{
+          const input=e.target,file=input.files[0],out=$("#intake-report");
+          if(!file)return;
+          input.disabled=true;out.textContent="Checking your file…";
+          try{
+            if(file.size>12*1024*1024)throw Error("For files over 12 MB, use the private import tool or split by style.");
+            const rows=importCSV(await file.text());
+            if(!rows.length||rows.some(row=>Object.keys(row).some(k=>!supplierIntake.columns.includes(k))))throw Error("Use the supplied template and include at least one item.");
+            const r=supplierIntake.inspect(rows,products);
+            out.innerHTML=`<p>${num(r.styles)} new style codes · ${num(r.rows)} rows · ${num(r.held)} without stock · ${num(r.above)} above ₹9,44,99,999</p>`+
+              (r.problems?`<p>${num(r.problems)} issues. Showing up to 100.</p>`+table(["Record","Check"],r.issues):"<p>Initial checks passed. Check the images and supplier evidence before release.</p>");
+          }catch(error){out.textContent=error.message;}
+          finally{input.disabled=false;}
+        };
+        return;
+      }
+      if(section==="dispatch"){
+        const a=await api("operations");if(seq!==revision)return;
+        view.innerHTML=fulfilmentPanel(a);status.textContent=note;wireFulfilment(a);return;
+      }
       if(section==="operations"){
         const a=await api("operations");if(seq!==revision)return;
         const s=a.snapshot,t=Object.fromEntries(a.metrics.map(r=>[r.kind,r.n])),k=a.sales;
         const grid=items=>'<div class="desk-metrics ops-metrics">'+items.map(([label,value])=>`<div><small>${esc(label)}</small><strong>${esc(value??"Unavailable")}</strong></div>`).join("")+'</div>';
         html=`<header class="ops-head"><p>ROYAL RANCH &nbsp; / &nbsp; ${esc(a.day)} IST</p><h2>Today in the boutique</h2><p>ROYAL RANCH · Elysian Threads Private Limited · GSTIN 20AAICE2786L1ZG · CIN U74101JH2024PTC022913</p><p>Sales exclude cancelled and returned orders. Visits are anonymous and may repeat.</p></header>`+
           grid([["Visits",t.visit||0],["Product impressions",t.impression||0],["Product views",t.view||0],["Clicks",t.click||0],["Bag additions",t.bag||0],["Orders received",k.orders],["Confirmed sales",money(k.revenue/100)],["Confirmed orders / visits",t.visit?(100*k.confirmed/t.visit).toFixed(2)+"%":"—"]])+
+          '<nav class="rr-actions"><a href="#dispatch">Dispatch &amp; billing</a><a href="#alerts">Notifications</a><a href="#grievances">Customer support</a></nav>'+
           panel("Campaigns"+(s?" · "+esc(s.day):""), (s?grid([["Creatives generated",s.photos+s.videos],["Videos generated",s.videos],["Photos published",s.photoPosts],["Videos published",s.videoPosts],["Scheduled",s.scheduled],["Failed attempts",s.failed],["Social impressions",s.impressions],["Free posts left",s.remaining]])+
           '<p>Last imported publisher snapshot. Published totals can include earlier campaigns. Product impressions above are measured separately.</p>':empty("Import a publisher summary to see campaign results."))+
           '<label>Update daily summary<input id="campaign-input" type="file" accept=".json"></label>')+
-          panel("Payments and documents",grid([["Razorpay",a.gateway],["Transfer instructions",a.bank?"Available":"Off"],["Refunds to review",a.refund],["Invoice profile",a.taxReady?"Review eligibility":"Missing"],["Invoices issued",a.tax],["PIN checker",a.logistics?"Courier configured":"Postal areas only"],["Message channels",a.channels.join(", ")||"Off"]])+
+          panel("Payments and documents",grid([["Razorpay",a.gateway],["Razorpay payment link",a.hosted?"Available":"Off"],["Refunds to review",a.refund],["Invoice profile",a.taxReady?"Review eligibility":"Missing"],["Invoices issued",a.tax],["PIN checker",a.logistics?"Courier configured":"Postal areas only"],["Message channels",a.channels.join(", ")||"Off"]])+
           table(["Gateway event today","Count"],a.payment.map(o=>[esc(o.kind),num(o.n)]),"No verified gateway callbacks today.")+
           table(["Uncaptured reference","Action"],a.pending.map(p=>[esc(p.reference),button("Reconcile",'data-reconcile="'+esc(p.reference)+'"')]),"No gateway orders awaiting reconciliation."))+
           panel("Paid orders awaiting a GST invoice",table(["Ordered","Reference","Review"],(a.invoiceRequests||[]).map(o=>[date(o.created_at),esc(o.reference),(o.business?"Business · accountant review":"Personal · verify tax details")+(a.taxReady?button("Issue approved invoice",'data-issue="'+esc(o.reference)+'"'):"")]),"No outstanding requests.")+
@@ -607,7 +716,7 @@
         view.innerHTML=incidentView(a)+panel("To review",`<div class="row"><a href="#payments">Pending payment · ${a.pending}</a>
           <a href="#orders">Refunds to check · ${a.refunds}</a><a href="#permissions">Stock requests · ${a.restock}</a></div>
           <p>These are dashboard alerts. Customer messages and refunds require separate confirmation.</p>`)+
-          panel("Checkout services",`<p>Razorpay gateway · ${esc(a.mode)} / Payment page · ${a.hosted?"enabled":"off"} / UPI QR · ${a.upi?"enabled":"off"} / Transfer · ${a.bank?"enabled":"off"}</p>
+          panel("Checkout services",`<p>Razorpay gateway · ${esc(a.mode)} / Payment page · ${a.hosted?"enabled":"off"}</p>
           <p>Check <a href="#operations">daily operations</a> for channel status. Contact only customers who requested updates.</p>`)+
           panel("Recent orders",table(["Date","Order","Total","Payment","Stage","Refund"],a.recent.map(r=>[date(r.created_at),esc(r.reference),money(r.total_paise/100),r.paid?"Confirmed":"Pending",esc(r.stage),esc(r.refund||"—")])))+
           panel(`Low stock · ${low.length} sizes at one unit or less`,`<a class="text-link" href="#staff">Review stock by size</a>`+table(["Stock code","Style","Size","Units"],low.map(row=>row.map(esc))))+

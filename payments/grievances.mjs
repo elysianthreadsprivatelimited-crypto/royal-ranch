@@ -77,6 +77,10 @@ async function grievanceRequest(request,env,url){
   const created=await writeDesk(db,`INSERT INTO royal_grievances(reference,tracker,customer,email,mobile,order_ref,category,description,evidence)
     VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(tracker) DO NOTHING`,reference,tracker,customer,email,mobile.slice(-10),order,category,description,evidence);
   if(created.meta.changes)await flagIssue(env,category.endsWith("enquiry")||category==="Payment help"?"enquiry":"complaint","care",reference);
+  if(created.meta.changes&&field("receipt")==="yes"&&email.toLowerCase()===request.headers.get("oai-authenticated-user-email")?.trim().toLowerCase()){
+    try{await queueReceipt(env,request,reference,"Support received");}
+    catch{await flagIssue(env,"message","care",reference);}
+  }
   if(!created.meta.changes&&evidence)await env.BUCKET.delete(evidence);
   return json(complaintReceipt(await prior()),created.meta.changes?201:200);
 }

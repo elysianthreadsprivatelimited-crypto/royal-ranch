@@ -5,23 +5,11 @@
 All 242 styles have verified printed MRPs. Each eligible order uses the better of the current event and ROYAL10 on each item. The server applies a 30% total savings limit. Postal PIN and stock checks run before an order is accepted. Billing details may differ from the delivery address. Printable summaries are separate from GST invoices.
 
 1. Add a piece to the bag on [Royal Ranch](https://royalranchluxury.shop/shop.html). Check the size, colour and total.
-2. Select the prepaid method, enter delivery details and choose **Continue to payment**. Save the order reference and private payment link.
-3. On a phone, **Open UPI app** includes the order total. The reusable QR has no fixed amount. If scanning, enter the exact total. Check the recipient name against **ELYSIAN THREADS PRIVATE LIMITED** in the payment app before confirming. If the name or amount differs, stop. For a high-value order above your UPI limit, use bank transfer.
-4. Send the order reference and Razorpay payment ID or transaction number (UTR) to customer care. If debited, do not retry while waiting for confirmation.
+2. Enter delivery details. Save the private reference and use the Razorpay link shown by the store. Customers enter the exact amount on Razorpay. Eligible methods depend on the account, bank and amount. Never request a PIN or payment credentials.
+3. Confirm the payment ID, amount, currency and settled status directly in Razorpay and check that the ID has not been used for another order. Then record confirmation in the owner desk. A receipt or screenshot alone does not confirm payment. For hosted payments refunds are handled in the provider dashboard.
+4. For service, WhatsApp shares a bag summary only. Photo previews support enquiries. No direct transfer or pay-on-delivery option is active.
 
-## Hosted payment page
-
-The optional public setting `ROYAL_RAZORPAY_LINK` accepts only `https://razorpay.me/@royalranchluxury`. Remove it and redeploy to disable the link. This page is separate from the integrated gateway. The link appears after a server-checked order is recorded. The buyer enters the exact amount in rupees, then supplies both the payment ID and order reference. The page receives no customer data from Royal Ranch.
-
-Look up each payment in the merchant dashboard. Match its captured amount and currency to the order, and check that the payment ID has not been used for a different order. A click, redirect, message or screenshot never marks an order paid. Resolve mismatches before dispatch. The native Razorpay option supersedes this manual link when configured.
-
-## Confirming payment
-
-In the private Sites database, find the matching reference in `royal_transfers`. Divide `total_paise` by 100 for the rupee amount. Compare the actual settled credit, amount and UTR with the buyer’s reference. Record the UTR and fulfilment separately so each credit is used only once. A link, app launch, screenshot or WhatsApp message cannot confirm payment. Keep public links and customer information separate.
-
-## WhatsApp concierge
-
-The concierge works for every bag, including high-value purchases and samples. The draft contains product names and references, variants, quantities, prices, any discount and the total. It excludes contact details, the address and the gift note. Customers decide when to send it. The separate **Ask on WhatsApp** button under the delivery form includes the entered delivery details. Both routes use +91 9973010775. The telephone support line stays at +91 9241916402. Confirm availability and pricing before sharing payment instructions.
+The setting `ROYAL_RAZORPAY_LINK` accepts only the approved HTTPS merchant URL. Without matching automatic gateway settings, hosted orders are saved in the existing `royal_transfers` ledger with `checkout` set to `hosted`. Earlier records remain available for support. Held units on unpaid hosted orders are released through cancellation. Never ask a customer to retry a debit before checking settlement.
 
 ## Inventory release
 
@@ -36,22 +24,7 @@ Unpaid gateway requests hold units for 30 minutes. A fresh Razorpay checkout has
 1. Complete merchant activation in the [Razorpay Dashboard](https://dashboard.razorpay.com/) and confirm supported methods, limits and capture settings.
 2. Use a separate test copy with private test keys and invented delivery details. Configure a **payment.captured** webhook for that copy at `/api/payments/webhook`. For live use the full address is `https://royalranchluxury.shop/api/payments/webhook`.
 3. Set `RAZORPAY_MODE`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` in the private server environment. Use matching test or live credentials and a separate webhook secret. Never paste secrets into chat, Git or browser files. See [.env.example](.env.example). Republish after configuration and [check payment mode](https://royalranchluxury.shop/api/payments/config).
-4. Test full payment, failure, cancellation, webhook reconciliation, discounts and duplicate requests. Test mode disables bank transfers. Switch to live only when ready. An authorised payment awaits capture.
-5. COD stays off even after Razorpay activation. To reintroduce it, first review the proposed 20% advance, ₹50,000 limit, courier collection, refunds, consumer rights, tests and public terms. Update `COD_ENABLED` in `js/payments.js` only after approval and publish both components together.
-
-## Direct bank transfers
-
-The hosted checkout issues payment links only when every item is approved, in stock and priced by the server. Samples, unverified products and mixed bags cannot be paid for.
-
-Keep `ROYAL_BANK` in private hosting settings. It contains `enabled`, `payee`, `name`, `branch`, `account` and `ifsc`. Configure `ROYAL_UPI_ID` and `ROYAL_QR_PNG` together. The PNG is a base64-encoded reusable UPI QR generated for the merchant’s confirmed ID, payee name and INR. Scan and verify it whenever changing the receiving account. Remove both QR settings for bank transfer only. Set `enabled` to false and republish to stop direct transfers. Never commit account information or payment credentials.
-
-### Bank transfer links
-
-For an individual order use **Open payment link** or **Copy payment link**. The customer can also visit [the payment page](https://royalranchluxury.shop/pay) and paste their order reference. Order links recover the amount from the private database without returning personal details.
-
-Use the separate reusable link only for buyers with a confirmed invoice. Send the invoice separately. The buyer enters the invoiced amount in their bank or UPI app. Anyone with a link can see the beneficiary details. Keep these links out of public listings. Always check for previous payments.
-
-The reusable link uses a random 24-byte code in the URL fragment. Store only the SHA-256 digest of the 48-character lowercase hexadecimal code in the private `ROYAL_INVOICE_LINK_HASH` setting. To revoke the reusable link, remove the setting and republish. To replace it, set the digest of a fresh code, republish and send the new link privately. Both link types depend on the existing bank settings. Do not use either for samples.
+4. Test full payment, failure, cancellation, webhook reconciliation, discounts and duplicate requests. Test mode disables the hosted payment link. Switch to live only when ready. An authorised payment awaits capture.
 
 ## Handling Razorpay orders
 

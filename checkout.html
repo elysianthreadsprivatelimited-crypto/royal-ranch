@@ -6,7 +6,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Checkout &amp; Payment Options | Royal Ranch India</title>
-  <meta name="description" content="Complete your Royal Ranch order with a payment link, UPI or bank transfer. Review your total in rupees or ask a personal shopper on WhatsApp.">
+  <meta name="description" content="Complete your Royal Ranch order through Razorpay. Review your total in rupees or ask a personal shopper on WhatsApp.">
   <meta name="robots" content="noindex,follow">
   <meta name="theme-color" content="#141310">
   <link rel="canonical" href="https://royalranchluxury.shop/checkout">
@@ -14,7 +14,7 @@
   <meta property="og:locale" content="en_IN">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Checkout &amp; Payment Options | Royal Ranch India">
-  <meta property="og:description" content="Complete your Royal Ranch order with a payment link, UPI or bank transfer. Review your total in rupees or ask a personal shopper on WhatsApp.">
+  <meta property="og:description" content="Complete your Royal Ranch order through Razorpay. Review your total in rupees or ask a personal shopper on WhatsApp.">
   <meta property="og:url" content="https://royalranchluxury.shop/checkout">
   <meta property="og:image" content="https://royalranchluxury.shop/images/royal-ranch.jpg">
   <meta property="og:image:type" content="image/jpeg">
@@ -23,7 +23,7 @@
   <meta property="og:image:alt" content="A couple in a black and gold bandhgala and saree at sunset">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Checkout &amp; Payment Options | Royal Ranch India">
-  <meta name="twitter:description" content="Complete your Royal Ranch order with a payment link, UPI or bank transfer. Review your total in rupees or ask a personal shopper on WhatsApp.">
+  <meta name="twitter:description" content="Complete your Royal Ranch order through Razorpay. Review your total in rupees or ask a personal shopper on WhatsApp.">
   <meta name="twitter:image" content="https://royalranchluxury.shop/images/royal-ranch.jpg">
   <meta name="twitter:image:alt" content="A couple in a black and gold bandhgala and saree at sunset">
   <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
@@ -46,37 +46,13 @@
       <div id="checkout-view" class="columns">
         <form id="order" class="stack">
           <fieldset class="payments">
-            <legend>How would you like to check out?</legend>
-            <p class="payment-notice" id="payment-notice" role="status"></p>
-            <label class="pay-option" id="online-choice">
-              <input type="radio" name="method" value="online" id="online" checked required>
-              <span><strong>Pay online with Razorpay</strong>
-              <small id="online-info">Pay in full by UPI, debit card, credit card or net banking.</small></span>
-            </label>
-            <label class="pay-option" id="cod-choice" hidden>
-              <input type="radio" name="method" value="cod" id="cod">
-              <span><strong>Cash on delivery</strong>
-              <small id="cod-hint">Cash on delivery is currently paused.</small></span>
-            </label>
-            <label class="pay-option">
-              <input type="radio" name="method" value="transfer" id="transfer" disabled>
-              <span><strong id="bank-title">Payment link or bank transfer</strong>
-              <small id="bank-info">Get your order reference and private payment link. We confirm receipt after checking the bank credit.</small></span>
-            </label>
-            <label class="pay-option">
-              <input type="radio" name="method" value="concierge" id="concierge">
-              <span><strong>WhatsApp concierge</strong>
-              <small>Share your bag with a personal shopper for sizing, availability or help with a high-value purchase. No address needed.</small></span>
-            </label>
+            <legend>Pay securely with Razorpay</legend>
+            <input type="hidden" name="method" value="online">
+            <p>Pay in full by UPI, debit or credit card, or net banking. Razorpay shows eligible methods for your amount.</p>
             <div id="payment-split" aria-live="polite" aria-atomic="true"></div>
-            <label class="check" id="advance-terms" hidden>
-              <input type="checkbox" name="consent" disabled>
-              <span>I agree to the non-refundable 20% advance. My statutory rights are unaffected.</span>
-            </label>
-            <div id="payment-links">
-              <small><a href="terms.html#payments">Payment terms</a> &nbsp;·&nbsp; <a href="returns.html#advance">Refund policy</a></small>
-              <a class="text-link transfer-lookup-link" href="pay.html">Open an existing payment link</a>
-            </div>
+            <p class="payment-notice" id="payment-notice" role="status"></p>
+            <div id="payment-links"><a class="text-link" href="payment-policy.html">Payment terms</a>
+              <a class="text-link" href="pay.html">Resume a pending payment</a></div>
           </fieldset>
           <fieldset id="delivery-details" class="stack">
             <legend>Delivery details</legend><small>Continue as a guest or <a class="text-link" href="account.html">sign in</a> to save your address and see order history.</small>
@@ -84,7 +60,7 @@
             <label>Full name<input name="customer" autocomplete="name" required pattern=".*\S.*" maxlength="90"></label>
             <label>Phone number<input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+91 98765 43210" required maxlength="20"></label>
             <label>Email address (optional)<input type="email" name="email" autocomplete="email" maxlength="150"></label>
-            <label class="check"><input type="checkbox" name="notify">The boutique may email me updates about this order.</label>
+            <label class="check" hidden><input type="checkbox" name="notify" disabled>The boutique may email me updates about this order.</label>
             <label class="check" hidden><input type="checkbox" name="sms" disabled>Send order updates by SMS.</label>
             <label class="check" hidden><input type="checkbox" name="whatsapp" disabled>Send order updates by WhatsApp.</label>
             <label>Delivery address<textarea name="address" rows="4" autocomplete="street-address" required maxlength="480" placeholder="House, street and locality"></textarea></label>
@@ -114,7 +90,7 @@
           </fieldset>
           <p id="payment-status" role="status" tabindex="-1" hidden></p>
           <button class="btn" type="submit" id="pay" hidden>Continue to Razorpay</button>
-          <button class="btn outline" type="submit" id="ask-order"><span data-icon="whatsapp"></span><span id="ask-label">Ask on WhatsApp</span></button>
+          <button class="btn outline" type="button" id="ask-order"><span data-icon="whatsapp"></span><span id="ask-label">Ask on WhatsApp</span></button>
           <small id="wa-note">Review the draft and tap Send in WhatsApp for personal assistance. A message alone does not confirm an order.</small>
         </form>
         <aside id="summary"></aside>

@@ -1,6 +1,7 @@
 // Public reports contain only fixed categories and an existing catalogue ID.
 // A browser report is advisory. It can never change payment, order or inventory data.
 const issueTypes = {
+  message:["Customer update needs review","Check the provider log before sending another copy."],
   checkout:["Checkout interrupted","Check the checkout service and the pending queue.",1],
   buy:["Buy Now unavailable","Check the selected variant and product page."],
   cart:["Bag update failed","Check stock and the saved bag."],

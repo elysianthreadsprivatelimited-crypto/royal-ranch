@@ -123,7 +123,7 @@ test("Admin and partner views render with the same API responses used by the web
     }};
     vm.runInNewContext(source,context);await window.ready;
     if(!actor["oai-authenticated-user-id"]){assert.equal(find("#desk-app").hidden,true);continue;}
-    for(const key of ["home","operations","alerts","listings","pricing","customers","orders","growth","payments","reports","fbm","support","advertising","mdirect","portal","search"]){
+    for(const key of ["home","operations","dispatch","alerts","listings","pricing","customers","orders","growth","payments","reports","fbm","support","advertising","mdirect","portal","search"]){
       location.hash="#"+key;await window.show();
       assert.equal(find("#desk-status").textContent,"",key);
       assert.ok(find("#desk-view").innerHTML.length>30);
@@ -153,19 +153,20 @@ test("Browser batches anonymous first-visit, view, impression and click counts, 
 });
 
 test("Customer identity is server-bound. Guest orders and admin notes stay private, and deletion unlinks only the caller.",async()=>{
-  const shop={...env,ROYAL_BANK:JSON.stringify({enabled:true,account:"1234567890",ifsc:"TEST0000001",payee:"Test",name:"Bank",branch:"City"})};
+  const shop={...env,ROYAL_RAZORPAY_LINK:"https://razorpay.me/@royalranchluxury",ROYAL_BANK:JSON.stringify({enabled:true,account:"1234567890",ifsc:"TEST0000001",payee:"Test",name:"Bank",branch:"City"})};
   const customer=async (actor,body,site=origin)=>{
     const res=await (await worker).fetch(new Request(origin+"/api/customer/"+(body?"delete":"orders"),{
       headers:{...actor,origin:site,"content-type":"application/json"},method:body?"POST":"GET",body:body?JSON.stringify(body):undefined}),shop);
     assert.equal(res.headers.get("cache-control"),"no-store");
     return [res.status,await res.json()];
   };
+  let size=6;
   const buy=async actor=>{
     const reference=crypto.randomUUID();
-    const response=await (await worker).fetch(new Request(origin+"/api/payments/transfer",{
+    const response=await (await worker).fetch(new Request(origin+"/api/payments/hosted",{
       method:"POST",headers:{...actor,origin,"content-type":"application/json"},
-      body:JSON.stringify({reference,customerKey:"fake",mode:"transfer",cart:[{id:1,qty:1,colour:"Black",size:"S"}],
-        method:"transfer",promo:"ROYAL10",expectedTotal:119186,customer:"Example",phone:"9876543210",address:"Private address",pin:"110001",gift:false,note:""})
+      body:JSON.stringify({reference,customerKey:"fake",mode:"hosted",cart:[{id:40833393,qty:1,colour:"White / Red",size:String(size++)}],
+        method:"online",promo:"ROYAL10",expectedTotal:32826,customer:"Example",phone:"9876543210",address:"Private address",pin:"110001",gift:false,note:""})
     }),shop);
     assert.equal(response.status,200);
     return reference;
@@ -191,7 +192,7 @@ test("Customer identity is server-bound. Guest orders and admin notes stay priva
 test("Mobile bag handoff validates merchandise, ignores client prices, requires confirmation, and preserves a previous bag on cancel",async()=>{
   const products=require("../"+browser+"js/products.js").products;
   for(const tamper of ["","bad size","unknown","duplicate","invalid","cancel"]) {
-    const line={id:1,size:"XS",colour:"Black",qty:1,price:2};
+    const line={id:40833393,size:"6",colour:"White / Red",qty:1,price:2};
     if(tamper==="bad size")line.size="fake";
     if(tamper==="unknown")line.id=products.length+1;
     if(tamper==="invalid")line.qty=-1;
@@ -204,11 +205,11 @@ test("Mobile bag handoff validates merchandise, ignores client prices, requires 
     vm.runInNewContext(read(browser+"js/products.js")+"\n"+read(browser+"js/payments.js")+"\n"+read(browser+"js/account.js"),context);
     assert.equal(state.cart[0].id,6);
     if(tamper===""||tamper==="cancel"){
-      assert.match($("#app-selection").innerHTML,/119186/);
+      assert.match($("#app-selection").innerHTML,/32826/);
       $("#app-confirm").onclick();
       if(tamper==="cancel"){assert.equal(state.cart[0].id,6);continue;}
       assert.equal(state.cart[0].price,undefined);
-      assert.equal(state.cart[0].id,1);
+      assert.equal(state.cart[0].id,40833393);
       assert.equal(state.promo,"ROYAL10");
       assert.equal(location.at,"checkout.html");
     }else assert.equal(nodes["#app-confirm"],undefined);
@@ -338,9 +339,9 @@ test("Trending returns only recent aggregate product view rankings",async()=>{
 
 test("Owner recounts propagate to inventory, feed and order guard. No duplicate or stale edits",async()=>{
   const originCheck=await commerceTest("availability");
-  const sku="RR-103-01-01",n=originCheck.data.inventory[sku];
+  const sku="RR-40832644-01-01",n=originCheck.data.inventory[sku];
   assert.ok(n>0);
-  const payload={sku,id:103,count:0,checked:true,expected:n,version:0,reason:"Physical count"};
+  const payload={sku,id:40832644,count:0,checked:true,expected:n,version:0,reason:"Physical count"};
   const update=(props,user)=>request("recount",{...payload,...props},user);
   assert.equal((await update({},{})).status,401);
   assert.equal((await update({},b)).status,403);
@@ -351,7 +352,7 @@ test("Owner recounts propagate to inventory, feed and order guard. No duplicate 
   assert.equal((await update({})).status,409);
   const state=async()=> (await commerceTest("availability")).data.inventory[sku];
   assert.equal(await state(),0);
-  const variant=async()=>await (await worker).fetch(new Request(origin+"/api/payments/inventory?id=103"),env);
+  const variant=async()=>await (await worker).fetch(new Request(origin+"/api/payments/inventory?id=40832644"),env);
   assert.equal((await (await variant()).json()).stock[sku],0);
   const feed=await (await (await worker).fetch(new Request(origin+"/catalogue.xml"),env)).text();
   assert.ok(feed.split(sku)[1]!==undefined);
@@ -414,16 +415,16 @@ test("Only the correct buyer can request a delivered order return, once, within 
   assert.equal(db.prepare("SELECT count(*) n FROM royal_return_requests WHERE reference=?").get(reference).n,1);
 });
 test("Tax documents block missing data, conserve paise, stay private and render once per paid sale",async()=>{
-  const source=script.replace("20AAICE2786L1ZG","00AAAAA0000A1Z0")+"\nexport {issueInvoice,taxPDF,fiscalData,serviceEvent,flushDispatch,gatewayStatus};";
+  const source=script.replaceAll("20AAICE2786L1ZG","00AAAAA0000A1Z0")+"\nexport {issueInvoice,taxPDF,fiscalData,serviceEvent,flushDispatch,gatewayStatus};";
   const svc=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
   const reference=crypto.randomUUID(),phone="9777777777";
-  const details={customer:"TEST ONLY",address:"Illustrative address 110001",phone,items:[{id:1,sku:"example",qty:2,name:"Test product",originalPrice:75,price:60},{id:2,sku:"example",qty:1,name:"Second test",originalPrice:50,price:40}],discount:11};
+  const details={customer:"TEST ONLY",address:"Illustrative address 110001",phone,items:[{id:1,sku:"example",qty:2,name:"Test product",originalPrice:75,price:60,couponPaise:800},{id:2,sku:"example",qty:1,name:"Second test",originalPrice:50,price:40,couponPaise:300}],discount:11};
   const row={reference,paid:1,total_paise:14900,details:JSON.stringify(details)};
   db.prepare("INSERT INTO royal_transfers (reference,total_paise,details) VALUES(?,?,?)").run(reference,row.total_paise,row.details);
   db.prepare("INSERT INTO royal_fulfilment(source,reference,confirmed_at) VALUES('transfer',?,unixepoch())").run(reference);
   assert.equal(svc.fiscalData(env,row),undefined);
   // This synthetic calculation fixture is isolated from production and is never issued as a sale.
-  const t={approved:true,type:"domestic-b2c-inclusive",gstin:"00AAAAA0000A1Z0",address:"Invalid sample for test only",stateTax:"SGST",interstate:["01"],declaration:"Test only. Invalid for tax purposes.",destinations:{"110001":{code:"00",state:"Sample"}},skus:{example:{hsn:"0000",rateBps:1234}}};
+  const t={approved:true,registrationVerified:true,requiresIRN:false,requiresSignature:false,type:"domestic-b2c-inclusive",gstin:"00AAAAA0000A1Z0",address:"Invalid sample for test only",stateTax:"SGST",interstate:["01"],declaration:"Test only. Invalid for tax purposes.",destinations:{"110001":{code:"00",state:"Sample"}},skus:{example:{hsn:"0000",rateBps:1234}}};
   const demo={...env,RR_GST_PROFILE:JSON.stringify(t)};
   const snap=svc.fiscalData(demo,row);
   assert.equal(snap.lines.reduce((a,l)=>a+l.base+l.cgst+l.sgst+l.igst,0),row.total_paise);
@@ -553,13 +554,13 @@ test("Address book keeps existing deliveries, isolates accounts and detects conc
 test("GST request, company name and GSTIN follow validation without changing GST-inclusive totals",async()=>{
  const t=await import("data:text/javascript;base64,"+Buffer.from(script+"\nexport {validTaxNumber};").toString("base64"));
  assert.ok(t.validTaxNumber("20AAICE2786L1ZG"));assert.ok(!t.validTaxNumber("20AAICE2786L1ZH"));
- const shop={...env,ROYAL_BANK:JSON.stringify({enabled:true,account:"1234567890",ifsc:"TEST0000001",payee:"Test",name:"Bank",branch:"City"})};
+ const shop={...env,ROYAL_RAZORPAY_LINK:"https://razorpay.me/@royalranchluxury",ROYAL_BANK:JSON.stringify({enabled:true,account:"1234567890",ifsc:"TEST0000001",payee:"Test",name:"Bank",branch:"City"})};
  const ref=crypto.randomUUID();
- const data={reference:ref,mode:"transfer",cart:[{id:6,qty:1,colour:byProduct().colours[0],size:byProduct().sizes[0]}],
-   method:"transfer",promo:"",expectedTotal:byProduct().price,customer:"Sample",phone:"9777777777",address:"Test address",pin:"828110",gift:false,note:"",
+ const data={reference:ref,mode:"hosted",cart:[{id:40839993,qty:1,colour:byProduct().colours[0],size:byProduct().sizes[0]}],
+   method:"online",promo:"",expectedTotal:byProduct().price,customer:"Sample",phone:"9777777777",address:"Test address",pin:"828110",gift:false,note:"",
    invoiceRequested:true,business:"Test only",buyerGstin:"20AAICE2786L1ZG"};
- function byProduct(){return require("../"+(browser||"")+"js/products.js").products.find(p=>p.id===6);}
- async function send(extra){return (await worker).fetch(new Request(origin+"/api/payments/transfer",{method:"POST",headers:{origin,"content-type":"application/json"},body:JSON.stringify({...data,...extra})}),shop);}
+ function byProduct(){return require("../"+(browser||"")+"js/products.js").products.find(p=>p.id===40839993);}
+ async function send(extra){return (await worker).fetch(new Request(origin+"/api/payments/hosted",{method:"POST",headers:{origin,"content-type":"application/json"},body:JSON.stringify({...data,...extra})}),shop);}
  for(const payload of [{buyerGstin:"invalid"},{invoiceRequested:false},{business:""},{expectedTotal:1}])assert.equal((await send(payload)).status,400);
  assert.equal((await send({})).status,200);
  const sale=db.prepare("SELECT * FROM royal_transfers WHERE reference=?").get(ref);

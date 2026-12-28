@@ -31,7 +31,7 @@ async function addActivity(db,data) {
 // Exclude gateway tests and unfinished gateway checkouts. A transfer or
 // manually recorded sale is not paid until the owner has matched the credit.
 const deskOrders = `WITH raw AS (
-  SELECT 'transfer' AS source,reference,created_at,'UPI / bank' AS channel,total_paise,details,NULL AS captured FROM royal_transfers
+  SELECT 'transfer' AS source,reference,created_at,CASE WHEN json_extract(details,'$.checkout')='hosted' THEN 'Razorpay hosted' ELSE 'UPI / bank' END AS channel,total_paise,details,NULL AS captured FROM royal_transfers
   UNION ALL SELECT 'online',reference,created_at,'Razorpay',total_paise,details,captured_at
     FROM royal_orders WHERE mode='live' AND captured_at IS NOT NULL AND payment_id IS NOT NULL AND delivery_paise=0
   UNION ALL SELECT 'direct',reference,created_at,channel,total_paise,details,NULL FROM royal_direct
@@ -95,6 +95,13 @@ async function fulfil(db,d,user,save) {
   const {stage,courier,tracking,note,confirm,revision}=d;
   if(!workStages.includes(stage)||!deskText(courier,60)||!deskText(tracking,100)||!deskText(note,500)||
     typeof confirm!=="boolean"||!deskInt(revision)|| (confirm && row.source==="online")) return deskBad();
+  if(confirm&&["Returned","Cancelled"].includes(stage))return deskError(409,"Do not confirm a payment on a closed order.");
+  if(row.source!=="direct"){
+    const parcel=await parcelAt(db,d.reference);
+    if(parcel&&["Checking","Booking"].includes(parcel.state))return deskError(409,"Shipment check in progress. Refresh before changing the order.");
+    if(parcel?.state==="Booked"&&(parcel.awb!==tracking.trim()||parcel.carrier!==courier.trim()))
+      return deskError(409,"This order has a linked airway bill. Review it with the courier first.");
+  }
   if(!row.paid && !confirm && !["New","Cancelled"].includes(stage)) return deskError(400,"Verify payment before dispatch.");
   if(["Cancelled","Returned"].includes(row.stage) && stage!==row.stage) return deskError(409,"Stock was released. Create a new order to reserve it again.");
   if(row.revision!==revision) return deskError(409,"Order changed. Refresh and reopen it.");
@@ -128,6 +135,21 @@ async function ownerDesk(db,path,url,d,user,email,env) {
       return complaintDesk(env,path,d);
     case "POST issue-invoice":return issueReviewedInvoice(env,d);
     case "GET operations":return operations(env);
+    case "POST credit-note":return issueCredit(env,d);
+    case "POST parcel-label":return getLabel(env,d);
+    case "POST work-queue":return workQueue(env);
+    case "POST sync-parcel":{
+      if(!referenceOK(d.reference))return deskBad();
+      const scan=await parcelScan(env,await liveRow(db,d.reference));
+      return scan?json({status:scan.status}):deskError(409,"No current carrier scan. Check the courier dashboard.");
+    }
+    case "POST retry-parcel":{
+      if(!referenceOK(d.reference)||!canBook(shipSettings(env)))return deskBad();
+      const p=await parcelAt(db,d.reference);
+      if(p?.state!=="Retry"||p.next_try>Date.now()/1000)return deskError(409,"Only due, unsubmitted requests can retry.");
+      await autoShip(env,d.reference);
+      return json({state:(await parcelAt(db,d.reference)).state});
+    }
     case "POST reconcile":return reconcilePayment(env,d);
     case "POST gateway-refund":return gatewayRefund(env,d);
     case "POST retry-dispatch":return flushDispatch(env);
@@ -160,7 +182,7 @@ async function ownerDesk(db,path,url,d,user,email,env) {
       const history=await staffRows(db,"SELECT sku,before_count,after_count,reason,created_at FROM royal_counts ORDER BY id DESC LIMIT ?",30);
       const recent=await staffRows(db,deskOrders+`SELECT reference,created_at,stage,paid IS NOT NULL AS paid,refund,total_paise FROM ledger ORDER BY created_at DESC LIMIT ?`,8);
       const bank=transferSettings(env);
-      return json({incidents,recent,mode:activeMode(env),bank:!!bank,upi:!!bank?.qr,hosted:!!bank?.paymentPage,lines,restock:restock.n,pending:pending.n,refunds:refunds.n,history});
+      return json({incidents,recent,mode:activeMode(env),bank:false,upi:false,hosted:!!bank?.paymentPage,lines,restock:restock.n,pending:pending.n,refunds:refunds.n,history});
     }
     case "POST refund":{
       if(!referenceOK(d.reference)||!["transfer","online","direct"].includes(d.source)||
@@ -317,7 +339,7 @@ async function storeDesk(request,env,url) {
       if(path==="POST refund"||d.stage!=="New")await serviceEvent(env,d.reference,path==="POST refund"?"Refund "+d.state.toLowerCase():d.stage);
     }catch{await auditService(db,"order.followup",503);}
   }
-  if(["POST issue-invoice","POST respond","POST evidence","POST grievance","POST reconcile","POST gateway-refund","POST campaign-report","POST retry-dispatch","POST refund","POST recount","POST clear-alert","POST calendar","POST draft","POST unsubscribe","POST fulfil","POST direct","POST stock","POST advertising","POST resolve-incident","POST staff","POST partner","POST reply","GET permissions","POST revision"].includes(path)){
+  if(["POST sync-parcel","POST retry-parcel","POST credit-note","POST parcel-label","POST issue-invoice","POST respond","POST evidence","POST grievance","POST reconcile","POST gateway-refund","POST campaign-report","POST retry-dispatch","POST refund","POST recount","POST clear-alert","POST calendar","POST draft","POST unsubscribe","POST fulfil","POST direct","POST stock","POST advertising","POST resolve-incident","POST staff","POST partner","POST reply","GET permissions","POST revision"].includes(path)){
     // Never make a successful order update look like a failure because an audit write failed.
     try{await writeDesk(db,"INSERT INTO royal_events(action,status) VALUES(?,?)",path,result.status);}catch{console.error("Desk activity log unavailable");}
   }

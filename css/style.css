@@ -1519,3 +1519,31 @@ dialog.photo-view:not(.full-photo){width:min(95vw,1040px);height:min(92dvh,1024p
  .dd-row{grid-template-columns:1.25fr 1fr auto;padding:1.75rem .5rem}
  .dd-row .dd-go{grid-area:auto}
 }
+
+/* Owner desk · scanner-friendly status and queue controls */
+.rr-actions { display:flex;flex-wrap:wrap;align-items:center;gap:.8rem 1.25rem }
+.rr-actions a,.rr-actions button,#desk-view [data-job] {display:inline-flex;align-items:center;min-height:44px;font:500 1rem/1.4 Jost,sans-serif;text-decoration:underline;text-underline-offset:.28em}
+.rr-ops .rr-actions {margin-top:1.5rem}
+.rr-ops .rr-actions button {border:1px solid #dbbf88;color:#f8e9cd;padding:.6rem 1.15rem;background:none;text-decoration:none}
+.rr-ops .rr-actions button:hover,.rr-ops .rr-actions button:focus-visible {color:#14231e;background:#f8e9cd}
+.rr-channels {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.8rem}
+.rr-channels section {padding:1.2rem;background:white;border-top:2px solid #ad8651;overflow-wrap:anywhere}
+.rr-channels h3 {font-size:1.5rem;line-height:1.2}
+.rr-state {display:inline-block;font-size:.91rem;font-weight:500;margin:.9rem 0 .6rem;color:#784914;background:#faf0d8;padding:.22rem .55rem}
+.rr-state.ready {background:#e1eee8;color:#145344}
+.rr-channels p {font-size:1rem;line-height:1.55;color:#473e34}
+#desk-view [data-job]:disabled {opacity:.55;cursor:wait}
+
+/* Photographed collection and prepaid checkout */
+.footwear-story .btn.gold {margin:1rem 0 .55rem;color:#19140d;min-height:48px}
+.footwear-story .btn.gold:hover {background:#fff7df}
+#order .payments {min-width:0}
+#order .payment-notice {line-height:1.6}
+#payment-links {display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
+#payment-links a,.razor-steps .text-link,#copy-transfer {display:inline-flex;align-items:center;min-height:44px}
+.razor-steps {border-top:2px solid var(--gold);padding:clamp(1rem,3vw,2rem);background:#fffcf6;overflow-wrap:anywhere}
+.razor-steps .btn {min-height:50px}
+.razor-steps h2 {font-variant-numeric:lining-nums}
+#transfer-feedback,#preview-file,#intake-report {max-width:100%;overflow-wrap:anywhere}
+#preview-file {min-height:46px;display:block;margin-block:.75rem}
+#intake-report p {margin-block:1rem}

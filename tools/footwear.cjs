@@ -1,6 +1,6 @@
 // Build accessible, linkable pages for enquiries. Marketplace stock is separate.
 const fs=require("node:fs"),path=require("node:path");
-const {productPriceHTML,sneakers,womensFootwear,storeURL,buyingTerms,productInfo}=require("../js/products.js");
+const {purchasePhoto,productPriceHTML,sneakers,womensFootwear,storeURL,buyingTerms,productInfo}=require("../js/products.js");
 const root=path.join(__dirname,"..");
 const template=fs.readFileSync(path.join(root,"product.html"),"utf8");
 const esc=s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll('"',"&quot;");
@@ -38,7 +38,7 @@ function buildFootwear(){
       <div class="shoe-tools"><input type="search" id="edit-query" aria-label="Search this edit" placeholder="Search this edit"><select id="edit-shade" aria-label="Colour"><option value="">All colours</option></select>
       <select id="edit-sort" aria-label="Sort by"><option value="">Featured</option><option value="low">Price, low to high</option><option value="high">Price, high to low</option></select>
       <span id="edit-count" role="status">${list.length} styles</span></div>
-      <div class="product-grid" id="catalogue">${list.map(p=>`<article class="card"><a href="${p.path||productInfo(p).path}"><div class="card-photo"><img loading="lazy" src="${p.image}" alt="${esc(p.name)} in ${esc(p.colours[0])}"></div><h3>${esc(p.name)}</h3>${productPriceHTML(p)}<span class="btn quick-buy">Buy now</span></a></article>`).join("")}</div>`;
+      <div class="product-grid" id="catalogue">${list.map(p=>`<article class="card"><a href="${p.path||productInfo(p).path}"><div class="card-photo"><img loading="lazy" src="${p.image}" alt="${esc(p.name)} in ${esc(p.colours[0])}"></div><h3>${esc(p.name)}</h3>${productPriceHTML(p)}<span class="btn quick-buy">${purchasePhoto(p)?"Shop sizes":"Preview only"}</span></a></article>`).join("")}</div>`;
     page({route,title:title+" | Royal Ranch India",description:intro,main,kind:women?"women-shoes":"men-shoes",trail:[[title,route]],alt:hero.name+" in "+hero.colours[0],cover:women?hero.shareImage:hero.photos[0]});
   }
   return [];
