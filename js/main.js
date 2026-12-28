@@ -215,7 +215,7 @@ function navigation() {
   let current = page === "index" ? "Home" : "";
   if (page === "shop") current = params.get("category") || document.body.dataset.category || "Shop";
   current = seasons[document.body.dataset.season]?.name || current;
-  const edits=`<a href="collections.html">Luxury Collections</a><a href="collections.html#unisex">Unisex</a><a href="offers.html">Special Offers</a><a href="shop.html?group=Handbags">Handbags</a><a href="shop.html?collection=New+Arrivals">New Arrivals</a><a href="compare.html">Compare</a><a href="mens-sneakers.html">Men’s Sneakers</a><a href="womens-footwear.html">Women’s Footwear</a>`;
+  const edits=`<a href="collections.html">Luxury Collections</a><a href="collections.html#unisex">Unisex</a><a href="designers.html">Designer directory</a><a href="offers.html">Special Offers</a><a href="shop.html?group=Handbags">Handbags</a><a href="shop.html?collection=New+Arrivals">New Arrivals</a><a href="compare.html">Compare</a><a href="mens-sneakers.html">Men’s Sneakers</a><a href="womens-footwear.html">Women’s Footwear</a>`;
   const explore=`<a href="explore.html"${page==="explore"?' aria-current="page"':""}>Explore</a>`;
   const menu = links.map(([text, url]) => `<a href="${url}" ${current === text ? 'aria-current="page"' : ""}>${text}</a>`).join("");
   $("#masthead").innerHTML = `
@@ -228,7 +228,7 @@ function navigation() {
       ${logo()}
       <nav class="desktop-menu" aria-label="Main navigation">${menu}<details class="mega"><summary>Explore</summary>
         <div class="mega-body"><div><strong>Collections</strong>${edits}</div>
-        <div><strong>Services</strong>${explore}<a href="contact.html?topic=appointment">Private appointments</a><a href="tracking.html">Track order</a><a href="size-guide.html">Size guide</a><a href="product-care.html">Product care</a><a href="wholesale.html">Wholesale</a></div>
+        <div><strong>Services</strong><a href="support.html">Support centre</a>${explore}<a href="contact.html?topic=appointment">Private appointments</a><a href="tracking.html">Track order</a><a href="size-guide.html">Size guide</a><a href="product-care.html">Product care</a><a href="wholesale.html">Wholesale</a></div>
         <a href="offers.html"><img src="images/campaign-2.webp" width="1396" height="555" alt="Black handbag and gold accessories" loading="lazy">The Accessories Edit</a></div></details></nav>
       <div class="actions">
         <button class="icon-btn search-trigger desktop" aria-label="Search">${icon("search")}</button>
@@ -243,7 +243,7 @@ function navigation() {
     </nav>
     <nav class="drawer-links drawer-grid" aria-label="Shop and services">${menu}${edits}
       <a href="shop.html?collection=New+Arrivals">New Arrivals</a><a href="womens-footwear.html">Women’s footwear</a><a href="mens-sneakers.html">Men’s sneakers</a>
-      <a href="lookbook.html">Collections</a><a href="about.html">About Us</a><a href="contact.html">Contact Us</a>
+      <a href="support.html">Support centre</a><a href="lookbook.html">Collections</a><a href="about.html">About Us</a><a href="contact.html">Contact Us</a>
     </nav>
     <nav class="drawer-social" aria-label="Social"><h3>Social</h3><div class="social-grid">${socialLinks()}</div></nav>`, "drawer");
   $$(".search-trigger").forEach(button => button.onclick = showSearch);
@@ -441,6 +441,35 @@ function completeStreet(data){
   }
   return street;
 }
+// Only a category and an approved product identifier leave the browser.
+// Never forward error messages, input values, private codes, URLs or PINs.
+const reportedIssues=new Set();
+function reportShoppingIssue(kind,id=0){
+  if(directFile||location.protocol!=="https:"||typeof fetch!=="function")return;
+  const product=productById(id||document.body.dataset.productId)?.id||0;
+  const area=["shop","product","checkout","cart","tracking","account","index","pay","compare"].includes(page)?page:"other";
+  const key=kind+"-"+product;
+  if(reportedIssues.has(key)||reportedIssues.size>=6)return;
+  reportedIssues.add(key);
+  const send=async retry=>{
+    try{
+      const r=await fetch("/api/report",{method:"POST",credentials:"omit",referrerPolicy:"origin",
+        headers:{"X-Store-Report":"1","Content-Type":"application/json"},
+        body:JSON.stringify({kind,area,product}),keepalive:true});
+      if(r.status<500)return;
+    }catch{/* Retry once. Never interrupt a purchase. */}
+    if(retry)setTimeout(()=>send(false),4000);
+  };
+  send(true);
+}
+if(typeof window!=="undefined"&&typeof window.addEventListener==="function"){
+  window.addEventListener("error",event=>{
+    if(event.target?.tagName==="IMG"&&event.target.closest("main")){
+      reportShoppingIssue("image",event.target.closest("[data-product-id]")?.dataset.productId);
+    }else if(event.target===window&&["product","cart","checkout"].includes(page))reportShoppingIssue(page);
+  },true);
+}
+
 async function showPin(code,result){
   const seq=++pinRead;
   code=code.trim();
@@ -451,7 +480,7 @@ async function showPin(code,result){
     if(result.dataset.lastPin?.length===6)fillLocation({},true);
     result.dataset.lastPin=code;
   }
-  if(!validPin(code)){result.textContent=code.length===6?"PIN not listed. Contact us to check delivery.":"Enter a six-digit Indian PIN.";return;}
+  if(!validPin(code)){if(code.length===6)reportShoppingIssue("pin");result.textContent=code.length===6?"PIN not listed. Contact us to check delivery.":"Enter a six-digit Indian PIN.";return;}
   result.textContent="Looking up the postal area…";
   try{
     const cached=postalCache.get(code);
@@ -471,6 +500,7 @@ async function showPin(code,result){
       ["Duration",!confirmed||d.days==null?"To confirm":d.days===0?"Today":d.days+" day"+(d.days===1?"":"s")],
       ["Shipping",d.charge===0?"Included":d.charge>0?money(d.charge)+" · Contact us":"Confirm before paying"],
       ["Express delivery",answer(d.express)],["Return pickup",answer(d.pickup)]];
+    if(d.prepaid===false||d.standard===false)reportShoppingIssue("shipping");
     const held=d.remote===true||d.standard===false||d.prepaid===false||d.charge>0;
     const status=d.prepaid===false||d.standard===false?"Delivery is unavailable for this PIN. Try a different PIN.":held?"Contact customer care to confirm delivery restrictions or charges.":confirmed?"Prepaid delivery available":"Delivery availability cannot currently be confirmed. Check with us before paying.";
     if(page==="compare"){
@@ -484,6 +514,7 @@ async function showPin(code,result){
       <a class="text-link" target="_blank" rel="noopener" href="${waLink("Please confirm delivery, shipping charges and pickup for PIN "+code+".")}">Confirm delivery with Royal Ranch</a></span>`;
   }catch{
     if(seq!==pinRead)return;
+    reportShoppingIssue("shipping");
     result.innerHTML='<span class="pin-panel">PIN listed. Delivery availability cannot currently be confirmed. Please contact us before paying. <button type="button" class="change-pin">Change PIN</button></span>';
   }
   changePin(result);
@@ -867,8 +898,8 @@ function footer() {
     </div>
     <div class="rr-links">
       ${group("Shop",[["Shop all","shop.html"],["Luxury Collections","collections.html"],["Unisex","collections.html#unisex"],["New arrivals","shop.html?collection=New+Arrivals"],["Women","women.html"],["Men","men.html"],["Kids","kids.html"],["Footwear","footwear.html"],["Accessories","accessories.html"],["Collections","collections.html"],["Special offers","offers.html"]])}
-      ${group("Client care",[["My account","account.html"],["Wishlist","wishlist.html"],["Compare","compare.html"],["Track an order","tracking.html"],["Size guide","size-guide.html"],["Shipping","shipping.html"],["Returns &amp; refunds","returns.html"],["Cancellations","cancellation.html"],["Product care","product-care.html"]])}
-      ${group("Explore",[["About us","about.html"],["Lookbook","lookbook.html"],["Investors","investors.html"],["Franchise","franchise.html"],["Business partnerships","partnerships.html"],["Wholesale","wholesale.html"],["Partner portal","admin.html#portal"],["Careers","careers.html"],["Company profile","investors.html#company"]])}
+      ${group("Client care",[["Support centre","support.html"],["My account","account.html"],["Wishlist","wishlist.html"],["Compare","compare.html"],["Track an order","tracking.html"],["Size guide","size-guide.html"],["Shipping","shipping.html"],["Returns &amp; refunds","returns.html"],["Cancellations","cancellation.html"],["Product care","product-care.html"]])}
+      ${group("Explore",[["Designer directory","designers.html"],["About us","about.html"],["Lookbook","lookbook.html"],["Investors","investors.html"],["Franchise","franchise.html"],["Business partnerships","partnerships.html"],["Wholesale","wholesale.html"],["Partner portal","admin.html#portal"],["Careers","careers.html"],["Company profile","investors.html#company"]])}
       <div class="rr-service">
         <h3>Stay in touch</h3>
         ${phoneLink("Customer care · +91 ")}${emailLink()}
@@ -1434,6 +1465,7 @@ function productPage() {
   const p = productById(document.body.dataset.productId ?? params.get("id") ?? 1);
   const area = $("#product-view");
   if (!p) {
+    reportShoppingIssue("product");
     document.title = "Design unavailable | Royal Ranch India";
     $('meta[name="robots"]').content = "noindex,follow";
     $("#product-schema")?.remove();
@@ -1502,7 +1534,7 @@ function productPage() {
         <details><summary>Shipping &amp; returns</summary><p>Share your PIN code for a delivery estimate. Easy returns within 7 days of delivery. No exchanges. <a href="shipping.html">Shipping</a> · <a href="returns.html">Return information</a></p></details>
         <div class="style-links"><button type="button" id="share-product" class="text-link">Share product</button>${compareButton(p)}
         <a class="text-link" href="compare.html">View comparison</a>
-        <a class="text-link" href="contact.html?topic=appointment">Private shopping appointment</a></div>
+        <a class="text-link" href="contact.html?topic=appointment">Private shopping appointment</a> <a class="text-link" href="support.html?topic=product&amp;item=${p.id}#complaint">Ask about this piece</a></div>
         ${detailsHTML(p,escapeHTML)}
       </div>
     </section>
@@ -1672,10 +1704,10 @@ async function requestStock(p,form) {
 }
 function addSelection(p, colour, size, checkoutNow,qty=1) {
   if (!p.colours.includes(colour) || !p.sizes.includes(size)) return toast("Please choose a valid colour and size.");
-  if (checkoutNow && !canBuyNow(p)) return toast("This piece is unavailable.");
+  if (checkoutNow && !canBuyNow(p)){reportShoppingIssue("buy",p.id);return toast("This piece is unavailable.");}
   const match = cart.find(row => row.id === p.id && row.size === size && row.colour === colour);
   const limit=unitsFor(p,colour,size);
-  if (!Number.isInteger(qty)||qty<1||(checkoutNow ? 0 : match?.qty||0)+qty>limit) return toast(limit ? "Maximum "+limit+" for this size and colour." : "Sold out. Choose another option.");
+  if (!Number.isInteger(qty)||qty<1||(checkoutNow ? 0 : match?.qty||0)+qty>limit){reportShoppingIssue(limit?"cart":"stock",p.id);return toast(limit ? "Maximum "+limit+" for this size and colour." : "Sold out. Choose another option.");}
   if(checkoutNow){
     const destination=new URL("checkout.html",document.baseURI);
     destination.searchParams.set("buy",selectionOf(p,colour,size).sku);
@@ -2227,7 +2259,7 @@ function checkout() {
       const html = `<p class="eyebrow">${order.beneficiary.paymentPage?"Awaiting payment confirmation":"Awaiting bank confirmation"}</p>
         <h2>Amount due · ${paiseText(order.now)}</h2>
         <p>Royal Ranch · Elysian Threads Private Limited · GSTIN ${STORE.gstin} · CIN ${STORE.cin}</p><p>Save your order reference <strong>${reference}</strong>. We’ll confirm your order after verifying receipt.</p>
-        <a class="text-link" href="tracking.html#${reference}">Track order &amp; print summary</a>
+        <a class="text-link" href="tracking.html#${reference}">Track order &amp; print summary</a> <a class="text-link" href="support.html?topic=payment#complaint">Report a payment issue</a>
         ${bankPanel(order.beneficiary, order.now)}
         <div class="transfer-links">
           <a class="text-link" href="${link}" target="_blank" rel="noopener noreferrer">Open payment link</a>
@@ -2256,6 +2288,7 @@ function checkout() {
       form.scrollIntoView({block:"start"});
     } catch (error) {
       lock(false);
+      reportShoppingIssue(error.conflict?"stock":"checkout");
       if(error.conflict) return inform("Stock or order details changed. Check your bag. If already debited, contact us before retrying.");
       inform("We couldn’t load the bank details. Please contact the boutique before sending any money.");
     }
@@ -2279,7 +2312,7 @@ function checkout() {
         // Razorpay decides which enabled methods are eligible for this order.
         config: { display: {
           blocks: { preferred: { name: "Pay online", instruments: [
-            {method:"upi"}, {method:"card"}, {method:"netbanking"}
+            {method:"upi"}, {method:"card"}, {method:"netbanking"}, {method:"wallet"}
           ] } },
           sequence:["block.preferred"], preferences:{show_default_blocks:false}
         } },
@@ -2294,10 +2327,13 @@ function checkout() {
         }}
       };
       inform("Order reference " + order.reference);
-      new window.Razorpay(options).open();
+      const widget=new window.Razorpay(options);
+      widget.on?.("payment.failed",()=>reportShoppingIssue("gateway"));
+      widget.open();
     } catch (error) {
       lock(false);
       if(error.conflict) return inform("Stock or order details changed. Check your bag. If already debited, contact us before retrying.");
+      reportShoppingIssue("gateway");
       inform("Checkout could not start. Review your bag or ask the boutique for help. If already debited, please don’t retry.");
     }
   }

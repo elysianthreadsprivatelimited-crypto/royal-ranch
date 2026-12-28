@@ -1,5 +1,5 @@
 // Complaint references are public identifiers. A separate secret is required for status.
-const grievanceTopics=["Product quality","Delivery","Order or cancellation","Payment or refund","Return","Privacy","Other"];
+const grievanceTopics=["Product enquiry","General enquiry","Payment help","Shipping enquiry","Product quality","Delivery","Order or cancellation","Payment or refund","Return","Privacy","Other"];
 const grievanceRef=v=>typeof v==="string"&&/^RR-G-[A-F0-9]{12}$/.test(v);
 const grievanceSecret=v=>typeof v==="string"&&/^[a-f0-9]{32}$/.test(v);
 async function grievanceHash(token){
@@ -76,6 +76,7 @@ async function grievanceRequest(request,env,url){
   }
   const created=await writeDesk(db,`INSERT INTO royal_grievances(reference,tracker,customer,email,mobile,order_ref,category,description,evidence)
     VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(tracker) DO NOTHING`,reference,tracker,customer,email,mobile.slice(-10),order,category,description,evidence);
+  if(created.meta.changes)await flagIssue(env,category.endsWith("enquiry")||category==="Payment help"?"enquiry":"complaint","care",reference);
   if(!created.meta.changes&&evidence)await env.BUCKET.delete(evidence);
   return json(complaintReceipt(await prior()),created.meta.changes?201:200);
 }

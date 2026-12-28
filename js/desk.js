@@ -12,7 +12,7 @@
   const sections = {
     search:"Search",home:"Home",operations:"Daily operations",alerts:"Notifications",listings:"Listings and Inventory",pricing:"Pricing",
     customers:"Impressions and Customers",orders:"Orders and Returns",growth:"Growth",payments:"Payments",
-    reports:"Reports",fbm:"FBM",support:"Support",grievances:"Customer complaints",advertising:"Advertising",mdirect:"mdirect",staff:"Staff & stock",studio:"Catalogue studio",calendar:"Promotions",permissions:"Stock alerts & email",audit:"Activity log",portal:"Partner portal"
+    reports:"Reports",fbm:"FBM",support:"Support",grievances:"Enquiries & complaints",advertising:"Advertising",mdirect:"mdirect",staff:"Staff & stock",studio:"Catalogue studio",calendar:"Promotions",permissions:"Stock alerts & email",audit:"Activity log",portal:"Partner portal"
   };
   const owner=()=>session?.role==="owner";
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -109,13 +109,34 @@
       const t=stats.get(p.id);return [sku(p),num(t.impression),num(t.click),num(t.view),num(t.bag)];
     }),"Product activity will appear here as shoppers browse.");
   }
+  function incidentView(a){
+    const issues=a.incidents;
+    if(!issues)return "";
+    const displayTime=value=>new Date(value*1000).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"});
+    const reserved=new Map(a.lines.map(v=>[v.sku,v.units]));
+    const active=products.filter(p=>p.verified&&p.availability==="InStock"&&inventoryFor(p).some(v=>v.units>(reserved.get(v.sku)||0))).length;
+    const stats=[["Styles",products.length],["Available",active],["Unavailable",products.length-active],["Open incidents",issues.total],["Critical",issues.critical],["Open care tickets",issues.tickets],["GST invoices",issues.invoices],["Gateway failures recorded",issues.failures]];
+    const metrics='<div class="desk-metrics ops-metrics">'+stats.map(([k,n])=>`<div><small>${esc(k)}</small><strong>${num(n)}</strong></div>`).join("")+'</div>';
+    const detail=issues.items.map(i=>[
+      `<strong>RR-I-${i.id}</strong><small>${esc(displayTime(i.updated))} IST</small>`,
+      `<strong class="rr-report-${i.priority==="Review"?"review":"critical"}">${i.priority==="Review"?"🟡":"🔴"} ${esc(i.priority)}</strong><small>${esc(i.source)} · ${num(i.hits)} reports</small>`,
+      `${esc(i.description)}<small>${esc(i.area)} · ${esc(i.name||i.reference||"No reference")}</small>`,
+      esc(i.next),button("Resolve alert",`data-resolve-incident="${i.id}" data-hits="${i.hits}"`)
+    ]);
+    return panel("Incident inbox",metrics+`<p>🟢 Dashboard connected. Refreshes every 30 seconds while open. Browser reports are unconfirmed. Critical alerts escalate after 15 minutes. Resolving an alert does not close an order or ticket.</p>
+      <p>🟡 Courier checks are manual. Payments through the hosted link require merchant confirmation. Tax invoices need an approved billing profile.</p>
+      <p><a href="#grievances">Customer enquiries and complaints</a> · <a href="#operations">Service checks</a></p>`+
+      table(["Last report","Priority","Issue","Action","Review"],detail,"No open incidents.")+
+      (issues.total>60?"<p>Showing the first 60 open alerts, critical first. Resolve reviewed alerts to see the rest.</p>":""));
+  }
+
   function dashboard(){
     const {queue}=summary;
     const queueLink=(hash,label,total)=>`<a href="#${hash}"><span>${label}</span><strong>${num(total)}</strong></a>`;
     return metrics(["visit","view","confirmed","revenue"])+
       `<div class="desk-split">${chart("revenue")}${panel("Needs attention",`<div class="work-queue">
       ${queueLink("payments","Awaiting payment",queue.pending)}${queueLink("fbm","To pack or ship",queue.pack)}
-      ${queueLink("orders","Return requests",queue.returns)}${queueLink("support","Open support cases",queue.support)}</div>`)}</div>`+
+      ${queueLink("orders","Return requests",queue.returns)}${queueLink("support","Support cases",queue.support)}${queueLink("alerts","Open incidents",queue.incidents)}${queueLink("grievances","Customer tickets",queue.tickets)}</div>`)}</div>`+
       panel("Most viewed products",performance(5),'<a href="#customers" class="text-link">All activity</a>')+salesNote;
   }
   function listings(q="",pricing=false){
@@ -348,10 +369,10 @@
     submitter.disabled=true;
     const seq=revision;
     try{
-      await api(route,payload);
+      const saved=await api(route,payload);
       if(seq!==revision)return;
       dialog.close();offset=0;query="";filter="";
-      await show(false,"Saved.");
+      await show(false,route==="case"&&saved.reference?"Support ticket "+saved.reference:"Saved.");
     }catch(e){error(e);}
     finally{submitter.disabled=false;}
   }
@@ -489,7 +510,7 @@
   // Refresh passive notifications only while this owner view is visible.
   if(typeof window.setInterval==="function")window.setInterval(()=>{
     if(section==="alerts"&&owner()&&!document.hidden&&!dialog.open)show(true);
-  },60000);
+  },30000);
   // Complaints stay separate from partner support. Only the owner can access these endpoints.
   async function complaintView(seq,offset=0){
     const {rows,more}=await api("grievances",{offset});
@@ -583,7 +604,7 @@
         const a=await api("alerts");if(seq!==revision)return;
         const held=new Map(a.lines.map(v=>[v.sku,v.units]));
         const low=products.flatMap(p=>inventoryFor(p).map(v=>[v.sku,p.name,v.size,Math.max(0,v.units-(held.get(v.sku)||0))])).filter(r=>r[3]<=1).sort((a,b)=>a[3]-b[3]);
-        view.innerHTML=panel("To review",`<div class="row"><a href="#payments">Pending payment · ${a.pending}</a>
+        view.innerHTML=incidentView(a)+panel("To review",`<div class="row"><a href="#payments">Pending payment · ${a.pending}</a>
           <a href="#orders">Refunds to check · ${a.refunds}</a><a href="#permissions">Stock requests · ${a.restock}</a></div>
           <p>These are dashboard alerts. Customer messages and refunds require separate confirmation.</p>`)+
           panel("Checkout services",`<p>Razorpay gateway · ${esc(a.mode)} / Payment page · ${a.hosted?"enabled":"off"} / UPI QR · ${a.upi?"enabled":"off"} / Transfer · ${a.bank?"enabled":"off"}</p>
@@ -591,6 +612,11 @@
           panel("Recent orders",table(["Date","Order","Total","Payment","Stage","Refund"],a.recent.map(r=>[date(r.created_at),esc(r.reference),money(r.total_paise/100),r.paid?"Confirmed":"Pending",esc(r.stage),esc(r.refund||"—")])))+
           panel(`Low stock · ${low.length} sizes at one unit or less`,`<a class="text-link" href="#staff">Review stock by size</a>`+table(["Stock code","Style","Size","Units"],low.map(row=>row.map(esc))))+
           panel("Latest stock changes",table(["Time","Size code","Before","After","Reason"],a.history.map(v=>[date(v.created_at),esc(v.sku),v.before_count,v.after_count,esc(v.reason)])));
+        for(const btn of view.querySelectorAll("[data-resolve-incident]"))btn.onclick=async()=>{
+          btn.disabled=true;
+          try{await api("resolve-incident",{id:Number(btn.dataset.resolveIncident),hits:Number(btn.dataset.hits)});await show(true,"Alert resolved.");}
+          catch(e){btn.disabled=false;error(e);}
+        };
         status.textContent=note;return;
       }
       if(section==="calendar"){await calendar(seq);if(seq===revision)status.textContent=note;return;}

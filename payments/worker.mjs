@@ -91,7 +91,10 @@ async function transferRequest(env, reference, total, details) {
     const row = await pendingTransfer(env.DB,reference);
     if (!row || row.total_paise !== amount || row.details !== details) return reject(409);
   }
-  if(inserted.meta.changes&&readyChannels(env).length)await serviceEvent(env,reference,"Order placed");
+  if(inserted.meta.changes){
+    await flagIssue(env,"pending","payments",reference);
+    if(readyChannels(env).length)await serviceEvent(env,reference,"Order placed");
+  }
   return json({reference, now:amount, delivery:0, status:"pending", beneficiary});
 }
 
@@ -338,7 +341,12 @@ async function stockPage(request,env,url){
 
 export default {
   async fetch(request,env,ctx) {
-    const response=await serveRoyal(request,env);
+    let response;
+    try{response=await serveRoyal(request,env);}catch{response=reject(503);}
+    if(response.status>=400){
+      const log=observeResponse(env,new URL(request.url).pathname,response.status).catch(()=>{});
+      if(ctx?.waitUntil)ctx.waitUntil(log);else await log;
+    }
     const headers=new Headers(response.headers);
     headers.set("X-Content-Type-Options","nosniff");
     headers.set("Referrer-Policy","strict-origin-when-cross-origin");
@@ -346,12 +354,13 @@ export default {
     headers.set("Content-Security-Policy","base-uri 'self'; object-src 'none'; script-src-attr 'none'");
     headers.set("Strict-Transport-Security","max-age=86400");
     const pathname=new URL(request.url).pathname;
-    if(/^\/(grievance|account|admin|cart|checkout|pay|tracking|review-admin)(?:\.html)?\/?$/.test(pathname)){
+    if(/^\/(support|grievance|account|admin|cart|checkout|pay|tracking|review-admin)(?:\.html)?\/?$/.test(pathname)){
       headers.set("Referrer-Policy","no-referrer");
       headers.set("X-Frame-Options","SAMEORIGIN");
       headers.set("Content-Security-Policy","base-uri 'self'; object-src 'none'; script-src-attr 'none'; frame-ancestors 'self'"+
-        (pathname.startsWith("/grievance")?"; script-src 'self'; form-action 'self'; connect-src 'self'":""));
+        ((/^\/(support|grievance)/.test(pathname))?"; script-src 'self'; form-action 'self'; connect-src 'self'":""));
     }
+    if(/^\/(support|grievance)(?:\.html)?\/?$/.test(pathname))headers.set("Cache-Control","no-store");
     if(/^\/(account|admin|checkout|cart|tracking|pay|review-admin)(?:\.html)?\/?$/.test(pathname)){
       headers.set("Cache-Control","no-store");
       headers.set("X-Robots-Tag","noindex, nofollow");
@@ -372,6 +381,14 @@ async function serveRoyal(request,env) {
       try{if(await limitRequests(request,env.DB,url))return deskError(429,"Please wait a minute before trying again.");}
       catch{return reject(503);}
     }
+    if(url.pathname==="/api/health"&&request.method==="GET"){
+      try{
+        const probe=await one(env.DB,"SELECT 1 AS ok, MAX(id) AS newest FROM royal_incidents");
+        if(probe?.ok!==1)return json({available:false},503);
+        return json({available:true});
+      }catch{return json({available:false},503);}
+    }
+    if(url.pathname==="/api/report")return reportIssue(request,env,url);
     if(url.pathname==="/catalogue.xml" && ["GET","HEAD"].includes(request.method)){
       try {return await merchantFeed(env,request);}
       catch { return reject(503); }

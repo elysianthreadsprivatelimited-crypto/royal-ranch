@@ -17,6 +17,7 @@ async function gatewayStatus(env,row,payment,kind){
     VALUES(?,?,?,?)`,payment.id+"/"+kind,row.reference,kind,payment.amount);
   if(row.mode==="live" && result.meta.changes){
     await auditService(db,"payment."+kind,200);
+    if(kind==="authorized"&&!row.captured_at)await flagIssue(env,"pending","payments",row.reference);
     if(kind==="captured")await serviceEvent(env,row.reference,"Paid");
     if(kind==="failed"&&!row.captured_at)await serviceEvent(env,row.reference,"Payment failed");
   }
@@ -253,8 +254,14 @@ async function serviceEvent(env,reference,event){
     let row=await liveRow(db,reference);
     if(!row&&event==="Payment failed")row=await one(db,"SELECT reference,details,total_paise FROM royal_orders WHERE reference=? AND mode='live' AND captured_at IS NULL",reference);
     if(!row||!Object.hasOwn(notices,event)||event==="Payment failed"&&row.paid)return;
+    if(event==="Paid"||event==="Cancelled"){
+      try{await writeDesk(db,"UPDATE royal_incidents SET resolved=unixepoch() WHERE reference=? AND kind IN ('pending','failed') AND resolved IS NULL",reference);}catch{await auditService(db,"alerts.review",503);}
+    }
+    if(event==="Payment failed")await flagIssue(env,"failed","payments",reference);
+    if(event==="Return requested")await flagIssue(env,"returns","tracking",reference);
+    if(event==="Refund initiated")await flagIssue(env,"refund","payments",reference);
     if(event==="Paid"&&settings(env,"RR_GST_PROFILE").approved===true){
-      try{await issueInvoice(env,row);}catch{await auditService(db,"invoice.review",503);}
+      try{await issueInvoice(env,row);}catch{await flagIssue(env,"invoice","payments",reference);await auditService(db,"invoice.review",503);}
     }
     const d=JSON.parse(row.details);
     for(const channel of readyChannels(env)){
@@ -471,9 +478,9 @@ async function deliveryResult(env,pin){
       if(url.protocol!=="https:"||url.username||url.password)return info;
       url.searchParams.set("pin",pin);
       const r=await fetch(url,{headers:{Authorization:"Bearer "+env.RR_QUOTE_TOKEN},redirect:"error",signal:AbortSignal.timeout(4000)});
-      if(!r.ok)return info;
+      if(!r.ok){await flagIssue(env,"quote","commerce");return info;}
       const q=chooseRoute(await r.json(),pin),today=indiaDay(Date.now());
-      if(!q)return info;
+      if(!q){await flagIssue(env,"quote","commerce");return info;}
       if(q.pin===pin&&q.currency==="INR"&&q.validUntil>Date.now()&&typeof q.prepaid==="boolean"){
         info.prepaid=q.prepaid;info.source=carrierNames.includes(q.carrier)?q.carrier:"Courier";
         info.standard=typeof q.standard==="boolean"?q.standard:null;
@@ -485,6 +492,6 @@ async function deliveryResult(env,pin){
         if(q.prepaid&&info.standard!==false&&info.remote!==true&&Number.isSafeInteger(q.charge)&&q.charge>=0&&q.charge<=100000)info.charge=q.charge;
       }
     }
-  }catch{/* Only directory information is available during an outage. */}
+  }catch{await flagIssue(env,"shipping","commerce");}
   return info;
 }

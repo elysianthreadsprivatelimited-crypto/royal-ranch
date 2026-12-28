@@ -4,6 +4,17 @@
   const find=id=>document.getElementById(id);
   const form=find("complaint-form"),track=find("care-tracker");
   const time=s=>new Date(s*1000).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"})+" IST";
+  const support=document.body.dataset.page==="support";
+  if(support){
+    const query=new URLSearchParams(location.search);
+    const topics=new Map([["payment","Payment help"],["product","Product enquiry"],["delivery","Shipping enquiry"]]);
+    form.elements.category.value=topics.get(query.get("topic"))||"General enquiry";
+    const id=query.get("item");
+    if(id&&/^\d{1,9}$/.test(id)){
+      const p=productById(Number(id));
+      if(p)form.elements.description.value="RR-"+id+" · "+p.name+"\n";
+    }
+  }
   let key="";
   window.addEventListener("pagehide",()=>{
     track.reset();form.reset();key="";find("care-history").replaceChildren();
@@ -45,13 +56,14 @@
       const ref=result.reference;
       find("care-ref").value=track.elements.reference.value=ref;
       find("care-key").value=track.elements.code.value=key;
-      const lines=["Royal Ranch | Complaint receipt","Received "+time(result.submitted),"Reference "+ref,
-        "Private tracking code "+key,"Keep both codes safe.","https://royalranchluxury.shop/grievance#track-complaint",
+      const lines=[support?"Royal Ranch | Support ticket":"Royal Ranch | Complaint receipt","Received "+time(result.submitted),"Reference "+ref,
+        "Private tracking code "+key,"Keep both codes safe.","https://royalranchluxury.shop/"+(support?"support":"grievance")+"#track-complaint",
         "Acknowledgement due by "+time(result.acknowledgement),"Redressal due within one month of receipt.",
         "Grievance Officer · Ayush Kumar Sharma · ayush769kumar@gmail.com · +91 9973010775",
-        "", "Complaint as submitted","Category · "+String(data.get("category")).trim(),
+        "", support?"Request as submitted":"Complaint as submitted","Category · "+String(data.get("category")).trim(),
         "Order · "+(String(data.get("order")||"").trim()||"No order supplied"),
         String(data.get("description")).trim()];
+      if(support)lines.splice(5,2,"Check your ticket with both codes for updates.");
       find("save-receipt").onclick=()=>{
         const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/plain"}));
         a.download=ref+".txt";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000);

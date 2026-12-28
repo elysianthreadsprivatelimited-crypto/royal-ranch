@@ -700,3 +700,60 @@ test("Only authenticated, recent AWB data is eligible for courier display",async
     assert.equal(await api.shipmentUpdate(cfg,row),null);
   }finally{global.fetch=old;}
 });
+
+test("Incident inbox limits browser input, groups repeats, escalates and permits owner resolution only",async()=>{
+  const send=(payload,caller=origin)=>worker.then(w=>w.fetch(new Request(origin+"/api/report",{
+    method:"POST",body:JSON.stringify(payload),headers:{Origin:caller,"X-Store-Report":"1","Content-Type":"application/json"}}),env));
+  const input={kind:"checkout",area:"product",product:1};
+  assert.equal((await send({...input,email:"test@example.test"})).status,400);
+  assert.equal((await send({...input,kind:"failed"})).status,400);
+  assert.equal((await send({...input,product:99999999})).status,400);
+  assert.equal((await send(input,"https://other.example")).status,403);
+  for(let n=0;n<2;n++)assert.equal((await send(input)).status,202);
+  const list=()=>request("alerts").then(x=>x.incidents.items.filter(i=>i.kind==="checkout"&&i.source==="browser"&&i.product===1));
+  const open=await list();assert.equal(open.length,1);
+  assert.equal(open[0].hits,2);
+  const id=open[0].id;
+  db.prepare("UPDATE royal_incidents SET opened=unixepoch()-901 WHERE id=?").run(id);
+  assert.equal((await list())[0].priority,"Escalated");
+  assert.equal((await request("resolve-incident",{id,hits:2},{})).status,401);
+  assert.equal((await request("resolve-incident",{id,hits:1})).status,409);
+  assert.equal((await request("resolve-incident",{id,hits:2})).status,200);
+  assert.equal((await list()).length,0);
+  const res=await (await worker).fetch(new Request(origin+"/api/health"),env);
+  assert.equal(res.status,200);assert.deepEqual(await res.json(),{available:true});
+});
+test("Support enquiries issue one private ticket and a redacted owner alert even on retry",async()=>{
+  const code=crypto.randomUUID().replaceAll("-","");
+  async function submit(){
+    const form=new FormData();
+    const fields={customer:"Example Test",email:"demo@example.test",mobile:"9234567890",code,category:"Product enquiry",description:"Test the product enquiry flow",consent:"yes"};
+    for(const k in fields)form.set(k,fields[k]);
+    const res=await (await worker).fetch(new Request(origin+"/api/grievance/submit",{method:"POST",body:form,headers:{origin,"X-Royal-Care":"1"}}),env);
+    return res.json();
+  }
+  const a=await submit(),b=await submit();
+  assert.match(a.reference,/^RR-G-[A-F0-9]{12}$/);assert.equal(a.reference,b.reference);
+  const reports=(await request("alerts")).incidents.items.filter(i=>i.reference===a.reference);
+  assert.equal(reports.length,1);assert.equal(reports[0].kind,"enquiry");assert.equal(reports[0].hits,1);
+  assert.doesNotMatch(JSON.stringify(reports),/9234567890|example.test|Test the product/i);
+  assert.equal(JSON.stringify(reports).includes(code),false);
+});
+
+test("Browser reports never include delivery fields or a full page address",async()=>{
+ const events=[];
+ const source=read(browser+"js/main.js");
+ const fragment=source.slice(source.indexOf("const reportedIssues="),source.indexOf("async function showPin"));
+ const context={page:"product",document:{body:{dataset:{productId:"1"}}},location:{protocol:"https:",href:"https://example.test/private#secret"},directFile:false,
+  productById:id=>({id:Number(id)}),fetch:async(url,o)=>{events.push({url,body:JSON.parse(o.body)});return {status:202};}};
+ vm.runInNewContext(fragment+';reportShoppingIssue("image");reportShoppingIssue("image");',context);
+ assert.deepEqual(events,[{url:"/api/report",body:{kind:"image",area:"product",product:1}}]);
+});
+test("The support form selects only trusted ticket topics and existing products",()=>{
+ const form={elements:{category:{},description:{}}};
+ const ctx={document:{body:{dataset:{page:"support"}},getElementById:id=>id==="complaint-form"?form:{}},
+  window:{addEventListener(){}},location:{search:"?topic=product&item=1"},URLSearchParams,productById:id=>id===1?{name:"Example style"}:null};
+ vm.runInNewContext(read(browser+"js/grievance.js"),ctx);
+ assert.equal(form.elements.category.value,"Product enquiry");
+ assert.equal(form.elements.description.value,"RR-1 · Example style\n");
+});

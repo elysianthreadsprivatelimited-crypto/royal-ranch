@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="object-src 'none'; script-src-attr 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Customer Support Centre | Orders, Payments &amp; Products | Royal Ranch</title>
+  <meta name="description" content="Create a private Royal Ranch support ticket, ask about a product, report payment issues, track deliveries or request help with an order or return.">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <meta name="theme-color" content="#141310">
+  <link rel="canonical" href="https://royalranchluxury.shop/support">
+  <meta property="og:site_name" content="Royal Ranch">
+  <meta property="og:locale" content="en_IN">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Customer Support Centre | Orders, Payments &amp; Products | Royal Ranch">
+  <meta property="og:description" content="Create a private Royal Ranch support ticket, ask about a product, report payment issues, track deliveries or request help with an order or return.">
+  <meta property="og:url" content="https://royalranchluxury.shop/support">
+  <meta property="og:image" content="https://royalranchluxury.shop/images/royal-ranch.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A couple in a black and gold bandhgala and saree at sunset">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Customer Support Centre | Orders, Payments &amp; Products | Royal Ranch">
+  <meta name="twitter:description" content="Create a private Royal Ranch support ticket, ask about a product, report payment issues, track deliveries or request help with an order or return.">
+  <meta name="twitter:image" content="https://royalranchluxury.shop/images/royal-ranch.jpg">
+  <meta name="twitter:image:alt" content="A couple in a black and gold bandhgala and saree at sunset">
+  <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="images/touch-icon.png">
+  <link rel="preload" href="fonts/garamond.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="js/products.js"></script>
+  <script defer src="js/main.js"></script>
+  <script defer src="js/grievance.js"></script>
+</head>
+<body data-page="support">
+  <a class="skip" href="#content">Skip to content</a>
+  <!-- The shared navigation and footer are in js/main.js. -->
+  <header id="masthead"></header>
+  <main id="content">
+    <div class="wrap care-page">
+      <header class="care-title">
+        <p class="eyebrow">Royal Ranch &nbsp; / &nbsp; Client care</p>
+        <h1>How can we help?</h1>
+        <p>Ask about a piece, get payment help or follow up on delivery. Save your ticket number and private code to check our reply.</p>
+        <nav class="case-links" aria-label="Support"><a href="#complaint" class="text-link">New ticket</a><a href="#track-complaint" class="text-link">Check a ticket</a><a class="text-link" href="grievance.html">File a formal complaint</a></nav>
+      </header>
+      <div class="care-columns">
+        <aside class="care-contact">
+          <h2>Client care</h2>
+          <p>For a pending debit, check your order before paying again. Keep your PIN, OTP and card details private.</p>
+          <nav class="care-options" aria-label="Client care links">
+            <a href="https://wa.me/919973010775" rel="noopener noreferrer" target="_blank">Chat on WhatsApp</a>
+            <a href="tracking.html">Track an order or request a return</a>
+            <a href="support.html?topic=payment#complaint">Report a payment issue</a>
+            <a href="returns.html">Returns and refunds</a>
+            <a href="faq.html">Frequently asked questions</a>
+            <a href="size-guide.html">Size guide</a>
+            <a href="contact.html">Contact us or book an appointment</a>
+            <a href="grievance.html">Grievance redressal</a>
+            <a href="tel:+919241916402">Call +91 92419 16402</a>
+          </nav>
+          <p>WhatsApp opens a separate conversation. Submit this form for a trackable website ticket.</p>
+        </aside>
+        <div class="care-request">
+          <section id="complaint">
+            <h2>Open a support ticket</h2>
+            <noscript>To request assistance without JavaScript, please use the email address or phone number on this page.</noscript>
+            <form id="complaint-form" class="stack" method="post" action="/api/grievance/submit" enctype="multipart/form-data">
+              <label>Customer name<input name="customer" autocomplete="name" maxlength="90" required></label>
+              <div class="care-pair">
+                <label>Email address<input name="email" type="email" autocomplete="email" maxlength="150" required></label>
+                <label>Mobile number<input name="mobile" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" minlength="10" required></label>
+              </div>
+              <div class="care-pair">
+                <label>Order ID (if available)<input name="order" maxlength="80" autocomplete="off"></label>
+                <label>Topic<select name="category" required>
+                  <option>General enquiry</option><option>Product enquiry</option><option>Shipping enquiry</option><option>Payment help</option></select></label>
+              </div>
+              <label>How can we help?<textarea name="description" minlength="10" maxlength="3000" rows="5" required placeholder="Tell us what you need, when, and how can we help?"></textarea></label>
+              <label>Supporting document (optional)<input type="file" name="evidence" accept="image/png,image/jpeg" aria-describedby="care-file"></label>
+              <small id="care-file">One JPEG or PNG photo or screenshot up to 2 MB. Remove private information. Never include a password, card number, bank PIN or OTP.</small>
+              <label class="check"><input type="checkbox" name="consent" value="yes" required><span>I agree to the use of these details to handle my request under the <a class="text-link" href="privacy.html">Privacy Policy</a>.</span></label>
+              <button class="btn" type="submit">Submit ticket</button>
+              <p role="status"></p>
+            </form>
+            <div id="receipt" tabindex="-1" hidden>
+              <h3>Ticket received</h3>
+              <p>Save both codes before leaving. They are required to view your updates. Keep the private code to yourself.</p>
+              <label>Ticket number<input id="care-ref" readonly></label>
+              <label>Private tracking code<input id="care-key" readonly></label>
+              <button class="btn" type="button" id="save-receipt">Download receipt and request copy</button>
+              <a class="text-link" href="#track-complaint">Check status</a>
+            </div>
+          </section>
+          <section id="track-complaint">
+            <h2>Track a ticket</h2>
+            <p>Use the details on your receipt. If you lose them, contact the Grievance Officer.</p>
+            <form class="stack" method="post" id="care-tracker" action="/api/grievance/track">
+              <label>Ticket number<input name="reference" autocomplete="off" maxlength="17" placeholder="RR-G-…" required></label>
+              <label>Private tracking code<input name="code" type="password" autocomplete="off" maxlength="32" minlength="32" required></label>
+              <button class="btn outline" type="submit">Check status</button>
+              <p role="status"></p>
+            </form>
+            <div id="care-history" aria-live="polite"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+  <footer id="footer">
+    <nav class="wrap links" aria-label="Store links">
+      <a href="index.html">Home</a><a href="shop.html">Shop</a><a href="lookbook.html">Lookbook</a>
+      <a href="about.html">About</a><a href="contact.html">Contact</a><a href="size-guide.html">Size guide</a>
+      <a href="faq.html">FAQ</a><a href="shipping.html">Shipping</a><a href="returns.html">Returns</a>
+      <a href="privacy.html">Privacy</a><a href="terms.html">Terms</a>
+    </nav>
+  </footer>
+  <noscript>Please turn on JavaScript to shop the collection.</noscript>
+</body>
+</html>

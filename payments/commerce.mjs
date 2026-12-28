@@ -173,12 +173,12 @@ async function limitRequests(request,db,url){
   const ip=request.headers.get("cf-connecting-ip");
   if(!ip||!db||request.method!=="POST")return false;
   const path=url.pathname;
-  if(!["/api/grievance/track","/api/grievance/submit","/api/commerce/delivery","/api/commerce/restock","/api/commerce/return","/api/commerce/unsubscribe","/api/commerce/invoice","/api/commerce/subscribe","/api/commerce/track","/api/payments/transfer","/api/payments/order","/api/reviews/submit"].includes(path))return false;
+  if(!["/api/report","/api/grievance/track","/api/grievance/submit","/api/commerce/delivery","/api/commerce/restock","/api/commerce/return","/api/commerce/unsubscribe","/api/commerce/invoice","/api/commerce/subscribe","/api/commerce/track","/api/payments/transfer","/api/payments/order","/api/reviews/submit"].includes(path))return false;
   const now=Math.floor(Date.now()/60000);
   const bytes=await crypto.subtle.digest("SHA-256",encode([now,path,ip].join("|")));
   const key=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,"0")).join("");
   const record=await db.prepare(`INSERT INTO royal_limits(bucket,requests,expires) VALUES(?,1,?)
     ON CONFLICT(bucket) DO UPDATE SET requests=requests+1 RETURNING requests`).bind(key,now+1).first();
   if(record.requests===1)await writeDesk(db,"DELETE FROM royal_limits WHERE expires<=?",now);
-  return record.requests>(/\/(subscribe|restock|submit)$/.test(path)?5:20);
+  return record.requests>(/\/(subscribe|restock|report|submit)$/.test(path)?5:20);
 }

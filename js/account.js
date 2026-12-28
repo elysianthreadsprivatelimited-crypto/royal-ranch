@@ -174,7 +174,7 @@
           login.innerHTML=`<p>Customer account deleted.</p><a class="btn" target="_top" href="${signOut}">Sign out</a>`;
         }catch { $("#unlink").disabled=false;toast("Could not delete the account. Please retry."); }
       };
-    } catch { login.innerHTML=failure; }
+    } catch { if(typeof reportShoppingIssue==="function")reportShoppingIssue("login");login.innerHTML=failure; }
   }
   mobileBag();
   showAccount();
