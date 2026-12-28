@@ -187,9 +187,10 @@ function logo() {
 }
 // These destinations and their exact profile addresses also work on Explore without scripts.
 function socialLinks() {
-  return Object.entries(STORE.social).map(([name,url])=>
-    `<a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML(name)} (opens in a new tab)">${icon(name.toLowerCase())}${escapeHTML(name)}</a>`
-  ).join("");
+  return Object.entries(STORE.social).map(([name,url])=>{
+    const label=name==="LinkedIn"?"LinkedIn · Founder":name;
+    return `<a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" aria-label="${label} (opens in a new tab)" title="${label}">${icon(name.toLowerCase())}<span>${label}</span></a>`;
+  }).join("");
 }
 function storeAccess() {
   return `<a href="account.html">My Account</a>
@@ -209,6 +210,7 @@ function businessLinks() {
   </div>`;
 }
 function navigation() {
+  if(page==="utility")return;
   const links = [["Home","index.html"],["Shop","shop.html"],["Winter","winter.html"],["Summer","summer.html"],...categories.map(c => [c,categoryLink(c)])];
   let current = page === "index" ? "Home" : "";
   if (page === "shop") current = params.get("category") || document.body.dataset.category || "Shop";
@@ -383,6 +385,42 @@ async function imageMatches(file,results){
 }
 // The directory identifies postal areas only. Live courier responses are optional.
 let pinRead=0;
+// A PIN is specific to this browsing tab. Never save a street or contact here.
+const sessionPinKey="royal.deliveryPin";
+function sessionPin(){
+  try{
+    const code=sessionStorage.getItem(sessionPinKey);
+    return validPin(code)?code:"";
+  }catch{return "";}
+}
+function rememberPin(code){
+  try{
+    if(validPin(code))sessionStorage.setItem(sessionPinKey,code);
+    else sessionStorage.removeItem(sessionPinKey);
+  }catch{/* Checkout still works without browser storage. */}
+}
+function pinControl(){
+  if(page==="checkout")return $("#order")?.elements.pin;
+  return $(({product:"#postcode",cart:"#bag-pin",compare:"#compare-pin"})[page]||"#postcode");
+}
+function changePin(result){
+  const button=result.querySelector(".change-pin");
+  if(button)button.onclick=()=>{
+    const input=pinControl();
+    if(!input)return;
+    input.value="";
+    input.dispatchEvent(new Event("input",{bubbles:true}));
+    input.focus();
+  };
+}
+function restorePin(){
+  if(!["product","cart","compare","checkout"].includes(page))return;
+  const input=pinControl(),pin=sessionPin();
+  if(!input||input.value===pin)return;
+  // Don't silently change a shopper's existing delivery address on back navigation.
+  if(page==="checkout"&&$("#order").elements.address.value)return;
+  input.value=pin;input.dispatchEvent(new Event("input",{bubbles:true}));
+}
 // Keep only short-lived postal results in memory. No street addresses or personal data.
 const postalCache=new Map();
 function fillLocation(data,reset=false){
@@ -407,7 +445,8 @@ async function showPin(code,result){
   const seq=++pinRead;
   code=code.trim();
   if(!result)return;
-  if(page==="compare")$$("[data-time-cell],[data-shipping-cell]").forEach(el=>el.textContent="Check your PIN above");
+  rememberPin(code);
+  if(page==="compare")$$("[data-time-cell],[data-shipping-cell],[data-eta-cell]").forEach(el=>el.textContent="Check your PIN above");
   if(result.id==="delivery-check"&&result.dataset.lastPin!==code){
     if(result.dataset.lastPin?.length===6)fillLocation({},true);
     result.dataset.lastPin=code;
@@ -417,67 +456,148 @@ async function showPin(code,result){
   try{
     const cached=postalCache.get(code);
     const d=cached&&cached.until>Date.now()?cached.value:await customerTool("delivery",{pin:code});
-    if(seq!==pinRead||d.pin!==code)return;
+    if(seq!==pinRead)return;
+    if(!d||d.pin!==code)throw new Error("PIN unavailable");
     if(d.source==="directory"&&d.prepaid===null&&cached?.value!==d)postalCache.set(code,{value:d,until:Date.now()+120000});
     if(result.id==="delivery-check")fillLocation(d);
     const answer=v=>v===true?"Available":v===false?"Unavailable":"Confirm with us";
     const date=v=>v?new Date(v+"T12:00:00+05:30").toLocaleDateString("en-IN",{month:"short",day:"numeric",year:"numeric",timeZone:"Asia/Kolkata"}):"To confirm";
+    const confirmed=d.source!=="directory"&&d.prepaid===true&&d.standard!==false&&d.remote!==true;
     const rows=[
       ["Postal PIN","Valid"],["City or town",d.city||"Confirm manually"],["District",d.district||"Confirm manually"],
       ["State",d.state],["Country",d.country],["Standard delivery",answer(d.standard)],["Remote-area restrictions",d.remote===true?"Contact the boutique":d.remote===false?"None reported":"To confirm"],
       ["Prepaid delivery",answer(d.prepaid)],["Cash on delivery","Unavailable"],
-      ["Estimated dispatch",date(d.dispatch)],["Estimated delivery",date(d.eta)],
-      ["Duration",d.days==null?"To confirm":d.days===0?"Today":d.days+" day"+(d.days===1?"":"s")],
+      ["Estimated dispatch",date(confirmed&&d.dispatch)],["Estimated delivery",date(confirmed&&d.eta)],
+      ["Duration",!confirmed||d.days==null?"To confirm":d.days===0?"Today":d.days+" day"+(d.days===1?"":"s")],
       ["Shipping",d.charge===0?"Included":d.charge>0?money(d.charge)+" · Contact us":"Confirm before paying"],
       ["Express delivery",answer(d.express)],["Return pickup",answer(d.pickup)]];
     const held=d.remote===true||d.standard===false||d.prepaid===false||d.charge>0;
-    const status=d.prepaid===false||d.standard===false?"Unavailable":held?"Contact customer care":d.prepaid===true?"Prepaid delivery available":"Coverage unconfirmed";
+    const status=d.prepaid===false||d.standard===false?"Delivery is unavailable for this PIN. Try a different PIN.":held?"Contact customer care to confirm delivery restrictions or charges.":confirmed?"Prepaid delivery available":"Delivery availability cannot currently be confirmed. Check with us before paying.";
     if(page==="compare"){
-      $$("[data-time-cell]").forEach(cell=>cell.textContent=d.days==null?"Not specified":rows.find(r=>r[0]==="Duration")[1]);
+      $$("[data-time-cell]").forEach(cell=>cell.textContent=rows.find(r=>r[0]==="Duration")[1]);
+      $$("[data-eta-cell]").forEach(cell=>cell.textContent=date(confirmed&&d.eta));
       $$("[data-shipping-cell]").forEach(cell=>cell.textContent=rows.find(r=>r[0]==="Shipping")[1]);
     }
     result.innerHTML=`<span class="pin-panel"><strong>${escapeHTML(d.area)}, ${escapeHTML(d.state)} · ${code}</strong>
-      <span>${status} · ${d.source==="directory"?"Postal directory only":escapeHTML(d.source)}</span>
+      <button type="button" class="change-pin">Change PIN</button><span>${status} · ${d.source==="directory"?"Postal directory only":escapeHTML(d.source)}</span>
       ${rows.map(([label,value])=>`<span class="pin-line"><span>${label}</span><b>${escapeHTML(value)}</b></span>`).join("")}
       <a class="text-link" target="_blank" rel="noopener" href="${waLink("Please confirm delivery, shipping charges and pickup for PIN "+code+".")}">Confirm delivery with Royal Ranch</a></span>`;
-  }catch{if(seq===pinRead)result.textContent="PIN listed. Courier check unavailable. Contact us before paying.";}
+  }catch{
+    if(seq!==pinRead)return;
+    result.innerHTML='<span class="pin-panel">PIN listed. Delivery availability cannot currently be confirmed. Please contact us before paying. <button type="button" class="change-pin">Change PIN</button></span>';
+  }
+  changePin(result);
 }
 
+// Group by audience and product use before ranking. Similar colours alone
+// never allow two different kinds of product into the same comparison.
+function comparisonFamily(p){
+  const audience=shoeDepartment(p);
+  let group=styleGroup(p);
+  if(p.category==="Footwear"){
+    if(/sneakers/i.test(group))group="Sneakers";
+    if(audience==="Women"&&["Juttis & mojaris","Flats & Mary Janes"].includes(group))group="Flat shoes";
+    if(audience==="Women"&&["Sandals","Heels & pumps"].includes(group))group="Heels and sandals";
+  }
+  if(p.category==="Accessories"){
+    if(group==="Scarves, hats & gloves")group=/glove/i.test(p.name)?"Gloves":/hat|cap|beanie/i.test(p.name)?"Hats":"Scarves";
+    if(group==="Jewellery & cufflinks")group=/earring|jhumka/i.test(p.name)?"Earrings":/pendant|choker/i.test(p.name)?"Necklaces":/cufflink/i.test(p.name)?"Cufflinks":"Wrist jewellery";
+  }
+  if(["Hoodies & sweatshirts","Sweaters & cardigans"].includes(group))group="Sweaters and sweatshirts";
+  return [p.category,audience,group].join("|");
+}
+function compareLabel(p){
+  const [,audience,group]=comparisonFamily(p).split("|");
+  return ["Women","Men","Kids"].includes(audience)?audience+" · "+group:group;
+}
+function eligiblePair(a,b){
+  return !!(a&&b&&a.id!==b.id&&comparisonFamily(a)===comparisonFamily(b));
+}
+function comparisonSelection(){
+  const ids=unique(readList("compare").map(Number)).filter(id=>productById(id)?.verified);
+  if(!ids.length)return [];
+  const first=productById(ids[0]);
+  return ids.filter(id=>id===first.id||eligiblePair(first,productById(id))).slice(0,4);
+}
+function styleSimilarity(a,b){
+  const tokens=p=>new Set([p.name,...p.features].join(" ").toLowerCase().match(/[a-z]{3,}/g)||[]);
+  const left=tokens(a),right=tokens(b);
+  const common=[...left].filter(word=>right.has(word)).length;
+  const shape=styleGroup(a)===styleGroup(b)?9:0;
+  const priceFit=8*Math.min(a.price,b.price)/Math.max(a.price,b.price);
+  const design=6*common/Math.max(left.size,right.size,1)+(a.collection===b.collection?2:0);
+  const fabric=p=>p.specs?.Upper||p.specs?.Material||p.name.match(/\b(?:silk|velvet|leather|linen|cotton|suede|denim|wool|cashmere|satin)\b/i)?.[0].toLowerCase();
+  const material=fabric(a)&&fabric(a)===fabric(b)?6:0;
+  const details=["Closure","Sole","Toe","Pattern","Occasion","Insole"].filter(k=>a.specs?.[k]&&a.specs[k]===b.specs?.[k]).length;
+  return shape+priceFit+design+material+details+(a.colours[0]===b.colours[0]?1:0);
+}
+function similarStyles(anchor,excluded=[anchor.id]){
+  return products.filter(p=>p.verified&&!excluded.includes(p.id)&&eligiblePair(anchor,p)&&p.availability==="InStock"&&stockLabel(p,"")!=="Out of stock")
+    .map(p=>({p,score:styleSimilarity(anchor,p)}))
+    .sort((a,b)=>b.score-a.score||a.p.id-b.p.id).map(v=>v.p);
+}
+function comparisonChoices(items,title){
+  if(!items.length)return "";
+  return `<section class="compare-picks"><h2>${title}</h2><div>${items.map(p=>`<article>
+    <a href="${productLink(p)}">${itemImage(p)}<span><small>${escapeHTML(compareLabel(p))}</small><strong>${escapeHTML(p.name)}</strong>${money(p.price)}</span></a>
+    <button type="button" class="text-link" data-compare="${p.id}" aria-label="Add ${escapeHTML(p.name)} to compare">Add to Compare</button>
+    </article>`).join("")}</div></section>`;
+}
+function comparisonStart(){
+  const seeds=[["Men","Sneakers"],["Women","Heels & pumps"],["Accessories","Handbags"],["Women","Sarees"]];
+  return seeds.map(([who,group])=>products.find(p=>shoeDepartment(p)===who&&styleGroup(p)===group&&p.verified&&
+    p.availability==="InStock"&&stockLabel(p,"")!=="Out of stock"&&similarStyles(p).length)).filter(Boolean);
+}
 function comparePage(){
   const area=$("#comparison");
-  const list=[...new Set(readList("compare"))].map(productById).filter(Boolean).slice(-4);
+  const ids=comparisonSelection(),list=ids.map(productById);
+  const oldList=readList("compare");
+  if(JSON.stringify(ids)!==JSON.stringify(oldList))save("compare",ids);
   if(!list.length){
-    area.innerHTML=empty("Choose pieces to compare","Select Compare beneath a product to add it here.");
+    area.innerHTML=`<div class="compare-start"><p>Choose a first style. We’ll suggest similar options from the same collection of products.</p>
+      <a href="shop.html" class="btn outline">Browse the shop</a></div>${comparisonChoices(comparisonStart(),"Start with a style")}`;
     return;
   }
+  const picks=list.length<4?similarStyles(list[0],ids).slice(0,4):[];
+  const choices=comparisonChoices(picks,"Similar styles to compare");
+  if(list.length===1){
+    const p=list[0];
+    area.innerHTML=`<div class="compare-first"><a href="${productLink(p)}">${itemImage(p)}</a>
+    <div><p class="eyebrow">${escapeHTML(compareLabel(p))}</p><h2>${escapeHTML(p.name)}</h2><p>${money(p.price)} · ${escapeHTML(p.colours[0])}</p>
+    <button type="button" class="text-link" data-compare="${p.id}">Remove</button></div></div>
+    ${choices||'<p class="compare-start">No similar styles are currently available. Remove this selection to start again.</p>'}`;
+    return;
+  }
+
   const specs=list.map(p=>Object.fromEntries(specifications(p)));
   const sizes=list.map(p=>inventoryFor(p).filter(v=>availableUnits.get(v.sku)>0));
   const known=list.map(p=>inventoryFor(p).every(v=>availableUnits.has(v.sku)));
   const rows=[];
   function field(label,read){
     const values=list.map((p,i)=>String(read(p,specs[i],i)||"Not specified"));
-    const different=list.length>1&&new Set(values).size>1;
-    rows.push(`<tr class="${different?"different":"same"}"><th scope="row">${escapeHTML(label)}</th>${values.map(v=>`<td${label==="Delivery duration"?" data-time-cell":label==="Shipping"?" data-shipping-cell":""}>${escapeHTML(v)}</td>`).join("")}</tr>`);
+    const different=!["Style ID","Size and SKU","Product description"].includes(label)&&new Set(values).size>1;
+    rows.push(`<tr class="${different?"different":"same"}"><th scope="row">${escapeHTML(label)}</th>${values.map(v=>`<td${label==="Delivery duration"?" data-time-cell":label==="Shipping charges"?" data-shipping-cell":label==="Estimated delivery"?" data-eta-cell":""}>${escapeHTML(v)}</td>`).join("")}</tr>`);
   }
-  field("Brand",()=>"Royal Ranch");field("Product category",p=>p.category+" · "+styleGroup(p));field("Style ID",p=>"RR-"+p.id);
+  field("Brand",()=>"Royal Ranch");field("Product category",p=>[shoeDepartment(p),styleGroup(p)].join(" · "));field("Style ID",p=>"RR-"+p.id);
   field("Selling price",p=>money(p.price));field("MRP",p=>money(p.originalPrice));
   field("Discount",p=>p.discountPercent+"%");field("Savings",p=>money(p.originalPrice-p.price));
   field("Available sizes",(p,s,i)=>known[i]?sizes[i].map(v=>v.size).join(", ")||"Sold out":"Check sizes");
-  field("Stock",(p,s,i)=>known[i]?sizes[i].length?"In stock":"Out of stock":"Check on product page");
-  field("Colour",p=>p.colours[0]);
+  field("Stock availability",(p,s,i)=>known[i]?sizes[i].length?"In stock":"Out of stock":"Check on product page");
+  field("Product colour",p=>p.colours[0]);
   field("Material",(p,s)=>s.Material||s.Upper||s.Composition);
   const specific=[
     ["Upper material","Upper"],["Sole material","Sole"],["Inner material","Lining"],["Closure type","Closure"],["Toe shape","Toe"],["Heel type","Heel"],
     ["Insole","Insole"],["Pattern","Pattern"],["Weight","Weight"],["Dimensions","Dimensions"],["Comfort features","Comfort"],["Occasion","Occasion"],
     ["Country of origin","Origin"],["Care instructions","Care"],["Warranty","Warranty"]];
   for(const [label,key] of specific)field(label,(p,s)=>s[key]||s[label]);
-  field("Features",p=>p.features.join(" · "));
+  field("Product specifications",p=>p.features.join(" · "));
   field("Product description",p=>p.description);
   const covered=new Set(["Category","Style","Colour","Sizes","Brand","Material","Composition","Composition and origin",...specific.flat()]);
   for(const key of [...new Set(specs.flatMap(s=>Object.keys(s)))].filter(k=>!covered.has(k)))field(key,(_,s)=>s[key]);
-  field("Verified reviews",p=>{const r=verifiedRatings.get(p.id);return r?r.average.toFixed(1)+" / 5 · "+r.count+" reviews":"No verified rating shown";});
-  field("Delivery duration",()=>"Check your PIN above");field("Shipping",()=>"Confirm before payment");
-  field("Returns",()=>"Within 7 days of delivery");field("Exchanges",()=>"Unavailable");
+  field("Customer ratings · Verified reviews",p=>{const r=verifiedRatings.get(p.id);return r?r.average.toFixed(1)+" / 5 · "+r.count+" reviews":"No verified rating shown";});
+  field("Delivery duration",()=>"Check your PIN above");field("Shipping timeline",()=>"Shipping Within 7 Days · Dispatch target after payment and courier confirmation");
+  field("Estimated delivery",()=>"Check your PIN above");field("Shipping charges",()=>"Confirm before payment");
+  field("Return eligibility",()=>"Within 7 days of delivery");field("Exchanges",()=>"Unavailable");
   field("Size and SKU",p=>inventoryFor(p).map(v=>v.size+" · "+v.sku).join("\n"));
   const heading=list.map((p,i)=>`<th scope="col"><a href="${productLink(p)}">${itemImage(p)}<strong>${escapeHTML(p.name)}</strong></a>
     <button class="text-link" type="button" data-inspect="${p.id}" aria-label="Zoom in on ${escapeHTML(p.name)}">Zoom</button>
@@ -487,16 +607,16 @@ function comparePage(){
   const checked=area.querySelector?.("#only-differences")?.checked;
   const old=area.querySelector?.(".compare-scroll")?.scrollLeft||0;
   const top=area.querySelector?.(".compare-scroll")?.scrollTop||0;
-  const remembered=area.querySelector?.("#compare-pin")?.value||"";
-  const expanded=area.querySelector?.(".compare-delivery")?.open;
-  area.innerHTML=`<div class="compare-bar"><label class="check"><input id="only-differences" type="checkbox" ${checked?"checked":""} ${list.length<2?"disabled":""}>Only differences</label>
+  const remembered=area.querySelector?.("#compare-pin")?.value??sessionPin();
+  const expanded=area.querySelector?.(".compare-delivery")?.open??Boolean(remembered);
+  area.innerHTML=`<div class="compare-bar"><strong>${escapeHTML(compareLabel(list[0]))} · ${list.length} of 4</strong><label class="check"><input id="only-differences" type="checkbox" ${checked?"checked":""} ${list.length<2?"disabled":""}>Only differences</label>
     <button type="button" class="text-link" id="clear-comparison">Clear all</button>
-    <a href="shop.html" class="text-link">${list.length<4?"Choose another style":"Continue shopping"}</a></div>
+    ${choices?'<a href="#more-styles" class="text-link">Add a similar style</a>':'<a href="shop.html" class="text-link">Continue shopping</a>'}</div>
     <details class="compare-delivery"><summary>Delivery for all selected styles</summary><label>Delivery PIN<input id="compare-pin" inputmode="numeric" maxlength="6" placeholder="Six-digit PIN"></label><small role="status"></small></details>
     <p class="compare-tip">Scroll across to compare. Gold highlights show differences.</p>
     <div class="compare-scroll" tabindex="0" role="region" aria-label="Comparison of selected styles">
-    <table class="compare-table"><thead><tr><th scope="col">${list.length} of 4 styles</th>${heading.join("")}</tr></thead>
-    <tbody><tr><th scope="row">Shop</th>${actions.join("")}</tr>${rows.join("")}</tbody></table></div>`;
+    <table class="compare-table"><thead><tr><th scope="col">Comparison parameter</th>${heading.join("")}</tr></thead>
+    <tbody><tr><th scope="row">Shop</th>${actions.join("")}</tr>${rows.join("")}</tbody></table></div><div id="more-styles">${choices}</div>`;
   for(const button of $$("[data-inspect]"))button.onclick=()=>{
     const p=productById(Number(button.dataset.inspect));
     inspectPhotos(p,{src:new URL(p.detailImage||p.image,document.baseURI).href,alt:p.name+" in "+p.colours[0]});
@@ -514,8 +634,20 @@ function comparePage(){
 function compareClick(e){
   const button=e.target.closest("[data-compare]");
   if(!button)return;
-  const id=Number(button.dataset.compare), list=unique(readList("compare").filter(n=>productById(n))).slice(-4);
+  const id=Number(button.dataset.compare),list=comparisonSelection(),p=productById(id);
+  if(!p?.verified)return;
   const removing=list.includes(id);
+  if(!removing&&list.length&&!eligiblePair(productById(list[0]),p)){
+    if($("#dialog")?.open)$("#dialog").close();
+    modal("Start a new comparison?",`<p>You’re comparing ${escapeHTML(compareLabel(productById(list[0])))}. Compare ${escapeHTML(p.name)} with similar styles in a new list.</p>
+      <div class="stack"><button type="button" class="btn" id="replace-comparison">Start new comparison</button>
+      <a class="text-link" href="compare.html">Keep current comparison</a></div>`);
+    $("#replace-comparison").onclick=()=>{
+      save("compare",[id]);$("#dialog").close();
+      if(page==="compare")comparePage();else location.href="compare.html";
+    };
+    return;
+  }
   if(!removing&&list.length>=4){
     if($("#dialog")?.open)$("#dialog").close();
     modal("Compare four pieces",'<p>Remove one item before adding another.</p><a class="btn" href="compare.html">View comparison</a>');return;}
@@ -523,6 +655,7 @@ function compareClick(e){
   if(page==="compare"&&(!button.closest||button.closest("#comparison")))return comparePage();
   for(const other of $$(`[data-compare="${id}"]`)){
     other.setAttribute("aria-pressed",String(!removing));other.textContent=removing?"Compare":"Remove";
+    other.setAttribute("aria-label",(removing?"Add to compare":"Remove from comparison")+" · "+p.name);
   }
   if(page==="compare")comparePage();
   if($("#dialog")?.open&&button.closest?.("#suggestions")){
@@ -662,52 +795,66 @@ function emailLink(label = "") {
 }
 function footer() {
   const group=(title,items)=>`<nav aria-label="${title}"><h3>${title}</h3>${items.map(([name,url])=>`<a href="${url}">${name}</a>`).join("")}</nav>`;
-  $("#footer").innerHTML = `<div class="wrap house-footer">
-    <div class="house-brand">${logo()}<span>Luxury Fashion for the Whole Family.</span><div><a href="account.html">My Account</a><a href="wishlist.html">Wishlist</a></div></div>
-    ${group("Shop",[["Shop All","shop.html"],["Style directory","collections.html"],["New Arrivals","shop.html?collection=New+Arrivals"],["Men’s Collection","men.html"],["Women’s Collection","women.html"],["Winter Collection","winter.html"],["Summer Collection","summer.html"],["Exclusive Collection","shop.html?collection=Exclusive+Collection"],["Special Offers","shop.html?collection=Special+Offers"],["Lookbook","lookbook.html"],["Compare","compare.html"]])}
-    ${group("Customer Care",[["Contact Us","contact.html"],["Track Your Order","tracking.html"],["Size Guide","size-guide.html"],["Frequently Asked Questions","faq.html"],["Shipping and Delivery Policy","shipping.html"],["Return and Refund Policy","returns.html"],["Cancellation Policy","cancellation.html"],["Private Appointments","contact.html?topic=appointment"],["Product Care","product-care.html"]])}
-    ${group("Corporate",[["About Us","about.html"],["Company Profile","investors.html#company"],["Investor Relations","investors.html"],["Franchise Opportunities","franchise.html"],["Business Partnerships","partnerships.html"],["Careers","careers.html"],["Wholesale &amp; Bulk Orders","wholesale.html"],["Partner Portal","admin.html#portal"]])}
-    <div class="house-connect"><h3>Stay Connected</h3>
-      ${phoneLink("Customer Care · +91 ")}${emailLink()}
-      <form id="newsletter"><label for="mailing">Email newsletter</label>
-        <div class="inline"><input id="mailing" type="email" name="email" autocomplete="email" placeholder="Email address" required maxlength="150"><button>Subscribe</button></div>
-        <small>Subscribe for collection news and private previews. Enter your email above to subscribe or unsubscribe.</small><button class="text-link mail-stop" type="submit" value="leave">Unsubscribe</button>
+  const utility=page==="utility";
+  $("#footer").innerHTML = `<div class="wrap rr-foot">
+    <div class="rr-signature">
+      <div>${logo()}<p>Luxury fashion for the whole family.</p></div>
+      <form id="newsletter">
+        <label for="mailing">Collection letters</label>
+        <p>Receive news of new collections and private previews.</p>
+        <div class="rr-mail"><input id="mailing" aria-label="Email address for collection letters" type="email" name="email" autocomplete="email" placeholder="Email address" required maxlength="150"><button type="submit">Subscribe</button></div>
+        <div class="rr-mail-tools"><button type="submit" value="leave">Unsubscribe</button>
+        <a href="${waLink("Please subscribe me to Royal Ranch collection updates on WhatsApp. I can reply STOP to unsubscribe.")}" target="_blank" rel="noopener noreferrer">Request WhatsApp updates</a></div>
         <p role="status"></p>
       </form>
-      <a class="subscribe-wa" href="${waLink("Please subscribe me to Royal Ranch collection updates on WhatsApp. I can reply STOP to unsubscribe.")}" target="_blank" rel="noopener noreferrer">${icon("whatsapp")} Subscribe on WhatsApp</a>
-      <small>Send the message to request updates. Reply STOP to opt out.</small>
     </div>
-    <nav class="house-social" aria-label="Social media"><h3>Social Media</h3>${socialLinks()}</nav>
-    <div class="house-settle">
-      <a class="secure-link" href="payment-policy.html">${icon("lock")} Secure checkout</a>
-      <div aria-label="Payment options"><span>${icon("qr")} UPI</span><span>${icon("bank")} Bank transfer</span><span>${icon("hosted")} Razorpay link</span></div>
-      <button class="text-link" type="button" id="back-top">Back to top</button>
+    <div class="rr-links">
+      ${group("Shop",[["Shop all","shop.html"],["New arrivals","shop.html?collection=New+Arrivals"],["Women","women.html"],["Men","men.html"],["Kids","kids.html"],["Footwear","footwear.html"],["Accessories","accessories.html"],["Collections","collections.html"],["Special offers","offers.html"]])}
+      ${group("Client care",[["My account","account.html"],["Wishlist","wishlist.html"],["Compare","compare.html"],["Track an order","tracking.html"],["Size guide","size-guide.html"],["Shipping","shipping.html"],["Returns &amp; refunds","returns.html"],["Cancellations","cancellation.html"],["Product care","product-care.html"]])}
+      ${group("Explore",[["About us","about.html"],["Lookbook","lookbook.html"],["Investors","investors.html"],["Franchise","franchise.html"],["Business partnerships","partnerships.html"],["Wholesale","wholesale.html"],["Partner portal","admin.html#portal"],["Careers","careers.html"],["Company profile","investors.html#company"]])}
+      <div class="rr-service">
+        <h3>Stay in touch</h3>
+        ${phoneLink("Customer care · +91 ")}${emailLink()}
+        <a href="contact.html">Contact us</a>
+        <a href="contact.html?topic=appointment">Private appointments</a>
+        <a href="faq.html">Frequently asked questions</a>
+        <nav aria-label="Social media" class="rr-networks"><h3>Social media</h3><div>${socialLinks()}</div></nav>
+      </div>
     </div>
-    <div class="house-fine"><span>© ${new Date().getFullYear()} Royal Ranch. All Rights Reserved.</span><span>Marketed by Elysian Threads Private Limited</span><span>CIN: ${escapeHTML(STORE.cin)}</span><span>GSTIN: ${STORE.gstin}</span>
+    <div class="rr-pay">
+      <h3>${icon("lock")} Secure Checkout</h3>
+      <div>${[["qr","UPI"],["bank","Bank Transfer"],["hosted","Razorpay Payment Link"]].map(([symbol,name])=>`<a href="payment-policy.html#${symbol}">${icon(symbol)}${name}</a>`).join("")}</div>
+    </div>
+    <nav class="rr-quick" aria-label="Quick navigation">
       <a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms &amp; Conditions</a>
-      <a href="payment-policy.html">Secure Payments</a><a href="grievance.html">Grievance Redressal</a></div>
+      <a href="payment-policy.html">Secure Payments</a><a href="grievance.html">Grievance Redressal</a>
+      <button type="button" id="back-top">Back to Top</button>
+    </nav>
+    <div class="rr-company">
+      <span>© ${new Date().getFullYear()} Royal Ranch. All Rights Reserved.</span><span>Marketed by Elysian Threads Private Limited</span>
+      <span>CIN: ${escapeHTML(STORE.cin)}</span><span>GSTIN: ${STORE.gstin}</span>
     </div>
-
-    <a class="floating" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp" href="${waLink("Hello Royal Ranch, I’d like help with the collection.")}">${icon("whatsapp")}</a>
+  </div>
+  ${utility?"":`<a class="floating" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp" href="${waLink("Hello Royal Ranch, I’d like help with the collection.")}">${icon("whatsapp")}</a>
     <button type="button" class="shop-help" aria-label="Ask Royal Ranch" aria-haspopup="dialog">${icon("chat")} Ask Royal Ranch</button>
-    <dialog id="dialog"></dialog><div id="notice" role="status"></div>`;
+    <dialog id="dialog"></dialog><div id="notice" role="status"></div>`}`;
   $("#back-top").onclick=()=>{
-    const start=$("#masthead")||$("#content");
-    start.tabIndex=-1;start.focus({preventScroll:true});
+    const start=$("#masthead")||$("#content")||$("main:not([hidden])");
+    if(start){start.tabIndex=-1;start.focus({preventScroll:true});}
     window.scrollTo({top:0,behavior:window.matchMedia?.("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
   };
-  $(".shop-help").onclick = shoppingChat;
+  if(!utility)$(".shop-help").onclick = shoppingChat;
   $("#newsletter").onsubmit=async event=>{
     event.preventDefault();
-    const form=event.currentTarget, msg=$("[role=status]",form), button=$("button",form);
-    button.disabled=true;
+    const form=event.currentTarget,msg=$("[role=status]",form),buttons=$$("button",form);
+    buttons.forEach(b=>b.disabled=true);
     try{
       const leaving=event.submitter?.value==="leave";
       await customerTool(leaving?"unsubscribe":"subscribe",{email:form.elements.email.value.trim(),consent:true});
       form.reset();
       msg.textContent=leaving?"You have been unsubscribed from collection emails.":"Thank you. Your newsletter request is saved.";
     }catch{msg.textContent="We couldn’t save your request. Please try the live store or contact customer care.";}
-    finally{button.disabled=false;}
+    finally{buttons.forEach(b=>b.disabled=false);}
   };
 }
 // Installed web apps have no regular browser toolbar. Only the standalone
@@ -903,8 +1050,8 @@ function canBuyNow(p) {
     p.colours.length > 0 && p.sizes.length > 0;
 }
 function compareButton(p){
-  const added=readList("compare").includes(p.id);
-  return `<button type="button" data-compare="${p.id}" aria-pressed="${added}">${added?"Remove":"Compare"}</button>`;
+  const added=comparisonSelection().includes(p.id);
+  return `<button type="button" data-compare="${p.id}" aria-label="${added?"Remove from comparison":"Add to compare"} · ${escapeHTML(p.name)}" aria-pressed="${added}">${added?"Remove":"Compare"}</button>`;
 }
 function card(p,choice) {
   const selected=choice?.colour && p.colours.includes(choice.colour) ? choice : null;
@@ -1257,9 +1404,7 @@ function productPage() {
   const previous = recent.filter(id => id !== p.id);
   recent = [p.id, ...previous].slice(0,8);
   save("recent", recent);
-  const related = products.filter(q => q.category === p.category && q.id !== p.id);
-  const relevance=q=>3*Number(q.collection===p.collection)+Number(q.colours[0]===p.colours[0])+Number(previous.includes(q.id));
-  related.sort((a,b) => relevance(b)-relevance(a) || Math.abs(a.id-p.id)-Math.abs(b.id-p.id));
+  const related=similarStyles(p).slice(0,4);
   area.innerHTML = `
     <nav class="crumb"><a href="shop.html">Shop</a> / <a href="${categoryLink(p.category)}">${p.category}</a> / ${escapeHTML(p.name)}</nav>
     <section class="product-main">
@@ -1284,20 +1429,24 @@ function productPage() {
           <small id="stock-note" role="status"></small><div class="stock-options"></div>
           ${canBuyNow(p) ? `<button class="btn buy-now" type="submit" value="checkout">Buy now</button>
             ${cart.length ? "<small>Buy now leaves other items in your bag.</small>" : ""}` : ""}
-          <div class="buy"><button class="btn" type="submit">${icon("bag")} Add to bag</button>${heart(p)}</div>
+          <div class="buy"><button class="btn" type="submit">${icon("bag")} Add to cart</button>${heart(p)}</div>
           <a target="_blank" rel="noopener noreferrer" class="btn outline" id="ask">${icon("whatsapp")} Ask a stylist</a>
         </form>
+        <div class="dispatch-note"><strong>Shipping Within 7 Days</strong>
+          <span>Dispatch target after payment and courier confirmation. Arrival depends on your PIN.</span>
+          <a href="payment-policy.html">${icon("lock")} Secure payment options</a></div>
         <form class="pin-form" id="postal-check"><label for="postcode">Check delivery PIN code</label>
           <div class="inline"><input id="postcode" name="pin" autocomplete="postal-code" inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="6" required placeholder="Six-digit PIN"><button>Check</button></div><small role="status"></small>
           <small>Postal directory · <a href="https://www.geonames.org/" rel="noopener" target="_blank">GeoNames</a> (CC BY 4.0)</small></form>
         <details><summary>Shipping &amp; returns</summary><p>Share your PIN code for a delivery estimate. Easy returns within 7 days of delivery. No exchanges. <a href="shipping.html">Shipping</a> · <a href="returns.html">Return information</a></p></details>
         <div class="style-links"><button type="button" id="share-product" class="text-link">Share product</button>${compareButton(p)}
+        <a class="text-link" href="compare.html">View comparison</a>
         <a class="text-link" href="contact.html?topic=appointment">Private shopping appointment</a></div>
         ${detailsHTML(p,escapeHTML)}
       </div>
     </section>
     ${reviewSection(p)}
-    <section class="section"><h2 class="ornament">You May Also Like</h2><div class="product-grid">${cards(related.slice(0,4))}</div></section>
+    ${related.length?`<section class="section"><h2 class="ornament">Similar styles</h2><div class="product-grid">${cards(related)}</div></section>`:""}
     ${previous.length ? `<section class="section"><h2 class="ornament">Recently Viewed</h2><div class="product-grid">${cards(previous.slice(0,4).map(productById))}</div></section>` : ""}`;
   if (info.verified && !directFile) productReviews(p.id);
   if($(".zoom img")?.tagName==="IMG")productGallery(p);
@@ -1307,6 +1456,7 @@ function productPage() {
   const lookup=()=>showPin($("#postcode").value,$("[role=status]",postal));
   postal.onsubmit=e=>{e.preventDefault();lookup();};
   postal.oninput=lookup;
+  if(sessionPin()){ $("#postcode").value=sessionPin();lookup(); }
   const form = $("#select-product");
   const requested=inventoryFor(p).find(v=>v.sku===params.get("sku"));
   if ((params.has("sku") && !requested) || (params.has("colour") && !p.colours.includes(params.get("colour")))) {
@@ -1541,7 +1691,7 @@ function renderBag() {
     view.innerHTML = empty("Your bag is empty", "Choose a piece from the collection to get started.");
     return;
   }
-  const priorPin=$("#bag-pin")?.value||"";
+  const priorPin=$("#bag-pin")?.value||sessionPin();
   const rows = cart.map((line, i) => {
     const p = productById(line.id);
     return `<article class="bag-item">
@@ -1825,6 +1975,7 @@ function checkout() {
       business.oninput=()=>buyerGstin.setCustomValidity("");
       invoiceRequested.onchange();
     }
+    if(!form.elements.pin.value)form.elements.pin.value=sessionPin();
     if(form.elements.pin.value)showPin(form.elements.pin.value,$("#delivery-check"));
     savedDelivery(form);
   }
@@ -2313,7 +2464,7 @@ async function savedDelivery(form) {
       form.elements.remember.checked=false;
       fillLocation({},true);
       if(row)showPin(row.pin,$("#delivery-check"));
-      else {pinRead++;$("#delivery-check").textContent="Enter a delivery PIN.";}
+      else {pinRead++;rememberPin("");$("#delivery-check").textContent="Enter a delivery PIN.";}
     }
     pick.onchange=apply;
     $("select",bill).onchange=e=>{
@@ -2522,6 +2673,7 @@ function inspectPhotos(p,main){
 
 navigation();
 footer();
+if(page!=="utility"){
 document.addEventListener("click",e=>{
   compareClick(e);
   const mega=$(".mega");
@@ -2564,12 +2716,16 @@ function refresh() {
     syncState();
     if(page==="compare")comparePage();
     else for(const button of $$("[data-compare]")){
-      const active=readList("compare").includes(Number(button.dataset.compare));
-      button.textContent=active?"Remove":"Compare";button.setAttribute("aria-pressed",String(active));
+      const active=comparisonSelection().includes(Number(button.dataset.compare));
+      button.textContent=active?"Remove":"Compare";
+      const item=productById(Number(button.dataset.compare));
+      if(item)button.setAttribute("aria-label",(active?"Remove from comparison":"Add to compare")+" · "+item.name);
+      button.setAttribute("aria-pressed",String(active));
     }
   }
 }
-window.addEventListener("pageshow", event => { if (event.persisted) refresh(); });
+window.addEventListener("pageshow", event => { if(event.persisted){refresh();restorePin();} });
 window.addEventListener("storage", e => { if (e.key?.startsWith("royal.")) refresh(); });
 
 if(page==="women-shoes" || page==="men-shoes")footwearEdit();
+}

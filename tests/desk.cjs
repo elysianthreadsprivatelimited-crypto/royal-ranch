@@ -586,6 +586,8 @@ test("Multi-state PIN and carrier replies keep remote and unserviceable areas di
    const quote={pin:"828110",currency:"INR",validUntil:Date.now()+300000,prepaid:true,standard:true,express:false,pickup:true,remoteRestricted:false,charge:0,dispatch:"2098-01-01",eta:"2098-01-03"};
    global.fetch=async()=>Response.json(quote);
    const yes=await api.deliveryResult(demo,quote.pin);assert.equal(yes.standard,true);assert.equal(yes.eta,quote.eta);assert.equal(yes.charge,0);
+   quote.remoteRestricted=true;
+   const restricted=await api.deliveryResult(demo,quote.pin);assert.equal(restricted.eta,null);assert.equal(restricted.charge,null);
    Object.assign(quote,{prepaid:false,standard:false,remoteRestricted:true});
    const no=await api.deliveryResult(demo,quote.pin);assert.equal(no.prepaid,false);assert.equal(no.eta,null);assert.equal(no.remote,true);
    quote.validUntil=1;

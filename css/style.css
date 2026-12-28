@@ -1333,3 +1333,100 @@ dialog.photo-view:not(.full-photo){width:min(95vw,1040px);height:min(92dvh,1024p
 .phone-page #footer .service-index,.desk #footer .service-index{display:flex;flex-wrap:wrap;gap:.5rem 1.65rem;padding-block:1rem;border-bottom:1px solid #504535}
 .phone-page #footer a,.desk #footer a{color:#f1d19a;display:inline-flex;align-items:center;min-height:44px}
 .phone-page #footer .house-fine,.desk #footer .house-fine{margin-top:1.25rem}
+
+/* The same footer is rendered on storefront, help, install and team pages. */
+#footer .rr-foot{
+  --trim:#494135;--accent:#e7cb98;
+  display:grid;grid-template-columns:minmax(0,1fr);font:400 1rem/1.5 Jost,Arial,sans-serif;
+  color:#f5f1ea;overflow-wrap:anywhere
+}
+#footer .rr-foot :focus-visible{outline:2px solid #ffd590;outline-offset:3px}
+#footer .rr-foot a,#footer .rr-foot button{
+  color:inherit;display:inline-flex;align-items:center;min-height:44px;gap:.65rem;
+  max-width:100%;transition:color .2s,border-color .2s
+}
+#footer .rr-foot a:hover,#footer .rr-foot button:hover{
+  color:var(--accent);text-decoration:underline;text-underline-offset:.32rem
+}
+#footer .rr-foot h3,#footer .rr-foot label{
+  color:var(--accent);font:500 .81rem/1.4 Jost,Arial,sans-serif;letter-spacing:.16em;
+  text-transform:uppercase;margin:0 0 .85rem
+}
+.rr-signature,.rr-links,.rr-pay,.rr-quick{display:grid;grid-template-columns:minmax(0,1fr);border-bottom:1px solid var(--trim)}
+.rr-signature{align-items:center;gap:2rem;padding-bottom:1.7rem}
+#footer .rr-signature .logo{width:clamp(134px,14vw,186px)}
+#footer .rr-signature p{color:#e0dad0;margin:.45rem 0 0}
+#footer .rr-signature>div p{font:500 clamp(1.55rem,2.25vw,2.6rem)/1.13 var(--title);text-wrap:balance;color:#fff6e6}
+#footer .rr-signature form{margin:0;display:block;min-width:0}
+#footer .rr-mail{display:flex;border-bottom:1px solid #ad925e;align-items:center;gap:.65rem;margin-top:.7rem}
+#footer .rr-mail input{padding:.5rem 0;background:none;color:#fff;border:0;font:inherit;min-width:0}
+#footer .rr-mail input::placeholder{color:#c5bfb4}
+#footer .rr-mail button{color:var(--accent);font-weight:500;padding-inline:.4rem}
+#footer .rr-mail-tools{display:flex;flex-wrap:wrap;gap:0 1.45rem;font-size:.92rem;color:#d6cfc2}
+#footer .rr-signature [role=status]:empty{display:none}
+.rr-links{padding-block:clamp(2rem,4vw,4rem);grid-template-columns:repeat(2,minmax(0,1fr));gap:2rem 1rem}
+.rr-links>*,.rr-networks{display:flex;align-items:flex-start;flex-direction:column;min-width:0}
+.rr-service{grid-column:1/-1}
+#footer .rr-links a{line-height:1.3;padding-block:.32rem}
+.rr-networks{margin-top:1.65rem;width:100%}
+.rr-networks>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1rem;width:100%}
+#footer .rr-networks a{font-size:.94rem;gap:.55rem}
+#footer .rr-foot .icon{color:var(--accent);width:20px;height:20px;flex-shrink:0}
+#footer .rr-pay{padding-block:1.6rem;gap:1rem;align-items:center}
+#footer .rr-pay h3{display:flex;align-items:center;gap:.65rem;margin:0}
+.rr-pay>div,.rr-quick,.rr-company{display:flex;align-items:center;flex-wrap:wrap}
+.rr-pay>div{gap:.55rem}
+#footer .rr-pay a{padding:.5rem .85rem;border:1px solid #63553e;font-size:.94rem}
+#footer .rr-pay a:hover{border-color:var(--accent)}
+.rr-quick{gap:0 1.65rem;padding-block:1.15rem}
+#footer .rr-quick #back-top{color:var(--accent);gap:.75rem}
+#footer .rr-quick #back-top::after{content:"";width:.57rem;height:.57rem;border-top:1px solid;border-left:1px solid;transform:translateY(.12rem) rotate(45deg)}
+#footer .rr-company{font-size:.89rem;gap:.55rem 1.3rem;color:#d0cbc2;padding-top:1.55rem}
+@media(min-width:43rem){
+  .rr-signature{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+  .rr-links{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rr-service{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 2rem;justify-items:start}
+  .rr-service>a,.rr-service>h3{grid-column:1}
+  .rr-networks{grid-column:2;grid-row:1/7;margin:0;align-self:start}
+  .rr-quick #back-top{margin-left:auto}
+}
+@media(min-width:62rem){
+  .rr-signature{grid-template-columns:1fr minmax(0,35rem)}
+  .rr-links{grid-template-columns:1fr 1fr 1.12fr minmax(20rem,1.7fr);column-gap:clamp(1rem,3vw,4rem)}
+  .rr-service{display:flex;grid-column:auto}
+  .rr-networks{margin-top:1.6rem}
+  .rr-pay{display:flex;justify-content:space-between;flex-wrap:wrap}
+  .rr-company{justify-content:space-between}
+}
+@media(max-width:22rem){.rr-links,.rr-networks>div{grid-template-columns:minmax(0,1fr)}}
+
+/* Comparison, delivery and service information */
+.compare-start>p,.compare-first p{max-width:52ch;color:var(--muted)}
+.compare-picks{padding-top:clamp(1.75rem,4vw,3.4rem)}
+.compare-picks h2,.compare-first h2{font:500 clamp(1.95rem,3.4vw,3.3rem)/1.05 var(--title);margin:0 0 1.35rem}
+.compare-picks>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.65rem var(--gap)}
+.compare-picks article{display:flex;flex-direction:column;align-items:start;border-bottom:1px solid var(--line);padding-bottom:.7rem}
+.compare-picks a{display:block;margin-bottom:auto;width:100%}
+.compare-picks a span,.compare-picks strong{display:block}
+.compare-picks small{display:block;color:var(--bronze);font-size:.81rem;margin-block:.85rem .35rem}
+.compare-picks strong{font:500 clamp(1.36rem,2vw,1.85rem)/1.1 var(--title);margin-bottom:.5rem}
+.compare-first{display:grid;align-items:center;grid-template-columns:minmax(6rem,30%) minmax(0,1fr);gap:var(--gap);border-block:1px solid var(--line);padding-block:1.4rem}
+.compare-picks img,.compare-first img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:center top;background:var(--paper)}
+.compare-first>a{max-width:13rem}
+.compare-first h2{margin-bottom:.5rem}
+.compare-picks button,.compare-first button,.compare-bar button{min-height:44px;text-align:left}
+.compare-scroll:focus-visible{outline:2px solid var(--bronze);outline-offset:3px}
+.compare-table thead strong{display:block;font-family:var(--title);font-size:1.28rem}
+.compare-table thead a:hover strong{text-decoration:underline;text-underline-offset:.25rem}
+.compare-delivery label{display:grid;max-width:21rem;gap:.45rem}
+.dispatch-note{display:grid;gap:.25rem;line-height:1.42;margin-top:1.4rem;border-top:1px solid var(--line);padding-top:1.2rem}
+.dispatch-note span{color:var(--muted)}
+.dispatch-note a,.change-pin{display:inline-flex;align-items:center;gap:.55rem;min-height:44px;justify-self:start;color:#75501a;text-decoration:underline;text-underline-offset:.25rem}
+.dispatch-note svg{width:18px;height:18px}
+.pin-panel{background:#f6f1e8;padding:1.1rem;margin-block:.7rem;overflow-wrap:anywhere}
+.pin-line b{max-width:100%;margin-left:auto}
+.care-contact dl.care-timeline{margin:0;padding-bottom:0;border-bottom:none;padding-left:1.1rem;border-left:1px solid var(--gold)}
+.care-timeline dt{font-weight:500}
+@media(min-width:47rem){.compare-picks>div{grid-template-columns:repeat(4,minmax(0,1fr))}.compare-first{grid-template-columns:13rem 1fr;gap:2.5rem}}
+@media(max-width:40rem){.compare-table thead strong{font-size:1.08rem}.compare-table .btn{font-size:.85rem}.compare-table thead th{padding-block:.55rem}.compare-first h2{font-size:1.6rem}}
+@media(prefers-reduced-motion:reduce){#footer .rr-foot a,#footer .rr-foot button{transition:none}}

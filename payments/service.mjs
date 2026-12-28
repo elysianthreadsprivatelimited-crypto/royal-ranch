@@ -413,10 +413,10 @@ async function deliveryResult(env,pin){
         info.standard=typeof q.standard==="boolean"?q.standard:null;
         info.remote=typeof q.remoteRestricted==="boolean"?q.remoteRestricted:null;
         for(const k of ["express","pickup"])if(typeof q[k]==="boolean")info[k]=q[k];
-        if(q.prepaid&&real(q.dispatch)&&real(q.eta)&&q.dispatch>=today&&q.eta>=q.dispatch){
+        if(q.prepaid&&info.standard!==false&&info.remote!==true&&real(q.dispatch)&&real(q.eta)&&q.dispatch>=today&&q.eta>=q.dispatch){
           info.dispatch=q.dispatch;info.eta=q.eta;info.days=(Date.parse(q.eta)-Date.parse(today))/86400000;
         }
-        if(q.prepaid&&Number.isSafeInteger(q.charge)&&q.charge>=0&&q.charge<=100000)info.charge=q.charge;
+        if(q.prepaid&&info.standard!==false&&info.remote!==true&&Number.isSafeInteger(q.charge)&&q.charge>=0&&q.charge<=100000)info.charge=q.charge;
       }
     }
   }catch{/* Only directory information is available during an outage. */}

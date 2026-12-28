@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const read = name => fs.readFileSync(__dirname + "/../" + name, "utf8");
 const {products, winterIds, winterProducts, summerIds, summerProducts, productInfo, productPriceHTML} = require("../js/products.js");
-const scripts = read("js/products.js") + "\n" + read("js/main.js").split("\nnavigation();")[0];
+const scripts = read("js/postcodes.js")+"\n"+read("js/products.js") + "\n" + read("js/main.js").split("\nnavigation();")[0];
 
 test("Winter cards use the same product links and prices as the rest of the store", () => {
   const html = read("winter.html");
@@ -336,13 +336,13 @@ test("Compare shows four unique styles, highlights differences, disables unavail
   const html=client.evaluate(`
     $("#comparison").querySelector=()=>null;
     $(".compare-scroll").classList={toggle(){}};
-    save("compare",[1,2,3,4]);
+    save("compare",[1,13,24,31]);
     for(const v of inventoryFor(productById(1)))availableUnits.set(v.sku,0);
     comparePage();$("#comparison").innerHTML`);
   assert.equal((html.match(/data-compare=/g)||[]).length,4);
   assert.equal((html.match(/data-bag-first=/g)||[]).length,3);
   for(const label of ["RR-001","Stock","different","Buy now","Size alerts","Delivery","Verified reviews"])assert.ok(html.includes(label));
-  assert.equal(client.evaluate('compareClick({target:{closest:()=>({dataset:{compare:"2"}})}});readList("compare").length'),3);
+  assert.equal(client.evaluate('compareClick({target:{closest:()=>({dataset:{compare:"13"}})}});readList("compare").length'),3);
 });
 test("All seven departments and seasonal collections reuse the master record and offer permitted actions",()=>{
   const client=buyer("https:");
@@ -394,7 +394,7 @@ test("Shoe and premium edits, comparison controls and cart PIN are shared",()=>{
  const client=buyer("https:",[],"compare");
  const html=client.evaluate(`
   $("#comparison").querySelector=()=>null;$(".compare-scroll").classList={toggle(){}};
-  save("compare",[1,2,3,4]);comparePage();$("#comparison").innerHTML`);
+  save("compare",[1,13,24,31]);comparePage();$("#comparison").innerHTML`);
  for(const label of ["Clear all","Only differences","Not specified","Heel type","Inner material","Product description","Care instructions","Comfort features"])assert.ok(html.includes(label),label);
  assert.equal(client.evaluate('$("#clear-comparison").onclick();readList("compare").length'),0);
  const p=products[0],cart=buyer("https:",[{id:p.id,qty:1,colour:p.colours[0],size:p.sizes[0]}],"cart");
@@ -404,7 +404,7 @@ test("Comparison zoom, postal address formatting, grievance, footer and tax cont
  const client=buyer("https:",[],"compare");
  const html=client.evaluate(`
   $("#comparison").querySelector=()=>null;$(".compare-scroll").classList={toggle(){}};
-  save("compare",[1,2,3,4]);comparePage();$("#comparison").innerHTML`);
+  save("compare",[1,13,24,31]);comparePage();$("#comparison").innerHTML`);
  assert.equal((html.match(/data-inspect=/g)||[]).length,4);
  assert.equal(client.evaluate('completeStreet({address:"Apt 3, Kochi", city:"Kochi", district:"Ernakulam", region:"Kerala"})'),"Apt 3, Kochi, Ernakulam, Kerala");
  const grievance=read("grievance.html");
@@ -412,4 +412,73 @@ test("Comparison zoom, postal address formatting, grievance, footer and tax cont
  for(const term of ["tel:+919973010775","mailto:ayush769kumar@gmail.com","48 hours","one month","supporting","care-tracker"])assert.ok(grievance.toLowerCase().includes(term));
  const footer=client.evaluate('footer();$("#footer").innerHTML');
  for(const word of ["newsletter","back-top","grievance.html","privacy.html","payment-policy.html","terms.html","20AAICE2786L1ZG","U74101JH2024PTC022913"])assert.ok(footer.includes(word));
+});
+
+test("Suggestions respect the use and audience of every style, including handbags and sneakers",()=>{
+  const client=buyer("https:",[],"compare");
+  assert.equal(client.evaluate(`products.every(p=>{
+    const matches=similarStyles(p);
+    return new Set(matches.map(q=>q.id)).size===matches.length && matches.every((q,i)=>{
+      if(q.id===p.id||q.category!==p.category||shoeDepartment(p)!==shoeDepartment(q))return false;
+      if(styleGroup(p)==="Handbags"&&styleGroup(q)!=="Handbags")return false;
+      if(/sneakers/i.test(styleGroup(p))&&!/sneakers/i.test(styleGroup(q)))return false;
+      return !i||styleSimilarity(p,matches[i-1])>=styleSimilarity(p,q);
+    });
+  })`),true);
+  assert.equal(client.evaluate('comparisonStart().length'),4);
+  assert.equal(client.evaluate(`save("compare",[1,1,2,13,3,24,31,100]);comparisonSelection().join(",")`),"1,13,24,31");
+  assert.equal(client.evaluate(`
+    $("#comparison").querySelector=()=>null;$(".compare-scroll").classList={toggle(){}};
+    compareClick({target:{closest:()=>({dataset:{compare:"2"}})}});
+    readList("compare").join(",")`),"1,1,2,13,3,24,31,100");
+  assert.equal(client.evaluate('$("#replace-comparison").onclick();comparisonSelection().join(",")'),"2");
+  for(const n of [2,3,4]){
+    const html=client.evaluate(`save("compare",[1,13,24,31].slice(0,${n}));comparePage();$("#comparison").innerHTML`);
+    assert.equal((html.match(/data-inspect=/g)||[]).length,n);
+    for(const label of ["Brand","Product category","Product colour","MRP","Selling price","Discount","Material","Available sizes","Product specifications","Stock availability","Shipping timeline","Estimated delivery","Customer ratings","Return eligibility","Add to cart","Buy now"])assert.ok(html.includes(label),label);
+  }
+});
+
+test("Session PIN is editable, ignores stale replies and never promises delivery on a postal match",async()=>{
+  const flow=buyer("https:",[],"product");
+  flow.evaluate(`
+    const pins=new Map(),sessionStorage={getItem:key=>pins.get(key),setItem:(k,v)=>pins.set(k,v),removeItem:k=>pins.delete(k)};
+    const output=$("#status"),control=$("#postcode");
+    control.focus=()=>{};control.dispatchEvent=()=>showPin(control.value,output);
+    const Event=function(){};
+    let delayed;customerTool=async(_,d)=>d.pin==="110001"?new Promise(resolve=>delayed=resolve):
+      {pin:d.pin,area:"Mumbai",state:"Maharashtra",source:"directory",prepaid:null};
+    const slow=showPin("110001",output);
+  `);
+  await flow.evaluate('showPin("400001",output)');
+  await flow.evaluate('delayed({pin:"110001",area:"Delhi"});slow');
+  assert.equal(flow.evaluate('sessionPin()'),"400001");
+  assert.match(flow.evaluate('output.innerHTML'),/Mumbai.*400001/s);
+  assert.match(flow.evaluate('output.innerHTML'),/cannot currently be confirmed/);
+  assert.equal(flow.evaluate('$(".change-pin").onclick();sessionPin()'),"");
+  assert.equal(flow.evaluate('showPin("000000",output);output.textContent.startsWith("PIN not listed")'),true);
+  await flow.evaluate(`customerTool=async(_,d)=>({pin:d.pin,source:"Courier",area:"Delhi",standard:false,prepaid:false,eta:"2098-01-03"});showPin("110001",output)`);
+  assert.match(flow.evaluate('output.innerHTML'),/Delivery is unavailable/);
+  assert.doesNotMatch(flow.evaluate('output.innerHTML'),/2098/);
+  await flow.evaluate(`customerTool=async(_,d)=>({pin:d.pin,source:"Courier",area:"Delhi",standard:true,prepaid:true,eta:"2098-01-03",charge:0});showPin("110001",output)`);
+  assert.match(flow.evaluate('output.innerHTML'),/Prepaid delivery available.*2098.*Included/s);
+  assert.equal(flow.evaluate('pins.size'),1);
+});
+
+test("The shared footer labels the founder and links all eight networks, payment help and consumer rights",()=>{
+  for(const route of ["product","compare","utility","grievance","cart","checkout"]){
+    const flow=buyer("https:",[],route);
+    const footer=flow.evaluate('footer();$("#footer").innerHTML');
+    assert.equal(flow.evaluate('Object.keys(STORE.social).length'),8);
+    assert.equal(flow.evaluate('Object.values(STORE.social).every(url=>$("#footer").innerHTML.includes(url))'),true);
+    for(const part of ["LinkedIn · Founder","Secure Checkout","Privacy Policy","Terms &amp; Conditions","Back to Top","Grievance Redressal"])assert.ok(footer.includes(part),part);
+    for(const id of ["qr","bank","hosted"]){
+      assert.ok(footer.includes("payment-policy.html#"+id));
+      assert.ok(read("payment-policy.html").includes('id="'+id+'"'));
+    }
+  }
+  const grievance=read("grievance.html");
+  assert.match(grievance,/Ayush Kumar Sharma/);
+  assert.doesNotMatch(grievance,/Sahrma|National Consumer Helpline/);
+  assert.match(read("terms.html"),/National Consumer Helpline/);
 });
