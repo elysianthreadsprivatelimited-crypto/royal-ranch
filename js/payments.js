@@ -49,3 +49,15 @@ function canOrder(lines, catalogue) {
       line.qty <= (item.stock?.[item.colours.indexOf(line.colour)]?.[item.sizes.indexOf(line.size)] ?? 0);
   });
 }
+
+// GST check character validation detects typing errors. It cannot verify registration.
+function validTaxNumber(value){
+  if(typeof value!=="string"||!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(value))return false;
+  const alphabet="0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  let sum=0;
+  for(let i=0;i<14;i++){
+    const term=alphabet.indexOf(value[i])*(i%2?2:1);
+    sum+=Math.floor(term/36)+(term%36);
+  }
+  return alphabet[(36-sum%36)%36]===value[14];
+}

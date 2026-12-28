@@ -3,7 +3,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const browser = fs.existsSync(path.join(__dirname, "../js/products.js")) ? "js" : "dist/client/js";
-const parts = [browser + "/postcodes.js", browser + "/products.js", browser + "/payments.js", "payments/reviews.mjs", "payments/desk.mjs", "payments/customers.mjs", "payments/commerce.mjs", "payments/locations.mjs", "payments/service.mjs", "payments/worker.mjs"];
+const parts = [browser + "/postcodes.js", browser + "/products.js", browser + "/payments.js", "payments/reviews.mjs", "payments/desk.mjs", "payments/customers.mjs", "payments/commerce.mjs", "payments/locations.mjs", "payments/service.mjs", "payments/grievances.mjs", "payments/worker.mjs"];
 const source = parts.map(file => fs.readFileSync(path.join(__dirname, "..", file), "utf8")).join("\n");
 // On asset-first hosts, keep these templates outside the public asset directory.
 // The Worker supplies current stock and prevents caching of private page shells.

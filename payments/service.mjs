@@ -100,15 +100,25 @@ async function requestReturn(env,row,reason){
 }
 
 
-// Retail, intra-India, tax-inclusive B2C orders only. Exact rates are supplied as
+// Domestic tax-inclusive sales. Business sales require separate order approval. Exact rates are supplied as
 // basis points (1/100th of a percent) for each verified SKU. All math in paise.
 function fiscalData(env,row){
   const t=settings(env,"RR_GST_PROFILE"), d=JSON.parse(row.details);
-  if(t.approved!==true||t.gstin!=="20AAICE2786L1ZG"||t.type!=="domestic-b2c-inclusive"||!row.paid||closedSale(row)||row.refund||
+  if(t.approved!==true||t.gstin!=="20AAICE2786L1ZG"||!["domestic-b2c-inclusive","domestic-inclusive"].includes(t.type)||!row.paid||closedSale(row)||row.refund||
      !/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(t.gstin||"")||
      !deskText(t.address,400,15)||!deskText(t.declaration,240,3)||!d.items?.length||!d.customer||!d.address)return;
+  // The store cannot issue an e-invoice or apply a legal signature automatically.
+  // Never infer a business customer's tax treatment from a typed GSTIN.
+  if(t.requiresSignature===true||t.requiresIRN===true||d.shippingPaise||row.stage==="Return requested")return;
+  const business=Boolean(d.buyerGstin||d.business);
+  const approval=t.businessApprovals?.[row.reference];
+  if(business&&(t.type!=="domestic-inclusive"||!validTaxNumber(d.buyerGstin)||!deskText(d.business,100,1)||
+    !deskText(d.billing,620,8)||approval?.gstin!==d.buyerGstin||approval.name!==d.business||
+    approval.totalPaise!==row.total_paise||approval.approved!==true||approval.requiresIRN!==false||
+    approval.requiresSignature!==false||approval.regularDomestic!==true))return;
   const supply=t.destinations?.[d.address.match(/\b\d{6}$/)?.[0]];
   if(!supply||!/^\d{2}$/.test(supply.code)||!deskText(supply.state,50,2)||!Array.isArray(t.interstate))return;
+  if(business&&(approval.placeOfSupply!==supply.code||supply.code!==d.buyerGstin.slice(0,2)))return;
   const local=supply.code===t.gstin.slice(0,2);
   if(!local&&!t.interstate.includes(supply.code))return;
   if(local&&t.stateTax!=="SGST")return;
@@ -125,15 +135,27 @@ function fiscalData(env,row){
     const amount=share-prior;prior=share;
     const base=Math.round(amount*10000/(10000+rule.rateBps)), tax=amount-base;
     const cgst=local?Math.floor(tax/2):0;
-    lines.push({name:it.name,sku:it.sku,qty:it.qty,mrp:it.originalPrice*100,hsn:rule.hsn,
+    lines.push({name:it.name,sku:it.sku,qty:it.qty,mrp:it.originalPrice*100,unit:it.price*100,hsn:rule.hsn,
       discount:it.originalPrice*it.qty*100-amount,base,rate:rule.rateBps/100,
       cgst,sgst:local?tax-cgst:0,igst:local?0:tax,amount});
   }
-  const snapshot={gstin:t.gstin,address:t.address,buyer:d.customer,bill:(d.billing||d.address).replaceAll(" · ",", "),
+  const snapshot={gstin:t.gstin,cin:"U74101JH2024PTC022913",address:t.address,
+    channel:row.source==="online"?"Razorpay":"Manual payment / bank verified",shipping:0,
+    ...(business?{customerGstin:d.buyerGstin,company:d.business}:{}),
+    signatory:t.signatory||"",buyer:d.customer,bill:(d.billing||d.address).replaceAll(" · ",", "),
     ship:d.address.replaceAll(" · ",", "),supply:supply.code+" "+supply.state,local,lines,total:row.total_paise,declaration:t.declaration};
   // No replacement characters on a statutory document. Unsupported scripts require manual handling.
   if(/[^\x20-\x7E]/.test(JSON.stringify(snapshot)))return;
   return snapshot;
+}
+async function issueReviewedInvoice(env,d){
+  if(!referenceOK(d.reference))return deskBad();
+  const r=await liveRow(env.DB,d.reference);
+  if(!r||!r.paid||closedSale(r)||r.refund||!fiscalData(env,r))
+    return deskError(409,"Check the approved billing profile, product tax rules, place of supply and any accountant approval.");
+  await issueInvoice(env,r);
+  const doc=await one(env.DB,"SELECT fiscal,id FROM royal_tax_docs WHERE reference=?",d.reference);
+  return doc?json({number:invoiceNumber(doc)}):deskError(409,"This order still needs review.");
 }
 async function issueInvoice(env,row){
   const t=fiscalData(env,row);if(!t)return;
@@ -151,37 +173,46 @@ function taxPDF(t){
   const pages=[];let buf="",y=0;
   function text(x,yy,line,font=10,bold=false){buf+=`BT /${bold?"B":"R"} ${font} Tf ${x} ${yy} Td (${escape(line)}) Tj ET\n`;}
   function start(){
-    buf="0.09 0.09 0.10 rg\n";y=741;
-    text(40,799,"ROYAL RANCH",20,true);text(371,801,"TAX INVOICE    "+n,12,true);
+    // Royal Ranch wing mark from images/royal-ranch-logo.svg as PDF vector paths.
+    buf="q 0.64 0.45 0.18 rg 0.065 0 0 -0.065 38 822 cm 30.50 75.50 m 256.00 75.50 l 297.00 75.50 329.50 108.00 329.50 149.00 c 329.50 221.50 l 339.50 221.50 l 339.50 246.50 l 285.00 246.50 l 264.00 246.50 250.50 233.50 250.50 213.50 c 250.50 166.00 l 250.50 157.67 246.50 153.50 238.50 153.50 c 110.00 153.50 l 98.00 153.50 87.00 143.00 85.00 129.00 c 253.50 129.00 l 267.00 129.00 275.50 138.50 275.50 151.00 c 275.50 210.00 l 275.50 217.67 279.33 221.50 287.00 221.50 c 305.00 221.50 l 305.00 149.00 l 305.00 122.00 283.00 100.00 256.00 100.00 c 56.00 100.00 l 43.00 100.00 32.50 89.00 30.50 75.50 c h f* 142.00 183.00 m 219.00 183.00 l 220.33 183.00 221.00 183.67 221.00 185.00 c 221.00 212.00 l 221.00 247.00 249.00 276.00 285.50 276.00 c 285.50 301.00 l 236.00 301.00 196.50 261.00 196.50 212.00 c 196.50 207.50 l 168.00 207.50 l 155.00 207.50 145.00 197.00 142.00 183.00 c h f* 762.50 75.50 m 540.50 75.50 l 500.00 75.50 467.50 108.00 467.50 149.00 c 467.50 276.00 l 438.00 276.00 l 438.00 265.50 l 413.50 265.50 l 413.50 370.50 l 450.00 370.50 479.00 353.00 490.50 319.50 c 464.50 319.50 l 458.83 331.17 450.00 339.33 438.00 344.00 c 438.00 300.50 l 510.50 300.50 l 560.00 300.50 599.50 261.00 599.50 212.00 c 599.50 207.50 l 630.00 207.50 l 642.00 207.50 651.50 197.00 654.50 183.00 c 577.00 183.00 l 575.67 183.00 575.00 183.67 575.00 185.00 c 575.00 212.00 l 575.00 247.50 546.50 276.00 510.50 276.00 c 492.00 276.00 l 492.00 246.50 l 512.00 246.50 l 532.50 246.50 546.00 233.00 546.00 213.50 c 546.00 166.00 l 546.00 157.67 550.00 153.50 558.00 153.50 c 683.50 153.50 l 697.00 153.50 706.00 143.00 708.50 129.00 c 543.50 129.00 l 528.50 129.00 521.00 136.67 521.00 152.00 c 521.00 210.00 l 521.00 217.67 517.00 221.50 509.00 221.50 c 492.00 221.50 l 492.00 149.00 l 492.00 122.00 513.50 100.00 540.50 100.00 c 737.50 100.00 l 750.00 100.00 760.50 89.00 762.50 75.50 c h f* 359.00 76.00 m 363.00 75.67 368.67 75.50 376.00 75.50 c 411.00 75.50 438.00 102.00 438.00 137.50 c 438.00 221.50 l 448.50 221.50 l 448.50 246.50 l 383.50 246.50 l 383.50 276.00 l 394.50 276.00 l 394.50 300.50 l 329.00 300.50 l 332.50 321.00 341.00 336.00 359.00 344.00 c 359.00 319.50 l 383.50 319.50 l 383.50 370.50 l 338.00 370.50 304.50 336.50 304.50 293.50 c 304.50 265.50 l 329.00 265.50 l 329.00 276.00 l 359.00 276.00 l 359.00 76.00 l h 383.50 100.50 m 383.50 221.50 l 413.50 221.50 l 413.50 137.50 l 413.50 117.83 403.50 105.50 383.50 100.50 c h f* Q\n0.09 0.09 0.10 rg\n";y=731;
+    text(99,799,"ROYAL RANCH",18,true);text(334,801,"TAX INVOICE    "+n,12,true);
     text(40,775,"Elysian Threads Private Limited",12,true);
-    text(371,776,"Date "+indiaDay(t.issued*1000)+"    /    Page "+(pages.length+1));
-    text(40,757,"GSTIN "+s.gstin+"      |      INR");
+    text(334,776,"Date "+indiaDay(t.issued*1000)+"    /    Page "+(pages.length+1));
+    text(40,757,"GSTIN "+s.gstin+"    /    CIN "+(s.cin||"U74101JH2024PTC022913")+"    /    INR",9);
+    buf+="0.64 0.45 0.18 RG 0.6 w 40 745 m 553 745 l S\n";
   }
   function room(h){if(y-h<42){pages.push(buf);start();}}
   function row(label,v){
-    const parts=escape(String(v).replace(/\s+/g," ")).replace(/\\([\\()])/g,"$1").match(/.{1,76}/g)||[""];
+    const parts=String(v).replace(/\s+/g," ").match(/.{1,46}/g)||[""];
     for(const [i,part] of parts.entries()){
       room(18);text(40,y,i?"":label,10,true);text(153,y,part,9);y-=15;
     }
   }
   start();y-=12;
   row("Registered office",s.address);row("Order",t.reference);row("Customer",s.buyer);
+  if(s.company)row("Recipient",s.company);
+  if(s.customerGstin)row("Customer GSTIN",s.customerGstin);
   row("Bill to",s.bill);row("Ship to",s.ship);row("Place of supply",s.supply);
+  row("Payment", (s.channel||"Verified payment")+" / Paid");
   y-=10;
   for(const line of s.lines){
-    room(84);
-    text(40,y,line.sku+"   "+line.name,11,true);y-=17;
+    room(145);
+    row("SKU "+line.sku,line.name);
     row("HSN "+line.hsn,"Quantity "+line.qty+"  x  MRP "+money(line.mrp)+"     Discount "+money(line.discount));
+    row("Sale price / unit",money(line.unit??((line.amount+line.discount)/line.qty)));
     row("Taxable amount",money(line.base)+"     "+(s.local?
       "CGST "+line.rate/2+"% "+money(line.cgst)+"     SGST "+line.rate/2+"% "+money(line.sgst):
       "IGST "+line.rate+"% "+money(line.igst)));
     row("Line total",money(line.amount));y-=12;
   }
-  room(145);
+  room(190);
   const sum=key=>money(s.lines.reduce((a,l)=>a+l[key],0));
   row("Taxable total",sum("base"));row("Tax totals","CGST "+sum("cgst")+"   SGST "+sum("sgst")+"   IGST "+sum("igst"));
+  row("Shipping",money(s.shipping||0));
   row("Total discount",sum("discount"));y-=6;text(40,y,"Invoice total   INR "+money(s.total),14,true);y-=25;
-  row("Declaration",s.declaration);pages.push(buf);
+  row("Declaration",s.declaration);
+  if(s.signatory)row("Authorised by",s.signatory);
+  pages.push(buf);
   const objects=["<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids ["+pages.map((_,i)=>(5+i*2)+" 0 R").join(" ")+"] /Count "+pages.length+" >>",
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>","<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>"];
@@ -244,7 +275,8 @@ async function sendNotice(env,job,row,d){
     url="https://api.resend.com/emails";
     options.headers={Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"rr-"+job.id+"-"+job.reference};
     const mail={from:cfg.from,to:[d.email],subject:"Royal Ranch | "+job.event,
-      text:[variables[1],"Royal Ranch · "+job.reference,"Total INR "+variables[2],variables[3],"https://royalranchluxury.shop/tracking"].join("\n")};
+      text:[variables[1],"Royal Ranch · "+job.reference,"Total INR "+variables[2],variables[3],"https://royalranchluxury.shop/tracking",
+        "Marketed by Elysian Threads Private Limited","GSTIN 20AAICE2786L1ZG · CIN U74101JH2024PTC022913"].join("\n")};
     if(job.event==="Paid"){
       const doc=await one(env.DB,"SELECT * FROM royal_tax_docs WHERE reference=?",job.reference);
       if(doc)mail.attachments=[{filename:"Royal-Ranch-"+doc.id+".pdf",content:btoa(taxPDF(doc))}];
@@ -311,7 +343,7 @@ async function importCampaign(db,d){
 }
 async function operations(env){
   const db=env.DB,day=indiaDay(Date.now());
-  const [metrics,sales,tax,events,delivery,pending,last,payment,refund,docs]=await Promise.all([
+  const [metrics,sales,tax,events,delivery,pending,last,payment,refund,docs,requests]=await Promise.all([
     staffRows(db,"SELECT kind,sum(n) n FROM royal_activity WHERE day=? GROUP BY kind",day),
     one(db,deskOrders+`SELECT count(*) orders,count(CASE WHEN paid IS NOT NULL AND stage NOT IN ('Cancelled','Returned') THEN 1 END) confirmed,
       coalesce(sum(CASE WHEN paid IS NOT NULL AND stage NOT IN ('Cancelled','Returned') THEN total_paise ELSE 0 END),0) revenue
@@ -324,9 +356,16 @@ async function operations(env){
     one(db,"SELECT snapshot FROM royal_campaign_runs ORDER BY day DESC LIMIT 1"),
     staffRows(db,"SELECT kind,count(*) n FROM royal_gateway_events WHERE date(created_at,'unixepoch','+330 minutes')=? GROUP BY kind",day),
     one(db,"SELECT count(*) n FROM royal_refund_jobs WHERE state IN ('Review','Failed')"),
-    staffRows(db,"SELECT id,fiscal,issued,reference FROM royal_tax_docs ORDER BY id DESC LIMIT 25")]);
+    staffRows(db,"SELECT id,fiscal,issued,reference FROM royal_tax_docs ORDER BY id DESC LIMIT 25"),
+    staffRows(db,deskOrders+`SELECT reference,created_at,
+      json_extract(details,'$.buyerGstin') IS NOT NULL AS business
+      FROM ledger WHERE source IN ('transfer','online') AND paid IS NOT NULL
+      AND stage NOT IN ('Cancelled','Returned') AND refund IS NULL
+      AND json_extract(details,'$.invoiceRequested')=1
+      AND NOT EXISTS(SELECT 1 FROM royal_tax_docs t WHERE t.reference=ledger.reference)
+      ORDER BY created_at ASC LIMIT 50`)]);
   const snapshot=last?JSON.parse(last.snapshot):settings(env,"RR_CAMPAIGN_SUMMARY");
-  return json({documents:docs.map(d=>({number:invoiceNumber(d),issued:d.issued,reference:d.reference})),logistics:env.RR_LOGISTICS==="approved-free"&&(!!env.DELHIVERY_TOKEN||!!env.RR_QUOTE_TOKEN),day,metrics,sales,tax:tax.n,taxReady:settings(env,"RR_GST_PROFILE").approved===true,
+  return json({invoiceRequests:requests,documents:docs.map(d=>({number:invoiceNumber(d),issued:d.issued,reference:d.reference})),logistics:env.RR_LOGISTICS==="approved-free"&&(!!env.DELHIVERY_TOKEN||!!env.RR_QUOTE_TOKEN),day,metrics,sales,tax:tax.n,taxReady:settings(env,"RR_GST_PROFILE").approved===true,
     events,delivery,pending,payment,channels:readyChannels(env),refund:refund.n,
     snapshot:snapshot.day?snapshot:null,gateway:activeMode(env),bank:!!transferSettings(env)});
 }
@@ -336,14 +375,15 @@ async function operations(env){
 // go to lookup providers. Delhivery pin-code service does not promise a date.
 function postalPlace(pin){
   if(!validPin(pin))return null;
-  const [states,places,directory]=postalDirectory,key=directory[pin];
+  const [states,places,directory,locationNames]=postalDirectory,[key,city,district]=directory[pin]||[];
   if(!Number.isInteger(key))return null;
-  return {pin,area:places[Math.floor(key/100)],state:states[key%100]};
+  const area=places[Math.floor(key/100)].replace(/ H\.O\.?$/,"").replace(/^Kolkatta$/,"Kolkata").replace(/^Bangalore$/,"Bengaluru");
+  return {pin,area,city:locationNames[city]||null,district:locationNames[district]||null,state:states[key%100],country:"India"};
 }
 async function deliveryResult(env,pin){
   if(typeof pin!=="string"||!/^[1-9]\d{5}$/.test(pin))return null;
   const place=postalPlace(pin);if(!place)return null;
-  const info={...place,cod:false,prepaid:null,pickup:null,express:null,eta:null,dispatch:null,days:null,charge:null,source:"directory"};
+  const info={...place,cod:false,standard:null,remote:null,prepaid:null,pickup:null,express:null,eta:null,dispatch:null,days:null,charge:null,source:"directory"};
   if(env.RR_LOGISTICS!=="approved-free")return info;
   try{
     if(env.DELHIVERY_TOKEN){
@@ -354,7 +394,7 @@ async function deliveryResult(env,pin){
         const data=items?.map(r=>r.postal_code).find(r=>String(r.pin)===pin);
         if(data){
           const yesNo=v=>v==="Y"?true:v==="N"?false:null;
-          info.prepaid=yesNo(data.pre_paid);
+          info.prepaid=yesNo(data.pre_paid);info.standard=info.prepaid;
           info.pickup=yesNo(data.pickup);info.source="Delhivery";
         }
       }
@@ -370,11 +410,13 @@ async function deliveryResult(env,pin){
       const real=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&new Date(s).toISOString().slice(0,10)===s;
       if(q.pin===pin&&q.currency==="INR"&&q.validUntil>Date.now()&&typeof q.prepaid==="boolean"){
         info.prepaid=q.prepaid;info.source="Courier";
+        info.standard=typeof q.standard==="boolean"?q.standard:null;
+        info.remote=typeof q.remoteRestricted==="boolean"?q.remoteRestricted:null;
         for(const k of ["express","pickup"])if(typeof q[k]==="boolean")info[k]=q[k];
         if(q.prepaid&&real(q.dispatch)&&real(q.eta)&&q.dispatch>=today&&q.eta>=q.dispatch){
           info.dispatch=q.dispatch;info.eta=q.eta;info.days=(Date.parse(q.eta)-Date.parse(today))/86400000;
         }
-        if(q.charge===0&&q.prepaid)info.charge=0;
+        if(q.prepaid&&Number.isSafeInteger(q.charge)&&q.charge>=0&&q.charge<=100000)info.charge=q.charge;
       }
     }
   }catch{/* Only directory information is available during an outage. */}

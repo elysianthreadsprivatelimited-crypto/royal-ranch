@@ -124,6 +124,9 @@ async function directSale(db,d) {
 }
 async function ownerDesk(db,path,url,d,user,email,env) {
   switch(path) {
+    case "POST grievances":case "POST grievance":case "POST evidence":case "POST respond":
+      return complaintDesk(env,path,d);
+    case "POST issue-invoice":return issueReviewedInvoice(env,d);
     case "GET operations":return operations(env);
     case "POST reconcile":return reconcilePayment(env,d);
     case "POST gateway-refund":return gatewayRefund(env,d);
@@ -306,7 +309,7 @@ async function storeDesk(request,env,url) {
       if(path==="POST refund"||d.stage!=="New")await serviceEvent(env,d.reference,path==="POST refund"?"Refund "+d.state.toLowerCase():d.stage);
     }catch{await auditService(db,"order.followup",503);}
   }
-  if(["POST reconcile","POST gateway-refund","POST campaign-report","POST retry-dispatch","POST refund","POST recount","POST clear-alert","POST calendar","POST draft","POST unsubscribe","POST fulfil","POST direct","POST stock","POST advertising","POST staff","POST partner","POST reply","GET permissions","POST revision"].includes(path)){
+  if(["POST issue-invoice","POST respond","POST evidence","POST grievance","POST reconcile","POST gateway-refund","POST campaign-report","POST retry-dispatch","POST refund","POST recount","POST clear-alert","POST calendar","POST draft","POST unsubscribe","POST fulfil","POST direct","POST stock","POST advertising","POST staff","POST partner","POST reply","GET permissions","POST revision"].includes(path)){
     // Never make a successful order update look like a failure because an audit write failed.
     try{await writeDesk(db,"INSERT INTO royal_events(action,status) VALUES(?,?)",path,result.status);}catch{console.error("Desk activity log unavailable");}
   }

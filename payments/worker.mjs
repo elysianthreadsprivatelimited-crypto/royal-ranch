@@ -105,14 +105,22 @@ async function createOrder(env, data, mode, transfer = false, customerKey) {
       !validText(customer,1,90) || !validPin(data.pin) || !validText(address,8,480) || !validText(phone,10,20) ||
       !/^(?:91|0)?[6-9]\d{9}$/.test(phone.replace(/[\s()+-]/g,"")) ||
       typeof gift !== "boolean" || !validText(note,0,180)) return reject();
-  if(env.RR_LOGISTICS==="approved-free"&&(await deliveryResult(env,data.pin.trim()))?.prepaid===false)
-    return deskError(409,"Prepaid delivery is unavailable at this PIN. Contact customer care.");
+  if(env.RR_LOGISTICS==="approved-free"){
+    const quote=await deliveryResult(env,data.pin.trim());
+    // Never collect an unconfirmed charge. India checkout currently supports free delivery only.
+    if(quote?.prepaid!==true||quote.remote===true||quote.standard===false||quote.charge>0)
+      return deskError(409,"Please confirm courier coverage and charges with customer care.");
+  }
   const variants = new Set(cart.map(p => JSON.stringify([p.id,p.colour,p.size])));
   if (variants.size !== cart.length) return reject();
   if(data.email!==undefined && (!validText(data.email,5,150)||!/^[\w.+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(data.email)))return reject();
   if([data.sms,data.whatsapp].some(v=>v!==undefined&&v!==true))return reject();
   if(data.notify!==undefined && (!data.email||data.notify!==true))return reject();
-  if(data.billing!==undefined&&!validText(data.billing,8,480))return reject();
+  if(data.billing!==undefined&&!validText(data.billing,8,620))return reject();
+  if(data.invoiceRequested!==undefined&&data.invoiceRequested!==true)return reject();
+  if(data.buyerGstin!==undefined||data.business!==undefined){
+    if(!data.invoiceRequested||!validTaxNumber(data.buyerGstin)||!validText(data.business,1,100))return reject();
+  }
   const event=await activeEvent(env.DB);
   const {subtotal, productSavings, discount, total} = bagTotals(cart, promo, products,event);
   const plan = paymentPlan(total, method);
@@ -123,7 +131,7 @@ async function createOrder(env, data, mode, transfer = false, customerKey) {
     const option=selectionOf(item,colour,size);
     return {id,name,price,originalPrice,discountPercent,colour,size,qty,sku:option.sku,opening:option.units};
   });
-  const details = JSON.stringify({items,subtotal,productSavings,discount,promo,billing:data.billing,email:data.email,notify:data.notify,sms:data.sms,whatsapp:data.whatsapp,event:event?.id,customer,phone,address:address.trim()+" · "+data.pin.trim(),gift,note:gift ? note : "",customerKey});
+  const details = JSON.stringify({items,subtotal,productSavings,discount,promo,billing:data.billing,invoiceRequested:data.invoiceRequested,buyerGstin:data.buyerGstin,business:data.business,email:data.email,notify:data.notify,sms:data.sms,whatsapp:data.whatsapp,event:event?.id,customer,phone,address:address.trim()+" · "+data.pin.trim(),gift,note:gift ? note : "",customerKey});
   if (transfer) return transferRequest(env,reference,total,details);
   const db = env.DB;
   // Reserve the reference before contacting Razorpay. Concurrent retries use one order.
@@ -357,6 +365,10 @@ async function serveRoyal(request,env) {
     if(url.pathname==="/catalogue.xml" && ["GET","HEAD"].includes(request.method)){
       try {return await merchantFeed(env,request);}
       catch { return reject(503); }
+    }
+    if(url.pathname.startsWith("/api/grievance/")){
+      try{return await grievanceRequest(request,env,url);}
+      catch{return deskError(503,"Complaint service unavailable. Please retry or use the contact details on this page.");}
     }
     if(url.pathname.startsWith("/api/commerce/")){
       try{return await commerce(request,env,url);}catch{return reject(503);}

@@ -1196,3 +1196,133 @@ dialog.photo-view.full-photo[open]{width:100vw;height:100dvh;max-width:none;max-
 dialog.photo-view:not(.full-photo){width:min(95vw,1040px);height:min(92dvh,1024px);margin:auto}
 @media(max-width:600px){.card .quick-cart,.card .quick-buy{font-size:.83rem;letter-spacing:.08em}.card-tools button{font-size:.84rem}}
 @media(prefers-reduced-motion:reduce){.inspect-area img,.card-photo img{transition:none}}
+
+/* Customer service, account and product discovery. Narrow screens first. */
+#address-picker:empty,#bill-picker:empty{display:none}
+#address-picker select,#bill-picker select{max-width:100%;width:100%;text-overflow:ellipsis;background:var(--paper);min-height:48px}
+.bill-choice,.bag-pin{border-block:1px solid var(--line);padding-block:1rem;margin-block:.5rem}
+#gst-options{display:grid;gap:.85rem;margin-top:.8rem}
+#gst-options input[name=buyerGstin]{text-transform:uppercase;letter-spacing:.05em}
+.business-label{text-align:center;text-wrap:balance;overflow-wrap:anywhere}
+.client-space .client-profile{background:var(--black);color:var(--paper);border:0;padding:clamp(1.2rem,4vw,2.5rem);margin:0 0 1.1rem}
+.client-profile h2{overflow-wrap:anywhere;letter-spacing:0;font-size:clamp(1.4rem,3vw,2.2rem)}
+.client-profile .eyebrow,.client-profile a{color:var(--gold)}
+#my-addresses{margin-bottom:2.25rem;border-bottom:1px solid var(--line)}
+#my-addresses summary{font:500 1.15rem Jost,sans-serif;cursor:pointer}
+#my-addresses article{overflow-wrap:anywhere}
+#my-orders,#security{padding-top:1.7rem}
+.book-actions{display:flex;gap:.15rem 1.2rem;flex-wrap:wrap}
+.book-actions :is(a,button),.search-hit button,.style-links [data-compare],#clear-comparison{
+  display:inline-flex;gap:.5rem;align-items:center;min-height:44px;padding:0;border:none;background:none;
+  font-size:.96rem;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.31em;cursor:pointer}
+.book-actions button,.search-hit button,.style-links [data-compare],#clear-comparison{color:#744f1b}
+.book-tag{font-size:.88rem;color:var(--bronze)}
+.book-editor{background:var(--paper);padding:1rem;margin:1rem 0}
+.book-editor label{min-width:0}
+#my-addresses [role=status]:empty{display:none}
+.search-hit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.75rem;align-items:center;border-bottom:1px solid var(--line)}
+.search-hit .suggestion{min-width:0;gap:.7rem;border:none;overflow-wrap:anywhere}
+.search-hit .suggestion small{display:block}
+.search-hit .suggestion img{width:clamp(2.4rem,12vw,4.2rem);height:auto;flex:none}
+#search-saved{font-size:.94rem;padding-block:.4rem}
+.card-tools [aria-pressed=true],.search-hit [aria-pressed=true]{color:#774f19;font-weight:600}
+.compare-bar{padding-block:.8rem;border-block:1px solid var(--line)}
+.compare-bar label{margin:0}
+.compare-table td{overflow-wrap:anywhere;white-space:pre-line;font-variant-numeric:tabular-nums}
+.compare-table th:first-child{white-space:normal;overflow-wrap:anywhere}
+.compare-table .text-link{min-height:44px;display:inline-flex;align-items:center}
+.compare-delivery{padding-block:.45rem}
+.compare-delivery summary{width:100%;justify-content:start}
+.shoe-links{gap:.15rem 1.2rem;text-wrap:balance;font-size:.96rem}
+.bag-pin{margin:0 0 1.8rem;max-width:100%}
+.bag-pin .inline{border-bottom:1px solid var(--line)}
+.bag-pin input{max-width:100%}
+.pin-panel .pin-line b{text-align:right}
+.house-fine{font-size:.91rem;gap:.55rem 1.3rem}
+.house-fine a{text-decoration:underline;text-underline-offset:.32em;text-decoration-color:#927c58}
+.house-fine a:first-of-type{margin:0}
+.house-footer a:focus-visible,.client-profile a:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+.footwear-story{background:#201d18;color:#fffaf0;display:grid;overflow:hidden;margin:2rem auto 4rem}
+.footwear-story figure{margin:0;display:grid;grid-template-columns:3fr 2fr;background:#eee8dd}
+.footwear-story img{min-width:0;height:100%;object-fit:cover;aspect-ratio:4/5}
+.footwear-story figure img+img{align-self:center;height:80%;object-position:center}
+.footwear-story>div{align-self:center;padding:clamp(1.5rem,5vw,5rem)}
+.footwear-story .eyebrow{color:var(--gold)}
+.footwear-story h2{font:400 clamp(2.6rem,5vw,5.25rem)/1.02 var(--title);margin:.8rem 0 1.25rem}
+.footwear-story p:not(.eyebrow){max-width:35ch;color:#e4dbcd}
+.footwear-story nav{display:flex;flex-wrap:wrap;gap:0 1.25rem}
+.footwear-story nav a{display:inline-flex;align-items:center;color:var(--gold);min-height:46px;text-decoration:underline;text-underline-offset:.4em}
+.footwear-story a:is(:hover,:focus-visible){color:white}
+@media(min-width:760px){.footwear-story{grid-template-columns:1.18fr 1fr}.footwear-story figure{min-height:22rem}.book-editor{padding:1.7rem}.house-fine span:nth-child(4){margin-right:auto}}
+@media(max-width:600px){.compare-scroll{scroll-padding-left:7rem}.house-footer{gap:1.75rem 1.2rem}.house-fine{display:grid;grid-template-columns:1fr 1fr;row-gap:.45rem}.house-fine span{grid-column:1/-1}.book-actions{column-gap:.95rem}.compare-table thead th{position:static}.compare-table thead th:first-child{position:sticky;top:auto}}
+@media(max-height:490px){.compare-table thead th{position:static}.compare-table thead th:first-child{position:sticky;top:auto}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Client care, delivery fields and the house footer */
+#footer{background:#0c0c0b;color:#fff;padding-top:clamp(2.5rem,5vw,5rem)}
+#footer .house-footer{color:#fff;gap:2rem clamp(1rem,2.8vw,4rem)}
+#footer .house-brand{padding-bottom:2rem}
+#footer .house-brand>span{font:500 clamp(1.6rem,2.45vw,2.6rem)/1.15 var(--title);letter-spacing:-.025em;color:#f4ede1}
+#footer .house-footer h3{font-size:.88rem;color:#e8c990;letter-spacing:.14em}
+#footer .house-footer small,#footer .house-fine{color:#dedbd5;font-size:.9rem}
+#footer .house-footer :focus-visible,.care-contact :focus-visible{outline:2px solid #f7d496;outline-offset:4px}
+#footer .house-social{row-gap:.35rem;column-gap:1rem}
+#footer .house-social svg{width:1.25rem;height:1.25rem}
+#footer .house-settle{display:flex;grid-column:1/-1;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding-block:1.1rem;border-block:1px solid #4b402f}
+.house-settle div,.house-settle span{display:flex;align-items:center;flex-wrap:wrap;gap:.65rem 1.8rem}
+.house-settle span{gap:.5rem}
+.house-settle svg{color:var(--gold);height:1.25rem;width:1.25rem}
+#footer .house-fine{border:none;padding:0;gap:.65rem 1.45rem}
+#footer .house-fine a:first-of-type{margin:0}
+#footer .house-fine a{color:white;text-decoration:underline;text-underline-offset:.35rem;text-decoration-color:#887655}
+#footer .house-fine span:last-of-type{flex-grow:1}
+#footer .house-connect .inline button,#footer .mail-stop{min-height:48px}
+#footer .house-connect .check input{flex:0 0 auto}
+#footer .house-connect input:focus-visible{outline-offset:0}
+#footer #back-top{color:var(--gold)}
+#footer #newsletter [role=status]{color:#edd2a1}
+@media(max-width:560px){
+  #footer .house-brand>span{flex-basis:100%}
+  #footer .house-fine{display:grid;grid-template-columns:1fr 1fr;gap:.1rem .75rem}
+  #footer .house-fine span{grid-column:1/-1;margin-bottom:.3rem}
+  #footer .house-fine a{line-height:1.3}
+}
+.care-page{max-width:83rem;padding-block:clamp(2rem,4vw,4rem) clamp(4rem,7vw,7rem)}
+.care-title{padding-bottom:clamp(2rem,4vw,4rem);text-align:center}
+.care-title h1{font-size:clamp(2.6rem,6vw,5.6rem);line-height:1.06;margin:.5rem 0 1rem}
+.care-title>p:not(.eyebrow){font-size:1.1rem;max-width:37rem;margin:auto;color:var(--muted)}
+.care-title nav{display:flex;gap:.5rem 1.6rem;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:1rem}
+.care-title a,.care-contact a,.care-request a.text-link{min-height:44px;display:inline-flex;align-items:center}
+.care-columns,.care-pair,.place-fields{display:grid;gap:1.25rem;grid-template-columns:minmax(0,1fr)}
+.care-columns{gap:2.6rem;align-items:start}
+.care-contact{padding:clamp(1.45rem,3vw,3rem);background:#151410;color:var(--ivory);border-top:3px solid #c9a165;overflow-wrap:anywhere}
+.care-contact h2,.care-contact h3{color:#f1d6a7}
+.care-contact h2,.care-request h2{font-size:clamp(2.1rem,3.1vw,3rem);margin-bottom:1.4rem}
+.care-contact h3{font-size:1.8rem}
+.care-contact dt{margin-top:1.15rem;color:#d9be91;font-size:.93rem;letter-spacing:.02em}
+.care-contact dd{margin:0;font-size:1.1rem}
+.care-contact a{font-size:1rem;color:#fff;text-decoration:underline;text-underline-offset:.25rem;text-decoration-color:#c0a26e}
+.care-contact p{margin:.8rem 0;color:#ece6df}
+.care-contact p a{display:inline}
+.care-contact dl{margin:0 0 1.6rem;padding-bottom:1.35rem;border-bottom:1px solid #60543d}
+.care-pair>*,.care-request,.care-request .stack>*,.place-fields>*{min-width:0}
+.care-request input:not([type=checkbox]),.care-request textarea,.care-request select,.place-fields input{background:#fffefa;border-color:#b7ae9e}
+.care-request input[type=file]{overflow:hidden;font-size:.94rem}
+.care-request .stack{gap:1.2rem}
+.care-request .check{align-items:baseline;border:0}
+.care-request .check input{flex:none}
+.care-request .check a{display:inline}
+.care-request .btn{min-height:52px}
+.care-request small{color:#575146;font-size:.94rem}
+.care-request [role=status]:empty,#care-history:empty{display:none}
+.care-request [role=status]{color:#703612}
+#track-complaint{border-top:1px solid var(--line);margin-top:3rem;padding-top:2.5rem}
+#track-complaint>p{margin-bottom:1.5rem}
+#receipt,#care-history{background:var(--paper);padding:clamp(1.2rem,2.6vw,2rem);margin-top:1.5rem}
+#receipt>*,#care-history>*{display:block;margin-block:.6rem}
+#receipt .btn{width:100%;margin-top:1.2rem}
+.care-copy,#care-history p{white-space:pre-wrap;overflow-wrap:anywhere}
+.compare-table [data-inspect]{margin-right:1rem}
+@media(min-width:600px){.care-pair,.place-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:920px){.care-columns{grid-template-columns:minmax(20rem, .76fr) minmax(0,1.3fr);gap:clamp(3rem,6vw,7rem)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:0s!important;animation-duration:0s!important}}

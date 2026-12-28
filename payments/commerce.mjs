@@ -63,21 +63,47 @@ async function commerce(request,env,url) {
   const key=await customerKey(request);
   if(route==="GET address"||route==="POST address"){
     if(!key)return reject(401);
+    // Older customers have a single saved object. Convert it on their first edit.
+    const old=await one(db,"SELECT delivery FROM royal_addresses WHERE customer_key=?",key);
+    const value=old?JSON.parse(old.delivery):null;
+    const entries=value?.entriesList || (value?[{...value,id:"original"}]:[]);
+    const revision=value?.revision||"initial";
     if(route==="GET address"){
-      const row=await db.prepare("SELECT delivery FROM royal_addresses WHERE customer_key=?").bind(key).first();
-      return json({address:row?JSON.parse(row.delivery):null});
+      const first=entries[0];
+      return json({addresses:entries,revision,address:first?{customer:first.customer,phone:first.phone,address:first.address,pin:first.pin}:null});
     }
-    if(d.remove===true)await writeDesk(db,"DELETE FROM royal_addresses WHERE customer_key=?",key);
-    else{
+    if(d.revision!==undefined&&d.revision!==revision)return reject(409);
+    const index=entries.findIndex(r=>r.id===d.id);
+    if((d.id!==undefined&&index<0)||((d.primary||d.remove)&&entries.length>1&&!d.id))return reject(409);
+    if(d.remove===true){
+      if(!old)return json({ok:true});
+      entries.splice(index<0?0:index,1);
+    }else if(d.primary===true){
+      if(index<0)return deskBad();
+      entries.unshift(...entries.splice(index,1));
+    }else{
       const {customer,phone,address,pin}=d;
       if(!deskText(customer,90,1)||!deskText(phone,20,10)||!/^(?:91|0)?[6-9]\d{9}$/.test(phone.replace(/[\s()+-]/g,""))||
-        !validPin(pin)||!deskText(address,480,8))return deskBad();
-      await writeDesk(db,`INSERT INTO royal_addresses(customer_key,delivery) VALUES(?,?)
-        ON CONFLICT(customer_key) DO UPDATE SET delivery=excluded.delivery, updated_at=unixepoch()`,key,
-        JSON.stringify({customer,phone,address,pin}));
+        typeof pin!=="string"||!validPin(pin)||!deskText(address,480,8))return deskBad();
+      const clean={customer:customer.trim(),phone:phone.trim(),address:address.trim(),pin};
+      const found=entries.find(r=>Object.keys(clean).every(k=>r[k]===clean[k]));
+      if(found&&index<0)return json({ok:true});
+      if(found&&found.id!==d.id)return deskBad();
+      if(index<0){
+        if(entries.length>=8)return deskError(409,"Remove an address before saving another.");
+        entries.push({...clean,id:crypto.randomUUID()});
+      }else entries[index]={...clean,id:d.id};
     }
-    return json({ok:true});
+    // Match the previously read row. A stale tab must never overwrite another edit.
+    const next=JSON.stringify({revision:crypto.randomUUID(),entriesList:entries});
+    const changed=!old
+      ?await writeDesk(db,"INSERT OR IGNORE INTO royal_addresses(customer_key,delivery) VALUES(?,?)",key,next)
+      :entries.length
+      ?await writeDesk(db,"UPDATE royal_addresses SET delivery=?, updated_at=unixepoch() WHERE customer_key=? AND delivery=?",next,key,old.delivery)
+      :await writeDesk(db,"DELETE FROM royal_addresses WHERE customer_key=? AND delivery=?",key,old.delivery);
+    return changed.meta.changes?json({ok:true}):reject(409);
   }
+
   if(["POST track","POST invoice","POST return"].includes(route)){
     const miss=()=>deskError(404,"Unable to match the order.");
     if(!referenceOK(d.reference)||!deskText(d.phone||"",20))return miss();
@@ -146,12 +172,12 @@ async function limitRequests(request,db,url){
   const ip=request.headers.get("cf-connecting-ip");
   if(!ip||!db||request.method!=="POST")return false;
   const path=url.pathname;
-  if(!["/api/commerce/delivery","/api/commerce/restock","/api/commerce/return","/api/commerce/unsubscribe","/api/commerce/invoice","/api/commerce/subscribe","/api/commerce/track","/api/payments/transfer","/api/payments/order","/api/reviews/submit"].includes(path))return false;
+  if(!["/api/grievance/track","/api/grievance/submit","/api/commerce/delivery","/api/commerce/restock","/api/commerce/return","/api/commerce/unsubscribe","/api/commerce/invoice","/api/commerce/subscribe","/api/commerce/track","/api/payments/transfer","/api/payments/order","/api/reviews/submit"].includes(path))return false;
   const now=Math.floor(Date.now()/60000);
   const bytes=await crypto.subtle.digest("SHA-256",encode([now,path,ip].join("|")));
   const key=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,"0")).join("");
   const record=await db.prepare(`INSERT INTO royal_limits(bucket,requests,expires) VALUES(?,1,?)
     ON CONFLICT(bucket) DO UPDATE SET requests=requests+1 RETURNING requests`).bind(key,now+1).first();
   if(record.requests===1)await writeDesk(db,"DELETE FROM royal_limits WHERE expires<=?",now);
-  return record.requests>(/\/(subscribe|restock)$/.test(path)?5:20);
+  return record.requests>(/\/(subscribe|restock|submit)$/.test(path)?5:20);
 }

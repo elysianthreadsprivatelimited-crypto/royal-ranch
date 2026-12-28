@@ -3,6 +3,8 @@
 (() => {
   "use strict";
   const $ = q => document.querySelector(q);
+  const toTop=$("#desk-top");
+  if(toTop)toTop.onclick=e=>{e.preventDefault();window.scrollTo(0,0);};
   const year=$("#rr-year");
   if(year)year.textContent=new Date().getFullYear();
   const gate=$("#gate"), app=$("#desk-app"), view=$("#desk-view"), status=$("#desk-status");
@@ -10,7 +12,7 @@
   const sections = {
     search:"Search",home:"Home",operations:"Daily operations",alerts:"Notifications",listings:"Listings and Inventory",pricing:"Pricing",
     customers:"Impressions and Customers",orders:"Orders and Returns",growth:"Growth",payments:"Payments",
-    reports:"Reports",fbm:"FBM",support:"Support",advertising:"Advertising",mdirect:"mdirect",staff:"Staff & stock",studio:"Catalogue studio",calendar:"Promotions",permissions:"Stock alerts & email",audit:"Activity log",portal:"Partner portal"
+    reports:"Reports",fbm:"FBM",support:"Support",grievances:"Customer complaints",advertising:"Advertising",mdirect:"mdirect",staff:"Staff & stock",studio:"Catalogue studio",calendar:"Promotions",permissions:"Stock alerts & email",audit:"Activity log",portal:"Partner portal"
   };
   const owner=()=>session?.role==="owner";
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -45,7 +47,7 @@
   function gateText(){
     const partner=location.hash==="#portal", staff=location.hash==="#staff";
     $("#gate h1").textContent=partner?"Partner portal":staff?"Staff login":"Store admin";
-    $("#desk-login").href="/signin-with-chatgpt?return_to="+encodeURIComponent(partner?"/admin#portal":staff?"/admin#staff":"/admin");
+    $("#desk-login").href="/signin-with-chatgpt?return_to="+encodeURIComponent(Object.hasOwn(sections,location.hash.slice(1))?"/admin"+location.hash:"/admin");
     gate.querySelectorAll("nav a").forEach(a=>a.setAttribute("aria-current",String(a.hash===(partner?"#portal":staff?"#staff":"#home"))));
   }
   function lock(code){
@@ -161,9 +163,10 @@
     const r=await api("order",{source:o.source,reference:o.reference});
     if(before!==revision)return;
     const d=r.details;
-    openDialog("Order details",`<p class="desk-ref">${esc(o.reference)}</p><p>ROYAL RANCH · Elysian Threads Private Limited · GSTIN 20AAICE2786L1ZG</p>
+    openDialog("Order details",`<p class="desk-ref">${esc(o.reference)}</p><p>ROYAL RANCH · Elysian Threads Private Limited · GSTIN 20AAICE2786L1ZG · CIN U74101JH2024PTC022913</p>
       <p>${esc(r.channel)} · ${money(r.total_paise/100)} · ${r.paid?"Confirmed "+date(r.paid):"Payment unconfirmed"}</p>
       <p><strong>${esc(d.customer)}</strong> ${esc(d.phone)}</p>${d.email?`<p>${esc(d.email)} · ${d.notify?"Order updates requested":"No email updates requested"}</p>`:""}<p>${esc(d.address)}</p>${d.billing?`<p>Billing · ${esc(d.billing)}</p>`:""}
+      ${d.invoiceRequested?`<p><strong>GST invoice requested</strong>${d.buyerGstin?` · ${esc(d.business)} · GSTIN ${esc(d.buyerGstin)} · Accountant review required`:""}</p>`:""}
       ${r.returnReason?`<p>Return reason · ${esc(r.returnReason)}</p>`:""}${d.gift?`<p>Gift wrap · ${esc(d.note)}</p>`:""}
       ${table(["Product","Size / colour","Qty"],d.items.map(p=>[esc(p.name||"RR-"+p.id),esc(p.size+" · "+p.colour),num(p.qty)]))}
       ${d.discount?`<p>Promotion ${esc(d.promo)} · ${money(d.discount)} off</p>`:""}
@@ -174,7 +177,7 @@
         <label>Shipping or return notes<textarea name="note" maxlength="500">${esc(r.note)}</textarea></label>
         <small>This records the status only. It does not move money, send messages or book a courier.</small>
         ${submit("Save order status")}</form>
-      ${r.paid && ["Cancelled","Returned"].includes(r.stage)?`<h3>Full refund · ${esc(r.refund||"No record")}</h3><p>Credit note review · Elysian Threads Private Limited · GSTIN 20AAICE2786L1ZG. Confirm the original tax invoice and applicable tax reversal before issuing any statutory document.</p>
+      ${r.paid && ["Cancelled","Returned"].includes(r.stage)?`<h3>Full refund · ${esc(r.refund||"No record")}</h3><p>Credit note review · Elysian Threads Private Limited · GSTIN 20AAICE2786L1ZG · CIN U74101JH2024PTC022913. Confirm the original tax invoice and applicable tax reversal before issuing any statutory document.</p>
       ${!r.refund&&r.canGatewayRefund?'<button type="button" id="gateway-refund" class="btn">Issue full Razorpay refund</button>':""}
       ${r.refund!=="Completed"?`<form id="refund" class="desk-form"><label>Refund reference from the provider<input name="provider" required pattern="[A-Za-z0-9_\\-]{5,80}"></label>
       <label class="check"><input type="checkbox" name="checked" required>I have verified the ${r.refund?"completed":"initiated"} full refund with the provider. This record updates tracking only.</label>
@@ -487,6 +490,59 @@
   if(typeof window.setInterval==="function")window.setInterval(()=>{
     if(section==="alerts"&&owner()&&!document.hidden&&!dialog.open)show(true);
   },60000);
+  // Complaints stay separate from partner support. Only the owner can access these endpoints.
+  async function complaintView(seq,offset=0){
+    const {rows,more}=await api("grievances",{offset});
+    if(seq!==revision)return;
+    const deadline=r=>{
+      const start=new Date(r.submitted*1000+19800000);
+      const next=new Date(start);next.setUTCDate(1);next.setUTCMonth(next.getUTCMonth()+1);
+      const end=new Date(next);end.setUTCMonth(end.getUTCMonth()+1);end.setUTCDate(0);
+      next.setUTCDate(Math.min(start.getUTCDate(),end.getUTCDate()));
+      const due=r.state==="Received"?(r.submitted+172800)*1000:next.getTime()-19800000;
+      return r.state==="Resolved"?"Closed":(due<Date.now()?"Overdue · ":"")+new Date(due).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"});
+    };
+    view.innerHTML=panel("Customer complaints",
+      "<p>Acknowledge within 48 hours and redress within one month of receipt. Times are in IST. Contact customers directly for time-sensitive updates.</p>"+
+      table(["Reference","Received","Category","Status","Next deadline"],rows.map((r,i)=>[button(r.reference,'data-file="'+i+'"'),date(r.submitted),esc(r.category),esc(r.state),deadline(r)]),"No complaints received.")+
+      (offset?button("Previous","data-back"):"")+(more?button("Next","data-forward"):""));
+    for(const b of view.querySelectorAll("[data-file]"))b.onclick=async()=>{
+      try{
+        const reference=rows[Number(b.dataset.file)].reference;
+        const r=await api("grievance",{reference});if(seq!==revision)return;
+        openDialog(reference,`<p><b>${esc(r.customer)}</b> · ${esc(r.email)} · +91 ${esc(r.mobile)}</p>
+          <p>${esc(r.category)} · Order ${esc(r.order_ref||"not provided")}</p>
+          <p class="care-copy">${esc(r.description)}</p>
+          ${r.evidence?button("Download supporting image","data-evidence"):""}
+          ${r.history.map(h=>`<p><b>${esc(h.state)} · ${date(h.changed)}</b></p><p class="care-copy">${esc(h.response)}</p>`).join("")}
+          <form id="grievance-reply" class="stack">
+            <label>New status<select name="state">${option(["Acknowledged","In review","Awaiting customer","Resolved","Reopened"],r.state==="Received"?"Acknowledged":r.state)}</select></label>
+            <label>Response visible to the customer<textarea required name="response" rows="4" minlength="2" maxlength="1800"></textarea></label>
+            <small>Use the customer’s contact details for private information. This response appears in the tracker. No email or text is sent.</small>
+            ${submit("Publish response")}</form>`);
+        if(r.evidence)$("[data-evidence]").onclick=async()=>{
+          try{
+            const res=await fetch("/api/store/evidence",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({reference}),cache:"no-store"});
+            if(!res.ok||!res.headers.get("Content-Type")?.startsWith("application/octet-stream"))throw Error("Unable to retrieve the attachment.");
+            const a=document.createElement("a");a.href=URL.createObjectURL(await res.blob());
+            a.download=reference+(res.headers.get("Content-Disposition")?.includes(".png")?".png":".jpg");
+            a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+          }catch(err){error(err);}
+        };
+        $("#grievance-reply").onsubmit=async e=>{
+          e.preventDefault();
+          const submitter=e.currentTarget.querySelector("button");submitter.disabled=true;
+          try{
+            await api("respond",{reference,revision:r.revision,...Object.fromEntries(new FormData(e.currentTarget))});
+            if(seq===revision){dialog.close();await complaintView(seq,offset);status.textContent="Response saved.";}
+          }catch(err){error(err);}finally{submitter.disabled=false;}
+        };
+      }catch(err){error(err);}
+    };
+    if(offset)$("[data-back]").onclick=()=>complaintView(seq,offset-50).catch(error);
+    if(more)$("[data-forward]").onclick=()=>complaintView(seq,offset+50).catch(error);
+  }
+
   async function show(refresh=false,note=""){
     const seq=++revision;
     orderTask++;
@@ -502,11 +558,14 @@
     $("#range-label").hidden=!["home","customers","growth","reports"].includes(section);
     try {
       let html;
+      if(section==="grievances"){
+        status.textContent="";return await complaintView(seq);
+      }
       if(section==="operations"){
         const a=await api("operations");if(seq!==revision)return;
         const s=a.snapshot,t=Object.fromEntries(a.metrics.map(r=>[r.kind,r.n])),k=a.sales;
         const grid=items=>'<div class="desk-metrics ops-metrics">'+items.map(([label,value])=>`<div><small>${esc(label)}</small><strong>${esc(value??"Unavailable")}</strong></div>`).join("")+'</div>';
-        html=`<header class="ops-head"><p>ROYAL RANCH &nbsp; / &nbsp; ${esc(a.day)} IST</p><h2>Today in the boutique</h2><p>ROYAL RANCH · Elysian Threads Private Limited · GSTIN 20AAICE2786L1ZG</p><p>Sales exclude cancelled and returned orders. Visits are anonymous and may repeat.</p></header>`+
+        html=`<header class="ops-head"><p>ROYAL RANCH &nbsp; / &nbsp; ${esc(a.day)} IST</p><h2>Today in the boutique</h2><p>ROYAL RANCH · Elysian Threads Private Limited · GSTIN 20AAICE2786L1ZG · CIN U74101JH2024PTC022913</p><p>Sales exclude cancelled and returned orders. Visits are anonymous and may repeat.</p></header>`+
           grid([["Visits",t.visit||0],["Product impressions",t.impression||0],["Product views",t.view||0],["Clicks",t.click||0],["Bag additions",t.bag||0],["Orders received",k.orders],["Confirmed sales",money(k.revenue/100)],["Confirmed orders / visits",t.visit?(100*k.confirmed/t.visit).toFixed(2)+"%":"—"]])+
           panel("Campaigns"+(s?" · "+esc(s.day):""), (s?grid([["Creatives generated",s.photos+s.videos],["Videos generated",s.videos],["Photos published",s.photoPosts],["Videos published",s.videoPosts],["Scheduled",s.scheduled],["Failed attempts",s.failed],["Social impressions",s.impressions],["Free posts left",s.remaining]])+
           '<p>Last imported publisher snapshot. Published totals can include earlier campaigns. Product impressions above are measured separately.</p>':empty("Import a publisher summary to see campaign results."))+
@@ -514,6 +573,8 @@
           panel("Payments and documents",grid([["Razorpay",a.gateway],["Transfer instructions",a.bank?"Available":"Off"],["Refunds to review",a.refund],["Invoice profile",a.taxReady?"Review eligibility":"Missing"],["Invoices issued",a.tax],["PIN checker",a.logistics?"Courier configured":"Postal areas only"],["Message channels",a.channels.join(", ")||"Off"]])+
           table(["Gateway event today","Count"],a.payment.map(o=>[esc(o.kind),num(o.n)]),"No verified gateway callbacks today.")+
           table(["Uncaptured reference","Action"],a.pending.map(p=>[esc(p.reference),button("Reconcile",'data-reconcile="'+esc(p.reference)+'"')]),"No gateway orders awaiting reconciliation."))+
+          panel("Paid orders awaiting a GST invoice",table(["Ordered","Reference","Review"],(a.invoiceRequests||[]).map(o=>[date(o.created_at),esc(o.reference),(o.business?"Business · accountant review":"Personal · verify tax details")+(a.taxReady?button("Issue approved invoice",'data-issue="'+esc(o.reference)+'"'):"")]),"No outstanding requests.")+
+          '<p>Open the order in Orders and Returns to review billing details. Up to 50 requests are shown, oldest first.</p>')+
           panel("GST invoice register",table(["Issued","Number","Order reference"],a.documents.map(doc=>[date(doc.issued),esc(doc.number),esc(doc.reference)]),"No production tax invoices issued."))+
           panel("Message delivery",table(["Channel","Provider status","Count"],a.delivery.map(o=>[esc(o.channel),esc(o.status),num(o.n)]),"No provider attempts.")+'<p>Accepted means the provider received the request. Check actual delivery with the provider.</p><button class="text-link" id="retry-outbox">Retry due messages</button>')+
           panel("Service checks",'<p>Owner access checked · database responded · '+(location.protocol==="https:"?"HTTPS":"Check connection")+'</p>'+
@@ -565,6 +626,13 @@
       if(seq!==revision)return;
       view.innerHTML=html;status.textContent=note;
       if(section==="operations"){
+        for(const btn of view.querySelectorAll("[data-issue]"))btn.onclick=async()=>{
+          const reference=btn.dataset.issue;
+          if(!window.confirm("Issue a numbered GST invoice for "+reference+" using the approved tax profile? This cannot be undone."))return;
+          btn.disabled=true;
+          try{const doc=await api("issue-invoice",{reference});await show(true,"Invoice issued · "+doc.number);}
+          catch(err){error(err);}finally{btn.disabled=false;}
+        };
         $("#campaign-input").onchange=async e=>{
           const file=e.target.files?.[0];if(!file)return;
           try{if(file.size>4096)throw Error("Select a daily summary JSON.");await api("campaign-report",JSON.parse(await file.text()));await show(true,"Summary imported.");}catch(e){error(e);}

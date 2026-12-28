@@ -438,6 +438,19 @@ test("Tax documents block missing data, conserve paise, stay private and render 
   const bytes=await result.text();
   assert.ok(bytes.startsWith("%PDF-1.4")&&bytes.includes("149.00")&&bytes.endsWith("%%EOF\n"));
   if(process.env.TEST_PDF)require("node:fs").writeFileSync(process.env.TEST_PDF,bytes);
+  const buyer={...details,invoiceRequested:true,buyerGstin:"20AAICE2786L1ZG",business:"Illustrative recipient",billing:"Test billing address, 110001"};
+  const b2b={...row,details:JSON.stringify(buyer)};
+  assert.equal(svc.fiscalData(demo,b2b),undefined);
+  t.type="domestic-inclusive";t.destinations["110001"].code="20";t.interstate=["20"];
+  t.businessApprovals={[reference]:{approved:true,regularDomestic:true,placeOfSupply:"20",gstin:buyer.buyerGstin,name:buyer.business,
+    totalPaise:b2b.total_paise,requiresIRN:false,requiresSignature:false}};
+  const profile=()=>({...env,RR_GST_PROFILE:JSON.stringify(t)});
+  const document=svc.fiscalData(profile(),b2b);
+  assert.equal(document.customerGstin,buyer.buyerGstin);
+  const pdf=svc.taxPDF({reference,issued:1734500000,id:2,fiscal:"2425",snapshot:JSON.stringify(document)});
+  for(const text of ["Illustrative recipient","Customer GSTIN",buyer.buyerGstin,"Test billing address","IGST"])assert.ok(pdf.includes(text));
+  t.businessApprovals[reference].requiresIRN=true;
+  assert.equal(svc.fiscalData(profile(),b2b),undefined);
 });
 test("Message opt-in, retry on throttling and provider acceptance are distinct, never charged",async()=>{
   const sdk=await import("data:text/javascript;base64,"+Buffer.from(script+"\nexport {serviceEvent,flushDispatch};").toString("base64"));
@@ -507,4 +520,135 @@ test("PINs verify place separately from real prepaid, pickup and ETA eligibility
     global.fetch=async()=>{throw Error("offline")};
     assert.equal((await api.deliveryResult(demo,"110001")).prepaid,null);
   }finally{global.fetch=old;}
+});
+
+test("Address book keeps existing deliveries, isolates accounts and detects concurrent edits",async()=>{
+  const owner=who("address-owner","buyer@example.test");
+  const other=who("address-other","buyer@example.test");
+  const service=await import("data:text/javascript;base64,"+Buffer.from(script+"\nexport {customerKey};").toString("base64"));
+  const key=await service.customerKey(new Request(origin,{headers:owner}));
+  const address={customer:"Buyer",address:"Previous address",phone:"9777777777",pin:"828110"};
+  db.prepare("INSERT INTO royal_addresses(customer_key,delivery) VALUES(?,?)").run(key,JSON.stringify(address));
+  const read=async()=> (await commerceTest("address",null,owner)).data;
+  const change=async d=>(await commerceTest("address",d,owner)).status;
+  const legacy=await read();assert.deepEqual(legacy.address,address);
+  const second={...address,address:"New delivery address",pin:"400001"};
+  assert.equal(await change(second),200);assert.equal(await change(second),200);
+  assert.equal((await commerceTest("address",null,other)).data.addresses.length,0);
+  const result=await read();
+  assert.equal(result.addresses.length,2);
+  const id=result.addresses[1].id;
+  assert.equal(await change({revision:result.revision,primary:true,id}),200);
+  assert.deepEqual((await read()).address,second);
+  assert.equal(await change({revision:result.revision,remove:true,id}),409);
+  assert.equal(await change({id,...second,customer:"Updated"}),200);
+  assert.equal((await read()).address.customer,"Updated");
+  assert.equal(await change({id,remove:true}),200);
+  assert.deepEqual((await read()).address,address);
+  assert.equal((await commerceTest("address",second,owner,"https://elsewhere.test")).status,403);
+  for(let i=1;i<8;i++)assert.equal(await change({...second,address:"Another address "+i}),200);
+  assert.equal(await change(second),409);
+  assert.equal((await read()).addresses.length,8);
+});
+test("GST request, company name and GSTIN follow validation without changing GST-inclusive totals",async()=>{
+ const t=await import("data:text/javascript;base64,"+Buffer.from(script+"\nexport {validTaxNumber};").toString("base64"));
+ assert.ok(t.validTaxNumber("20AAICE2786L1ZG"));assert.ok(!t.validTaxNumber("20AAICE2786L1ZH"));
+ const shop={...env,ROYAL_BANK:JSON.stringify({enabled:true,account:"1234567890",ifsc:"TEST0000001",payee:"Test",name:"Bank",branch:"City"})};
+ const ref=crypto.randomUUID();
+ const data={reference:ref,mode:"transfer",cart:[{id:6,qty:1,colour:byProduct().colours[0],size:byProduct().sizes[0]}],
+   method:"transfer",promo:"",expectedTotal:byProduct().price,customer:"Sample",phone:"9777777777",address:"Test address",pin:"828110",gift:false,note:"",
+   invoiceRequested:true,business:"Test only",buyerGstin:"20AAICE2786L1ZG"};
+ function byProduct(){return require("../"+(browser||"")+"js/products.js").products.find(p=>p.id===6);}
+ async function send(extra){return (await worker).fetch(new Request(origin+"/api/payments/transfer",{method:"POST",headers:{origin,"content-type":"application/json"},body:JSON.stringify({...data,...extra})}),shop);}
+ for(const payload of [{buyerGstin:"invalid"},{invoiceRequested:false},{business:""},{expectedTotal:1}])assert.equal((await send(payload)).status,400);
+ assert.equal((await send({})).status,200);
+ const sale=db.prepare("SELECT * FROM royal_transfers WHERE reference=?").get(ref);
+  assert.equal(sale.total_paise,byProduct().price*100);
+  assert.ok(!(await request("operations")).invoiceRequests.some(row=>row.reference===ref));
+ assert.equal(JSON.parse(sale.details).buyerGstin,data.buyerGstin);
+ assert.equal((await send({})).status,200);
+  assert.equal(db.prepare("SELECT count(*) n FROM royal_transfers WHERE reference=?").get(ref).n,1);
+  db.prepare("INSERT INTO royal_fulfilment (source,reference,stage,confirmed_at) VALUES ('transfer',?,'Packing',unixepoch())").run(ref);
+  const queue=(await request("operations")).invoiceRequests;
+  assert.ok(queue.some(row=>row.reference===ref&&row.business===1));
+  assert.ok(!JSON.stringify(queue).includes(data.buyerGstin));
+  assert.equal((await request("issue-invoice",{reference:ref},a)).status,403);
+  assert.equal((await request("issue-invoice",{reference:ref})).status,409);
+});
+test("Multi-state PIN and carrier replies keep remote and unserviceable areas distinct",async()=>{
+ const api=await import("data:text/javascript;base64,"+Buffer.from(script+"\nexport {deliveryResult};").toString("base64"));
+ for(const [pin,state] of Object.entries({"828110":"Jharkhand","400001":"Maharashtra","560001":"Karnataka","194101":"Ladakh","600001":"Tamil Nadu","700001":"West Bengal","682001":"Kerala","110001":"Delhi"})){
+   const q=await api.deliveryResult({},pin);assert.equal(q.state,state);assert.equal(q.prepaid,null);assert.equal(q.eta,null);
+ }
+ const demo={RR_LOGISTICS:"approved-free",RR_QUOTE_TOKEN:"local",RR_QUOTE_URL:"https://example.test/quote"};
+ const old=global.fetch;
+ try{
+   const quote={pin:"828110",currency:"INR",validUntil:Date.now()+300000,prepaid:true,standard:true,express:false,pickup:true,remoteRestricted:false,charge:0,dispatch:"2098-01-01",eta:"2098-01-03"};
+   global.fetch=async()=>Response.json(quote);
+   const yes=await api.deliveryResult(demo,quote.pin);assert.equal(yes.standard,true);assert.equal(yes.eta,quote.eta);assert.equal(yes.charge,0);
+   Object.assign(quote,{prepaid:false,standard:false,remoteRestricted:true});
+   const no=await api.deliveryResult(demo,quote.pin);assert.equal(no.prepaid,false);assert.equal(no.eta,null);assert.equal(no.remote,true);
+   quote.validUntil=1;
+   assert.equal((await api.deliveryResult(demo,quote.pin)).source,"directory");
+ }finally{global.fetch=old;}
+});
+
+test("Grievances have a private receipt, restricted evidence and an owner response history",async()=>{
+ const storage=new Map();
+ const site={...env,BUCKET:{
+   put:async(k,v)=>storage.set(k,v),get:async k=>({body:storage.get(k)}),delete:async k=>storage.delete(k)
+ }};
+ const code=crypto.randomUUID().replaceAll("-","");
+ const image=readFileSync(__dirname+"/../"+browser+"images/touch-icon.png");
+ const send=(file,source=origin,other={})=>{
+   const form=new FormData();
+   const d={code,customer:"Example User",mobile:"+91 9444444444",email:"user@example.test",order:"RR-1",
+     category:"Delivery",description:"Where is this package?",consent:"yes",...other};
+   for(const k in d)form.set(k,d[k]);
+   if(file)form.set("evidence",file,"review.png");
+   return worker.then(w=>w.fetch(new Request(origin+"/api/grievance/submit",{method:"POST",body:form,headers:{"origin":source,"X-Royal-Care":"1"}}),site));
+ };
+ const track=(reference,code)=>worker.then(w=>w.fetch(new Request(origin+"/api/grievance/track",{method:"POST",
+   body:JSON.stringify({reference,code}),headers:{origin,"X-Royal-Care":"1","Content-Type":"application/json"}}),site));
+ assert.equal((await send(null,"https://other.example")).status,403);
+ for(const patch of [{customer:""},{email:"wrong"},{description:""},{mobile:"123"},{category:"?"},{consent:"no"},{order:"<img>"},{code:"abc"}])
+   assert.equal((await send(null,origin,patch)).status,400);
+ assert.equal((await send(new Blob(["No"],{type:"image/png"}))).status,400);
+ assert.equal((await send(new Blob([new Uint8Array(2150000)],{type:"image/jpeg"}))).status,413);
+ const made=await send(new Blob([image],{type:"image/png"}));
+ assert.equal(made.status,201);assert.equal(made.headers.get("cache-control"),"no-store");
+ const receipt=await made.json(),{reference}=receipt;
+ assert.match(reference,/^RR-G-[A-F0-9]{12}$/);
+ assert.equal(receipt.acknowledgement-receipt.submitted,172800);
+ assert.equal(storage.size,1);
+ assert.equal((await (await send()).json()).reference,reference);
+ assert.notEqual(db.prepare("SELECT tracker FROM royal_grievances WHERE reference=?").get(reference).tracker,code);
+ assert.equal((await track(reference,"b".repeat(32))).status,404);
+ for(const path of ["grievances","grievance","respond","evidence"]){
+   assert.equal((await request(path,{reference},{})).status,401);
+   assert.equal((await request(path,{reference},a)).status,403);
+ }
+ assert.equal((await request("grievances",{offset:0})).rows[0].reference,reference);
+ assert.equal((await request("grievance",{reference})).evidence,true);
+ const file=await (await worker).fetch(new Request(origin+"/api/store/evidence",{method:"POST",body:JSON.stringify({reference}),
+   headers:{origin,"content-type":"application/json",...owner}}),site);
+ assert.equal(file.status,200);assert.match(file.headers.get("content-disposition"),/^attachment/);
+ assert.deepEqual(Buffer.from(await file.arrayBuffer()),image);
+ const reply={reference,state:"Acknowledged",revision:0,response:"Received, we will check."};
+ assert.equal((await request("respond",reply)).ok,true);
+ assert.equal((await request("respond",reply)).status,409);
+ assert.equal((await request("respond",{...reply,revision:1,response:"Delivered.",state:"Resolved"})).ok,true);
+ const record=await (await track(reference,code)).json();
+ assert.equal(record.state,"Resolved");assert.equal(record.history.length,2);
+ assert.doesNotMatch(JSON.stringify(record),/9444444444|example.test|Where is|review.png|evidence|tracker|Example User/);
+ const without=await send(null,origin,{code:crypto.randomUUID().replaceAll("-",""),order:""});
+ assert.equal(without.status,201);assert.equal(storage.size,1);
+});
+test("GeoNames separates the city, district, state and country and leaves ambiguous districts editable",async()=>{
+  const readPlace=async pin=>(await commerceTest("delivery",{pin})).data;
+  const kochi=await readPlace("682001");
+  assert.deepEqual([kochi.city,kochi.district,kochi.state,kochi.country],["Kochi","Ernakulam","Kerala","India"]);
+  const delhi=await readPlace("110001");assert.equal(delhi.city,"New Delhi");assert.ok(delhi.district.includes("Central Delhi"));
+  const dhanbad=await readPlace("828110");assert.equal(dhanbad.city,"Dhanbad");assert.equal(dhanbad.district,"Dhanbad");
+  assert.equal((await readPlace("194101")).state,"Ladakh");
 });

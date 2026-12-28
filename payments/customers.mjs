@@ -17,7 +17,9 @@ async function customerAccount(request,env,url) {
     const orders=await staffRows(env.DB,deskOrders+`SELECT reference,created_at,stage,refund,
       total_paise,paid IS NOT NULL AS paid,courier,tracking,
       json_extract(details,'$.items[0].name') AS firstItem,
-      json_array_length(details,'$.items') AS lines FROM ledger
+      json_array_length(details,'$.items') AS lines,
+      EXISTS(SELECT 1 FROM royal_tax_docs i WHERE i.reference=ledger.reference AND ledger.paid IS NOT NULL) AS invoice,
+      json_extract(details,'$.invoiceRequested') AS requested FROM ledger
       WHERE source IN ('online','transfer') AND json_extract(details,'$.customerKey')=?
       ORDER BY created_at DESC LIMIT 50`,key);
     return json({orders,email:request.headers.get("oai-authenticated-user-email")||""});

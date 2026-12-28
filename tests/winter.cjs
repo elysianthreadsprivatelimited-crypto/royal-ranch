@@ -383,3 +383,33 @@ test("Viewer magnifier, double-click, double tap, pinch, fit and full-screen con
  })()`);
  assert.deepEqual([...results],[true,...[2.2,2.2,3].map(x=>"translate(0px,0px) scale("+x+")"),true,"translate(0px,0px) scale(1)"]);
 });
+
+test("Shoe and premium edits, comparison controls and cart PIN are shared",()=>{
+ const casual=view("","?collection=Casual+footwear");
+ assert.ok(casual.ids().length>0);assert.ok(casual.ids().every(id=>products.find(p=>p.id===id).category==="Footwear"));
+ const formal=view("","?collection=Formal+footwear");
+ assert.ok(formal.ids().length>0);
+ const premium=view("","?collection=Premium+Collection");
+ assert.ok(premium.ids().length>0&&premium.ids().every(id=>products.find(p=>p.id===id).tier==="Premium"));
+ const client=buyer("https:",[],"compare");
+ const html=client.evaluate(`
+  $("#comparison").querySelector=()=>null;$(".compare-scroll").classList={toggle(){}};
+  save("compare",[1,2,3,4]);comparePage();$("#comparison").innerHTML`);
+ for(const label of ["Clear all","Only differences","Not specified","Heel type","Inner material","Product description","Care instructions","Comfort features"])assert.ok(html.includes(label),label);
+ assert.equal(client.evaluate('$("#clear-comparison").onclick();readList("compare").length'),0);
+ const p=products[0],cart=buyer("https:",[{id:p.id,qty:1,colour:p.colours[0],size:p.sizes[0]}],"cart");
+ assert.match(cart.evaluate('renderBag();$("#bag-view").innerHTML'),/id="bag-pin"/);
+});
+test("Comparison zoom, postal address formatting, grievance, footer and tax contact details",()=>{
+ const client=buyer("https:",[],"compare");
+ const html=client.evaluate(`
+  $("#comparison").querySelector=()=>null;$(".compare-scroll").classList={toggle(){}};
+  save("compare",[1,2,3,4]);comparePage();$("#comparison").innerHTML`);
+ assert.equal((html.match(/data-inspect=/g)||[]).length,4);
+ assert.equal(client.evaluate('completeStreet({address:"Apt 3, Kochi", city:"Kochi", district:"Ernakulam", region:"Kerala"})'),"Apt 3, Kochi, Ernakulam, Kerala");
+ const grievance=read("grievance.html");
+ assert.doesNotMatch(grievance,/Keep the original correspondence/);
+ for(const term of ["tel:+919973010775","mailto:ayush769kumar@gmail.com","48 hours","one month","supporting","care-tracker"])assert.ok(grievance.toLowerCase().includes(term));
+ const footer=client.evaluate('footer();$("#footer").innerHTML');
+ for(const word of ["newsletter","back-top","grievance.html","privacy.html","payment-policy.html","terms.html","20AAICE2786L1ZG","U74101JH2024PTC022913"])assert.ok(footer.includes(word));
+});
