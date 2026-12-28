@@ -654,3 +654,49 @@ test("GeoNames separates the city, district, state and country and leaves ambigu
   const dhanbad=await readPlace("828110");assert.equal(dhanbad.city,"Dhanbad");assert.equal(dhanbad.district,"Dhanbad");
   assert.equal((await readPlace("194101")).state,"Ladakh");
 });
+
+test("Only matched prepaid quotes allow selection, and a stale quote never sets an ETA or fee",async()=>{
+  const api=await import("data:text/javascript;base64,"+Buffer.from(script+"\nexport {deliveryResult,chooseRoute,shipmentUpdate};").toString("base64"));
+  const old=global.fetch;
+  const pin="110001", validUntil=Date.now()+60000;
+  const q={pin,validUntil,currency:"INR",options:["Delhivery","Safexpress","VRL Logistics","DTDC"].map((carrier,i)=>({
+    carrier,standard:true,prepaid:true,remoteRestricted:i===0,charge:[0,50,25,25][i],dispatch:"2098-01-01",eta:"2098-01-0"+(9-i)
+  }))};
+  assert.equal(api.chooseRoute(q,pin).carrier,"DTDC");
+  assert.equal(api.chooseRoute({...q,currency:"USD"},pin),null);
+  assert.equal(api.chooseRoute({...q,validUntil:0},pin),null);
+  assert.equal(api.chooseRoute(q,"400001"),null);
+  const config={RR_LOGISTICS:"approved-free",RR_QUOTE_TOKEN:"mock",RR_QUOTE_URL:"https://example.test/quote"};
+  try{
+    global.fetch=async()=>Response.json(q);
+    const yes=await api.deliveryResult(config,pin);assert.equal(yes.source,"DTDC");assert.equal(yes.charge,25);assert.equal(yes.eta,"2098-01-06");
+    q.options.forEach(v=>v.prepaid=false);
+    assert.equal((await api.deliveryResult(config,pin)).prepaid,false);
+    q.options.pop();
+    assert.equal((await api.deliveryResult(config,pin)).prepaid,null);
+    q.validUntil=1;
+    assert.equal((await api.deliveryResult(config,pin)).eta,null);
+  }finally{global.fetch=old;}
+});
+test("Only authenticated, recent AWB data is eligible for courier display",async()=>{
+  const api=await import("data:text/javascript;base64,"+Buffer.from(script+"\nexport {shipmentUpdate};").toString("base64"));
+  const row={stage:"Shipped",paid:1,tracking:"T12345",courier:"VRL"};
+  const cfg={RR_TRACKING:"approved",RR_SHIPMENT_URL:"https://example.test/track",RR_SHIPMENT_TOKEN:"mock"};
+  const reply={carrier:"VRL Logistics",awb:"T12345",status:"In transit",checkedAt:Date.now(),eta:"2098-01-01"};
+  const old=global.fetch;let calls=0;
+  try{
+    global.fetch=async(_,options)=>{
+      calls++;assert.deepEqual(JSON.parse(options.body),{carrier:"VRL Logistics",awb:"T12345"});return Response.json(reply);
+    };
+    assert.equal(await api.shipmentUpdate({},row),null);
+    assert.equal(await api.shipmentUpdate(cfg,{...row,paid:null}),null);
+    assert.equal(calls,0);
+    assert.equal((await api.shipmentUpdate(cfg,row)).eta,"2098-01-01");
+    reply.awb="OTHER";assert.equal(await api.shipmentUpdate(cfg,row),null);
+    reply.awb=row.tracking;reply.checkedAt=0;assert.equal(await api.shipmentUpdate(cfg,row),null);
+    reply.checkedAt=Date.now();reply.status="Delivered";assert.equal((await api.shipmentUpdate(cfg,row)).eta,null);
+    reply.status="Untrusted";assert.equal(await api.shipmentUpdate(cfg,row),null);
+    global.fetch=async()=>{throw Error("Unavailable");};
+    assert.equal(await api.shipmentUpdate(cfg,row),null);
+  }finally{global.fetch=old;}
+});

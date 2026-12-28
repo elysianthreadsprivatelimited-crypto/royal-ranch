@@ -380,6 +380,72 @@ function postalPlace(pin){
   const area=places[Math.floor(key/100)].replace(/ H\.O\.?$/,"").replace(/^Kolkatta$/,"Kolkata").replace(/^Bangalore$/,"Bengaluru");
   return {pin,area,city:locationNames[city]||null,district:locationNames[district]||null,state:states[key%100],country:"India"};
 }
+// Only providers covered by Royal Ranch's agreements. Credentials live in hosting.
+const carrierNames=["Delhivery","Safexpress","VRL Logistics","DTDC"];
+function carrierName(input){
+  const key=String(input||"").toLowerCase().replace(/[^a-z]/g,"");
+  return carrierNames.find(v=>v.toLowerCase().replace(/ /g,"")===key)||(key==="vrl"?"VRL Logistics":null);
+}
+function shipmentDate(d){
+  return typeof d==="string"&&/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+}
+// Quote API amounts are in whole rupees. A positive quote requires manual review.
+function chooseRoute(q,pin){
+  if(q.pin!==pin||q.currency!=="INR"||!Number.isFinite(q.validUntil)||q.validUntil<=Date.now())return null;
+  if(!Array.isArray(q.options))return q;
+  const seen=new Set(),choices=[];
+  for(const v of q.options){
+    if(!v||!carrierNames.includes(v.carrier)||seen.has(v.carrier)||v.pin&&v.pin!==pin||
+       v.currency&&v.currency!=="INR"||v.validUntil!==undefined&&!(Number.isFinite(v.validUntil)&&v.validUntil>Date.now()))continue;
+    seen.add(v.carrier);
+    if(v.prepaid===true&&v.standard===true&&v.remoteRestricted===false&&Number.isSafeInteger(v.charge)&&v.charge>=0&&v.charge<=100000)choices.push(v);
+  }
+  // Prioritise the lowest confirmed rate. Break ties with the earliest valid date.
+  const due=v=>shipmentDate(v.eta)&&v.eta>=indiaDay(Date.now())?v.eta:"9999-12-31";
+  const option=choices.sort((a,b)=>a.charge-b.charge||due(a).localeCompare(due(b)))[0];
+  if(option)return {...option,pin,currency:"INR",validUntil:q.validUntil};
+  if(seen.size===carrierNames.length&&q.options.length===seen.size&&q.options.every(o=>o.prepaid===false))
+    return {pin,currency:"INR",validUntil:q.validUntil,prepaid:false,standard:false};
+  return null;
+}
+// Called only after the private order check. Never send customer details to a carrier.
+async function shipmentUpdate(env,row){
+  const carrier=carrierName(row.courier),awb=String(row.tracking||"").trim();
+  if(!carrier||!row.paid||!["Packing","Shipped","Out for delivery"].includes(row.stage)||
+    !/^[A-Za-z0-9][A-Za-z0-9/-]{3,49}$/.test(awb)||env.RR_TRACKING!=="approved")return null;
+  try{
+    const endpoint=new URL(env.RR_SHIPMENT_URL);
+    if(!env.RR_SHIPMENT_TOKEN||endpoint.protocol!=="https:"||endpoint.username||endpoint.password)return null;
+    const r=await fetch(endpoint,{method:"POST",headers:{Authorization:"Bearer "+env.RR_SHIPMENT_TOKEN,
+      "Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({carrier,awb}),
+      redirect:"error",cache:"no-store",signal:AbortSignal.timeout(4500)});
+    if(!r.ok)return null;
+    const t=await r.json(),now=Date.now();
+    if(t.carrier!==carrier||t.awb!==awb||!Number.isFinite(t.checkedAt)||t.checkedAt>now+30000||now-t.checkedAt>900000||
+       !["Picked up","In transit","Shipped","Out for delivery","Delivered","Delivery attempted","Delayed","Returning to sender"].includes(t.status))return null;
+    const eta=t.status!=="Delivered"&&shipmentDate(t.eta)&&t.eta>=indiaDay(now)?t.eta:null;
+    return {carrier,status:t.status,checkedAt:t.checkedAt,eta};
+  }catch{return null;}
+}
+// Keep authoritative fulfilment, payment and return decisions on the store desk.
+// Relay only confirmed progress, using the existing per-event notification deduplication.
+async function orderShipment(env,row){
+  const update=await shipmentUpdate(env,row);
+  if(!update)return null;
+  const stage=({"Picked up":"Shipped","In transit":"Shipped",Shipped:"Shipped","Out for delivery":"Out for delivery"})[update.status];
+  if(stage&&workStages.indexOf(stage)>workStages.indexOf(row.stage)){
+    try{
+      const saved=await writeDesk(env.DB,`UPDATE royal_fulfilment SET stage=?,revision=revision+1,updated_at=unixepoch()
+        WHERE reference=? AND source=? AND revision=? AND tracking=? AND courier=? AND stage=?`,stage,row.reference,row.source,row.revision,row.tracking,row.courier,row.stage);
+      if(!saved.meta.changes)return null;
+      row.stage=stage;
+      await serviceEvent(env,row.reference,stage);
+    }catch{return null;}
+  }
+  return update;
+}
+
+
 async function deliveryResult(env,pin){
   if(typeof pin!=="string"||!/^[1-9]\d{5}$/.test(pin))return null;
   const place=postalPlace(pin);if(!place)return null;
@@ -406,14 +472,14 @@ async function deliveryResult(env,pin){
       url.searchParams.set("pin",pin);
       const r=await fetch(url,{headers:{Authorization:"Bearer "+env.RR_QUOTE_TOKEN},redirect:"error",signal:AbortSignal.timeout(4000)});
       if(!r.ok)return info;
-      const q=await r.json(),today=indiaDay(Date.now());
-      const real=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&new Date(s).toISOString().slice(0,10)===s;
+      const q=chooseRoute(await r.json(),pin),today=indiaDay(Date.now());
+      if(!q)return info;
       if(q.pin===pin&&q.currency==="INR"&&q.validUntil>Date.now()&&typeof q.prepaid==="boolean"){
-        info.prepaid=q.prepaid;info.source="Courier";
+        info.prepaid=q.prepaid;info.source=carrierNames.includes(q.carrier)?q.carrier:"Courier";
         info.standard=typeof q.standard==="boolean"?q.standard:null;
         info.remote=typeof q.remoteRestricted==="boolean"?q.remoteRestricted:null;
         for(const k of ["express","pickup"])if(typeof q[k]==="boolean")info[k]=q[k];
-        if(q.prepaid&&info.standard!==false&&info.remote!==true&&real(q.dispatch)&&real(q.eta)&&q.dispatch>=today&&q.eta>=q.dispatch){
+        if(q.prepaid&&info.standard!==false&&info.remote!==true&&shipmentDate(q.dispatch)&&shipmentDate(q.eta)&&q.dispatch>=today&&q.eta>=q.dispatch){
           info.dispatch=q.dispatch;info.eta=q.eta;info.days=(Date.parse(q.eta)-Date.parse(today))/86400000;
         }
         if(q.prepaid&&info.standard!==false&&info.remote!==true&&Number.isSafeInteger(q.charge)&&q.charge>=0&&q.charge<=100000)info.charge=q.charge;

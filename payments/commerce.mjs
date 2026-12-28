@@ -118,7 +118,8 @@ async function commerce(request,env,url) {
       if(!invoice||!row.paid)return reject(404);
       return new Response(taxPDF(invoice),{headers:{"Content-Type":"application/pdf","Content-Disposition":"attachment; filename=Royal-Ranch-"+invoice.id+".pdf","Cache-Control":"no-store"}});
     }
-    return json({canReturn:await returnWindow(db,row),invoice:!!invoice,stage:row.stage,refund:row.refund,paid:!!row.paid,created:row.created_at,courier:row.courier,tracking:row.tracking,
+    const shipment=await orderShipment(env,row);
+    return json({shipment,canReturn:await returnWindow(db,row),invoice:!!invoice,stage:row.stage,refund:row.refund,paid:!!row.paid,created:row.created_at,courier:row.courier,tracking:row.tracking,
       total:row.total_paise,discount:data.discount||0,savings:data.productSavings||0,
       items:data.items.map(({name,colour,size,qty,price,originalPrice,discountPercent})=>({name,colour,size,qty,price,originalPrice,discountPercent}))});
   }

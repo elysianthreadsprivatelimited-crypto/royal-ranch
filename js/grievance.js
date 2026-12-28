@@ -48,7 +48,10 @@
       const lines=["Royal Ranch | Complaint receipt","Received "+time(result.submitted),"Reference "+ref,
         "Private tracking code "+key,"Keep both codes safe.","https://royalranchluxury.shop/grievance#track-complaint",
         "Acknowledgement due by "+time(result.acknowledgement),"Redressal due within one month of receipt.",
-        "Grievance Officer · ayush769kumar@gmail.com · +91 9973010775"];
+        "Grievance Officer · Ayush Kumar Sharma · ayush769kumar@gmail.com · +91 9973010775",
+        "", "Complaint as submitted","Category · "+String(data.get("category")).trim(),
+        "Order · "+(String(data.get("order")||"").trim()||"No order supplied"),
+        String(data.get("description")).trim()];
       find("save-receipt").onclick=()=>{
         const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/plain"}));
         a.download=ref+".txt";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000);

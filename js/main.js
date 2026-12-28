@@ -215,7 +215,7 @@ function navigation() {
   let current = page === "index" ? "Home" : "";
   if (page === "shop") current = params.get("category") || document.body.dataset.category || "Shop";
   current = seasons[document.body.dataset.season]?.name || current;
-  const edits=`<a href="collections.html">All collections</a><a href="offers.html">Special Offers</a><a href="shop.html?group=Handbags">Handbags</a><a href="shop.html?collection=New+Arrivals">New Arrivals</a><a href="compare.html">Compare</a><a href="mens-sneakers.html">Men’s Sneakers</a><a href="womens-footwear.html">Women’s Footwear</a>`;
+  const edits=`<a href="collections.html">Luxury Collections</a><a href="collections.html#unisex">Unisex</a><a href="offers.html">Special Offers</a><a href="shop.html?group=Handbags">Handbags</a><a href="shop.html?collection=New+Arrivals">New Arrivals</a><a href="compare.html">Compare</a><a href="mens-sneakers.html">Men’s Sneakers</a><a href="womens-footwear.html">Women’s Footwear</a>`;
   const explore=`<a href="explore.html"${page==="explore"?' aria-current="page"':""}>Explore</a>`;
   const menu = links.map(([text, url]) => `<a href="${url}" ${current === text ? 'aria-current="page"' : ""}>${text}</a>`).join("");
   $("#masthead").innerHTML = `
@@ -466,7 +466,7 @@ async function showPin(code,result){
     const rows=[
       ["Postal PIN","Valid"],["City or town",d.city||"Confirm manually"],["District",d.district||"Confirm manually"],
       ["State",d.state],["Country",d.country],["Standard delivery",answer(d.standard)],["Remote-area restrictions",d.remote===true?"Contact the boutique":d.remote===false?"None reported":"To confirm"],
-      ["Prepaid delivery",answer(d.prepaid)],["Cash on delivery","Unavailable"],
+      ["Courier",confirmed?d.source:"To confirm"],["Prepaid delivery",answer(d.prepaid)],["Cash on delivery","Unavailable"],
       ["Estimated dispatch",date(confirmed&&d.dispatch)],["Estimated delivery",date(confirmed&&d.eta)],
       ["Duration",!confirmed||d.days==null?"To confirm":d.days===0?"Today":d.days+" day"+(d.days===1?"":"s")],
       ["Shipping",d.charge===0?"Included":d.charge>0?money(d.charge)+" · Contact us":"Confirm before paying"],
@@ -793,6 +793,63 @@ function emailLink(label = "") {
   // Let narrow screens wrap the address before the domain.
   return `<a href="mailto:${address}">${escapeHTML(label)}<span>${address.replace("@", "<wbr>@")}</span></a>`;
 }
+// Fixed partner destinations. Never append an order number, phone or AWB to a URL.
+const carriers=[
+  ["Delhivery","images/carriers/delhivery.webp","https://www.delhivery.com/tracking"],
+  ["Safexpress","images/carriers/safexpress.webp","https://www.safexpress.com/"],
+  ["VRL Logistics","images/carriers/vrl.svg","https://www.vrlgroup.in/Tracking/TrackShipment"],
+  ["DTDC","",""]
+];
+function partnerMark([name,file]){
+  return file?`<img loading="lazy" decoding="async" src="${file}" alt="${name}" width="125" height="40">`:`<span>${name}</span>`;
+}
+function partnerFooter(){
+  return `<section class="shipping-partners" aria-label="Courier partners"><div><h3>Courier partners</h3>
+    <a href="tracking.html">Track your order <span aria-hidden="true">↗</span></a></div>
+    <nav aria-label="Choose a courier">${carriers.map((row,i)=>`<a aria-label="Tracking help for ${row[0]}" href="tracking.html?carrier=${i}#carrier">${partnerMark(row)}</a>`).join("")}</nav></section>`;
+}
+function trackingHelp(){
+  const box=$("#carrier");
+  if(!box)return;
+  box.innerHTML=`<p class="eyebrow">Courier partners</p><h2>Track a shipment</h2>
+    <p>Use the air waybill (AWB) or consignment number from your dispatch message. Select your courier to see where to enter it.</p>
+    <div class="carrier-grid">${carriers.map((row,i)=>`<button type="button" data-shipper="${i}" aria-pressed="false">${partnerMark(row)}<small>${row[0]}</small></button>`).join("")}</div>
+    <label>AWB or consignment number<input id="awb" autocomplete="off" maxlength="50" spellcheck="false" placeholder="From your dispatch message"></label>
+    <button class="text-link" type="button" id="copy-awb">Copy number</button>
+    <span id="copy-feedback" role="status"></span><div id="carrier-next" aria-live="polite"></div>`;
+  const choose=i=>{
+    const [name,,link]=carriers[i];
+    $$("[data-shipper]").forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.shipper)===i)));
+    $("#carrier-next").innerHTML=link?`<p>Paste your number into ${name}’s ${i===1?"homepage tracking form":"tracking page"} to see the latest scans.</p>
+      <a class="btn" target="_blank" rel="noopener noreferrer" href="${link}">Open ${name} tracking ↗</a>`:
+      `<p>Use the DTDC link in your dispatch message. For help, contact Royal Ranch with your order reference.</p>
+      <a class="btn" href="contact.html">Contact client care</a>`;
+  };
+  $$("[data-shipper]").forEach(b=>b.onclick=()=>choose(Number(b.dataset.shipper)));
+  const initial=params.get("carrier");
+  if(/^[0-3]$/.test(initial||""))choose(Number(initial));
+  const input=$("#awb"),message=$("#copy-feedback");
+  input.oninput=()=>message.textContent="";
+  $("#copy-awb").onclick=async()=>{
+    const value=input.value.trim();
+    if(!/^[A-Za-z0-9][A-Za-z0-9/-]{3,49}$/.test(value)){message.textContent="Check the number on your dispatch message.";input.focus();return;}
+    try{await navigator.clipboard.writeText(value);message.textContent="Copied. Paste it on the courier’s website.";}
+    catch{input.focus();input.select();message.textContent="Use your device’s copy command.";}
+  };
+  window.addEventListener("pagehide",()=>{input.value="";message.textContent="";});
+}
+function parcelStatus(o){
+  if(!o.courier)return "";
+  const i=carriers.findIndex(([name])=>name.toLowerCase()===o.courier.trim().toLowerCase()||(name==="VRL Logistics"&&/^vrl$/i.test(o.courier)));
+  const scan=o.shipment;
+  return `<section class="parcel-state"><p>${escapeHTML(o.courier)} · ${escapeHTML(o.tracking||"Awaiting dispatch number")}</p>
+    ${scan?`<strong>Courier update · ${escapeHTML(scan.status)}</strong>
+    <p>Checked ${new Date(scan.checkedAt).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST${scan.eta?" · Estimated delivery "+escapeHTML(scan.eta):""}</p>`:
+    "<p>This is the store record. A live courier update is currently unavailable.</p>"}
+    ${i>=0?`<a class="text-link" href="tracking.html?carrier=${i}#carrier">Courier tracking help</a>`:""}</section>`;
+}
+
+
 function footer() {
   const group=(title,items)=>`<nav aria-label="${title}"><h3>${title}</h3>${items.map(([name,url])=>`<a href="${url}">${name}</a>`).join("")}</nav>`;
   const utility=page==="utility";
@@ -809,7 +866,7 @@ function footer() {
       </form>
     </div>
     <div class="rr-links">
-      ${group("Shop",[["Shop all","shop.html"],["New arrivals","shop.html?collection=New+Arrivals"],["Women","women.html"],["Men","men.html"],["Kids","kids.html"],["Footwear","footwear.html"],["Accessories","accessories.html"],["Collections","collections.html"],["Special offers","offers.html"]])}
+      ${group("Shop",[["Shop all","shop.html"],["Luxury Collections","collections.html"],["Unisex","collections.html#unisex"],["New arrivals","shop.html?collection=New+Arrivals"],["Women","women.html"],["Men","men.html"],["Kids","kids.html"],["Footwear","footwear.html"],["Accessories","accessories.html"],["Collections","collections.html"],["Special offers","offers.html"]])}
       ${group("Client care",[["My account","account.html"],["Wishlist","wishlist.html"],["Compare","compare.html"],["Track an order","tracking.html"],["Size guide","size-guide.html"],["Shipping","shipping.html"],["Returns &amp; refunds","returns.html"],["Cancellations","cancellation.html"],["Product care","product-care.html"]])}
       ${group("Explore",[["About us","about.html"],["Lookbook","lookbook.html"],["Investors","investors.html"],["Franchise","franchise.html"],["Business partnerships","partnerships.html"],["Wholesale","wholesale.html"],["Partner portal","admin.html#portal"],["Careers","careers.html"],["Company profile","investors.html#company"]])}
       <div class="rr-service">
@@ -821,6 +878,7 @@ function footer() {
         <nav aria-label="Social media" class="rr-networks"><h3>Social media</h3><div>${socialLinks()}</div></nav>
       </div>
     </div>
+    ${partnerFooter()}
     <div class="rr-pay">
       <h3>${icon("lock")} Secure Checkout</h3>
       <div>${[["qr","UPI"],["bank","Bank Transfer"],["hosted","Razorpay Payment Link"]].map(([symbol,name])=>`<a href="payment-policy.html#${symbol}">${icon(symbol)}${name}</a>`).join("")}</div>
@@ -1015,7 +1073,9 @@ function productReviews(id) {
 // Product tiles and wishlist
 function itemImage(p, priority = false) {
   const loading = priority ? 'fetchpriority="high"' : 'loading="lazy"';
-  return `<img src="${escapeHTML(priority ? p.detailImage : p.image)}" data-colour="${escapeHTML(p.colours[0])}" ${loading} decoding="async" alt="${escapeHTML(productInfo(p).alt)}">`;
+  // Keep the tile economical and leave the full source available to the viewer.
+  const responsive=p.photos?.length&&!priority?` srcset="${escapeHTML(p.image)} 420w, ${escapeHTML(p.detailImage)} 1080w" sizes="(max-width:600px) 45vw, (max-width:990px) 31vw, 23vw"`:"";
+  return `<img src="${escapeHTML(priority ? p.detailImage : p.image)}"${responsive} data-colour="${escapeHTML(p.colours[0])}" ${loading} decoding="async" alt="${escapeHTML(productInfo(p).alt)}">`;
 }
 function updatePreview(p,form,container,label){
   const shade=form.elements.colour?.value||p.colours[0];
@@ -1255,11 +1315,12 @@ function shop() {
   const collections = unique(catalogue.flatMap(p => [p.collection,p.tier+" Collection"])).filter(name => !seasonNames.includes(name));
   if (!seasonal) collections.unshift(...seasonNames);
   const byEdit={
+    "Luxury edit":p=>p.verified&&p.price>=32999&&p.price<=9954999,
     "All sneakers":p=>p.category==="Footwear"&&/sneaker/i.test(styleGroup(p)),
     "Casual footwear":p=>p.category==="Footwear"&&/sneaker|casual|loafer|sandal/i.test(styleGroup(p)),
     "Formal footwear":p=>p.category==="Footwear"&&styleGroup(p)==="Formal shoes",
     "Luxury footwear":p=>p.category==="Footwear",
-    "Unisex":p=>p.audience==="Unisex"||p.specs?.Gender==="Unisex",
+    "Unisex":p=>p.audience==="Unisex"||p.specs?.Gender==="Unisex"||[45,69,126,127,128,145,147,199,200,201,205,207].includes(p.id),
     "Footwear accessories":p=>p.category==="Accessories"&&/shoe care|shoe bag|socks|insoles|shoelaces/i.test(p.name),
   };
   const editKeys=Object.keys(byEdit).filter(k=>catalogue.some(byEdit[k]));
@@ -2379,6 +2440,7 @@ async function downloadInvoice(reference,phone){
   setTimeout(()=>URL.revokeObjectURL(link.href),30000);
 }
 function tracking() {
+  trackingHelp();
   const form=$("#track"), out=$("#order-update");
   const ref=location.hash.slice(1);
   if(/^[a-f0-9-]{36}$/i.test(ref))form.elements.reference.value=ref;
@@ -2400,7 +2462,7 @@ function tracking() {
         const detail=o.items.map(i=>`<li><b>${escapeHTML(i.name)}</b> · ${escapeHTML(i.colour)} · ${escapeHTML(i.size)} × ${i.qty}<br>
           ${i.originalPrice>i.price?`<s>MRP ${money(i.originalPrice*i.qty)}</s> ${i.discountPercent}% off · `:""}${money(i.price*i.qty)}</li>`).join("");
         const state=`${o.stage} · ${o.paid?"Payment confirmed":"Payment unconfirmed"}${o.refund?" · Refund "+o.refund.toLowerCase():""}`;
-        const status=`<h3>${escapeHTML(state)}</h3>${o.courier?`<p>${escapeHTML(o.courier)} · ${escapeHTML(o.tracking||"")}</p>`:""}`;
+        const status=`<h3>${escapeHTML(state)}</h3>${parcelStatus(o)}`;
         const currentState=status+"-"+o.invoice+"-"+o.canReturn;
         if(out.dataset.status!==currentState||!out.querySelector("article")){
           out.dataset.status=currentState;
@@ -2581,13 +2643,23 @@ function productGallery(p){
     $$(".gallery-rail a").forEach(a=>a.setAttribute("aria-current",a===thumb));
   };
   $(".zoom").ondblclick=e=>e.preventDefault();
-  $(".zoom").onclick=()=>inspectPhotos(p,main);
+  const hero=$(".zoom");
+  hero.onclick=e=>inspectPhotos(p,main,e?.detail===1);
+  hero.onpointermove=e=>{
+    if(e.pointerType!=="mouse"||!main.complete)return;
+    const r=hero.getBoundingClientRect();
+    main.style.transformOrigin=((e.clientX-r.left)*100/r.width)+"% "+((e.clientY-r.top)*100/r.height)+"%";
+    hero.classList.add("magnifying");
+  };
+  hero.onpointerleave=()=>hero.classList.remove("magnifying");
 }
-function inspectPhotos(p,main){
+function inspectPhotos(p,main,fromTap=false){
+    const spin=Array.isArray(p.spinFrames)&&p.spinFrames.length>=12&&p.spinFrames.every(f=>/^images\/[\w/-]+\.(webp|avif)$/.test(f))?p.spinFrames:null;
     const photos=p.photos?.length ? p.photos : [p.detailImage||p.image];
     let i=Math.max(0,photos.findIndex(f=>new URL(f,document.baseURI).href===main.src));
     const markup=`<div class="inspect-actions">
       ${photos.length>1?'<button type="button" aria-label="Previous photo" data-previous>Prev</button><span role="status"></span><button type="button" aria-label="Next photo" data-next>Next</button>':""}
+      ${spin?'<button type="button" data-spin aria-pressed="false">360°</button>':""}
       <button type="button" aria-pressed="false" data-zoom>Zoom in</button>
       <button type="button" data-screen>Full screen</button><a class="text-link" href="${photos[i]}" rel="noopener noreferrer" target="_blank">Original</a></div>
       <div class="inspect-area"><img draggable="false" alt="${escapeHTML(main.alt)}" src="${photos[i]}"><span hidden aria-hidden="true" data-lens></span></div>`;
@@ -2611,6 +2683,21 @@ function inspectPhotos(p,main){
       lens.hidden=true;paint();
     }
     const gap=()=>{const [a,b]=[...points.values()];return Math.hypot(a.x-b.x,a.y-b.y);};
+    if(fromTap)lastTap=Date.now();
+    let justZoomed=0;
+    if(spin){
+      const spinButton=$("[data-spin]",root);
+      spinButton.onclick=()=>{
+        const active=spinButton.getAttribute("aria-pressed")==="false";
+        spinButton.setAttribute("aria-pressed",String(active));enlarge(false);
+        if(!active){$("[data-rotation]",root)?.remove();photo.src=photos[i];return;}
+        const slider=document.createElement("input");
+        slider.type="range";slider.min=0;slider.max=spin.length-1;slider.value=0;
+        slider.dataset.rotation="";slider.setAttribute("aria-label","Rotate product");
+        slider.oninput=()=>{photo.src=spin[Number(slider.value)];};slider.oninput();
+        pane.after(slider);
+      };
+    }
     pane.onpointerdown=e=>{
       if(e.button!==0)return;
       pane.setPointerCapture(e.pointerId);points.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -2637,13 +2724,13 @@ function inspectPhotos(p,main){
     pane.onpointerup=e=>{
       points.delete(e.pointerId);
       if(points.size||dragged)return;
-      if(e.pointerType==="touch"){
-        const now=Date.now();if(now-lastTap<330){enlarge(scale===1,e.clientX,e.clientY);lastTap=0;}else lastTap=now;
+      if(e.pointerType==="touch"||fromTap){
+        const now=Date.now();fromTap=false;if(now-lastTap<330){justZoomed=now;enlarge(scale===1,e.clientX,e.clientY);lastTap=0;}else lastTap=now;
       }
     };
     pane.onpointercancel=e=>{points.delete(e.pointerId);dragged=true;};
     pane.onpointerleave=()=>lens.hidden=true;
-    pane.ondblclick=e=>{if(!dragged)enlarge(scale===1,e.clientX,e.clientY);};
+    pane.ondblclick=e=>{if(!dragged&&Date.now()-justZoomed>350)enlarge(scale===1,e.clientX,e.clientY);};
     zoom.onclick=()=>enlarge(scale===1);
     const full=$("[data-screen]",root);
     full.onclick=()=>{
@@ -2653,6 +2740,7 @@ function inspectPhotos(p,main){
     };
 
     function step(n){
+      if(spin&&$("[data-rotation]",root))$("[data-spin]",root).click();
       i=(i+n+photos.length)%photos.length;
       enlarge(false);
       $("img",pane).src=photos[i];

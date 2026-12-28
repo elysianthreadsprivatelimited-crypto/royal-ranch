@@ -482,3 +482,23 @@ test("The shared footer labels the founder and links all eight networks, payment
   assert.doesNotMatch(grievance,/Sahrma|National Consumer Helpline/);
   assert.match(read("terms.html"),/National Consumer Helpline/);
 });
+
+test("Luxury price and unisex edits use existing stock codes without making duplicate listings",()=>{
+ const apparel=view("","?collection=Luxury+edit").ids();
+ assert.equal(new Set(apparel).size,apparel.length);
+ assert.ok(apparel.length>0);
+ assert.ok(apparel.every(id=>{const p=products.find(v=>v.id===id);return p.price>=32999&&p.price<=9954999;}));
+ const shared=view("","?collection=Unisex").ids();
+ for(const id of [126,145,201])assert.ok(shared.includes(id));
+ assert.ok(shared.every(id=>products.find(p=>p.id===id).category==="Accessories"));
+});
+test("Courier tools use approved destinations and never attach an AWB to an outbound link",()=>{
+ const client=buyer("https:",[],"tracking");
+ const html=client.evaluate('partnerFooter()');
+ assert.equal((html.match(/tracking\.html\?carrier=/g)||[]).length,4);
+ const status=client.evaluate('parcelStatus({courier:"VRL Logistics",tracking:"DEMO5483",shipment:null})');
+ assert.match(status,/currently unavailable/);
+ assert.doesNotMatch(status,/href="[^"]*DEMO5483/);
+ assert.equal(client.evaluate('parcelStatus({courier:"<iframe>",tracking:"<img>"})').includes("<iframe>"),false);
+ assert.match(client.evaluate('parcelStatus({courier:"Delhivery",tracking:"DEMO12",shipment:{status:"In transit",checkedAt:Date.now(),eta:"2098-01-03"}})'),/In transit.*2098-01-03/s);
+});

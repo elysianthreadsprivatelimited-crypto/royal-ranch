@@ -154,7 +154,7 @@ const sections=departments.map(([name,image,alt],index)=>{
   const styles=products.filter(p=>p.category===name && p.verified);
   const groups=[...new Set(styles.map(styleGroup))].sort();
   const url=name.toLowerCase()+".html";
-  return `<section class="rr-wardrobe"><div class="rr-cover"><img loading="${index?"lazy":"eager"}" decoding="async" alt="${alt}" src="${image}" width="560" height="705"></div><div>
+  return `<section class="rr-wardrobe" id="${name.toLowerCase()}"><div class="rr-cover"><img loading="lazy" decoding="async" alt="${alt}" src="${image}" width="560" height="705"></div><div>
     <p class="eyebrow">0${index+1} / ${styles.length} styles</p><h2><a href="${url}">${name}</a></h2><nav aria-label="${name} styles">
     ${groups.map(group=>`<a href="${url}?group=${encodeURIComponent(group)}">${escape(group)}<span>${styles.filter(p=>styleGroup(p)===group).length}</span></a>`).join("\n")}
     </nav></div></section>`;
