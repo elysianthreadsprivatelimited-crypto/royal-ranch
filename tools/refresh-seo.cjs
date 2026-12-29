@@ -152,8 +152,12 @@ function fillGrid(file, id, list, season) {
 }
 fillGrid("index.html","boutique",[148,160,172,196].map(id=>products.find(p=>p.id===id)));
 fillGrid("index.html","featured",products.filter(p=>p.featured));
+// Match the buyer API's featured order. Do not preload a different set of
+// thumbnails or substitute unverified artwork when fewer than 24 are available.
+const liveOrder=products.filter(p=>purchasePhoto(p)&&p.availability==="InStock"&&!unavailable.has(p.id))
+  .sort((a,b)=>b.id-a.id);
+fillGrid("shop.html","catalogue",liveOrder.slice(0,24));
 const shopOrder=[...products].sort((a,b)=>Number(purchasePhoto(b))-Number(purchasePhoto(a)) || (a.market?13:a.id>=148?(a.id-148)%12:12)-(b.market?13:b.id>=148?(b.id-148)%12:12));
-fillGrid("shop.html","catalogue",shopOrder.slice(0,24));
 for (const [key, season] of Object.entries(seasons)) {
   if (new Set(season.ids).size !== season.ids.length || season.items.length !== season.ids.length) {
     throw Error("Please check for missing or repeated product IDs in " + season.name);
@@ -177,7 +181,7 @@ const sections=departments.map(([name,image,alt],index)=>{
   const styles=products.filter(p=>p.category===name && p.verified);
   const groups=[...new Set(styles.map(styleGroup))].sort();
   const url=name.toLowerCase()+".html";
-  return `<section class="rr-wardrobe" id="${name.toLowerCase()}"><div class="rr-cover"><img loading="lazy" decoding="async" alt="${alt}" src="${image}" width="560" height="705"></div><div>
+  return `<section class="rr-wardrobe" id="${name.toLowerCase()}"><div class="rr-cover"><img loading="lazy" decoding="async" alt="${alt}" src="${image}"></div><div>
     <p class="eyebrow">0${index+1} / ${styles.length} styles</p><h2><a href="${url}">${name}</a></h2><nav aria-label="${name} styles">
     ${groups.map(group=>`<a href="${url}?group=${encodeURIComponent(group)}">${escape(group)}<span>${styles.filter(p=>styleGroup(p)===group).length}</span></a>`).join("\n")}
     </nav></div></section>`;

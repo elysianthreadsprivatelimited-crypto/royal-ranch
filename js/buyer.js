@@ -108,7 +108,7 @@ function openBuyerShop(){
     const controller=inFlight;
     const criteria=selectFields();
     position=n;
-    if(!quiet)sizeBar();
+    if(!quiet){sizeBar();showing="";}
     const active=keys.filter(k=>!["sort","q"].includes(k)&&criteria.has(k)).length;
     $("span",toggle).textContent=active?`Filters (${active})`:"Filters";
     $("[type=reset]",form).hidden=!criteria.size;

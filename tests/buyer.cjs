@@ -182,3 +182,29 @@ test("Wishlist and bag survive a reload. A single pair cannot be oversold. Remov
   assert.equal(run("loadCart().length"),0);assert.equal(run("saved.length"),0);
   assert.equal(run("promo"),"");
 });
+
+test("The fallback shop and live first page use the same 24 featured styles", async()=>{
+  const s=read(client?"templates/shop.html":"shop.html");
+  const front=await page("");
+  const ids=[...s.matchAll(/class="card-photo[^"]*"><img src="images\/footwear\/(\d+)-tile\.webp"/g)].map(m=>Number(m[1]));
+  assert.deepEqual(ids,front.ids);
+});
+test("HTML reserves actual WebP dimensions and gives every image a text alternative",()=>{
+  const root=file(client?"templates":".");
+  const pages=fs.readdirSync(root).filter(f=>f.endsWith(".html"));
+  for(const p of products)pages.push((p.path||"products/rr-"+p.id+"/")+"index.html");
+  for(const name of pages){
+    const html=fs.readFileSync(path.join(root,name),"utf8");
+    for(const [tag] of html.matchAll(/<img [^>]+>/g)){
+      assert.match(tag,/\salt="[^"]+"/,name);
+      const src=tag.match(/\ssrc="([^"]+\.webp)"/)?.[1];
+      if(!src)continue;
+      const header=fs.readFileSync(file(client+src));
+      const type=header.toString("ascii",12,16);
+      const dims=type==="VP8X"?[1+header.readUIntLE(24,3),1+header.readUIntLE(27,3)]:
+        type==="VP8 "?[header.readUInt16LE(26)&16383,header.readUInt16LE(28)&16383]:
+        [1+(header.readUInt32LE(21)&16383),1+((header.readUInt32LE(21)>>14)&16383)];
+      assert.deepEqual([Number(tag.match(/ width="(\d+)"/)?.[1]),Number(tag.match(/ height="(\d+)"/)?.[1])],dims,name+" "+src);
+    }
+  }
+});
