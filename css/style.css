@@ -262,7 +262,7 @@ legend { padding:0; margin-bottom:.6rem }
 .choices span { display:grid; place-items:center; padding:.45rem .85rem; min-width:46px; min-height:44px; border:1px solid #bcb3a5 }
 .choices input:checked + span { border-color:var(--black); background:var(--black); color:white }
 .choices input:focus-visible + span { outline:2px solid var(--bronze); outline-offset:2px }
-#select-product { margin-bottom:1.5rem }
+#select-product { margin-bottom:1.5rem; scroll-margin-top:7rem }
 #select-product .row { margin-top:.5rem }
 .buy { display:flex; gap:.7rem; margin:1.5rem 0 .75rem }
 .buy .favourite { width:51px; height:51px; border:1px solid }
@@ -1547,3 +1547,58 @@ dialog.photo-view:not(.full-photo){width:min(95vw,1040px);height:min(92dvh,1024p
 #transfer-feedback,#preview-file,#intake-report {max-width:100%;overflow-wrap:anywhere}
 #preview-file {min-height:46px;display:block;margin-block:.75rem}
 #intake-report p {margin-block:1rem}
+
+/* Live collection. Keep controls in reach without covering the photography. */
+.buyer-heading {text-align:center;padding:0 0 clamp(1rem,3vw,2.5rem)}
+.buyer-heading h1 {margin:.65rem 0 .85rem}
+.buyer-heading em {color:var(--bronze)}
+.buyer-heading p:not(.eyebrow),.buyer-look p,.buyer-empty p {color:var(--muted)}
+.buyer .text-link {display:inline-flex;min-height:44px;align-items:center;color:#71501d}
+#buyer-form {border-top:1px solid var(--line);scroll-margin-top:7rem;padding-top:1rem}
+.buyer-tools,#buyer-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+.buyer-search {display:flex;align-items:center;gap:.45rem;border:1px solid #bdb5a7;grid-column:1/-1;padding:0 .85rem}
+.buyer-search:focus-within {outline:2px solid var(--bronze);outline-offset:2px}
+.buyer-search input {border:none;outline:none;padding-inline:.25rem}
+.buyer-tools .icon {width:20px;height:20px;flex:none}
+.buyer-tools select {text-overflow:ellipsis}
+#buyer-filters {justify-content:center;border:1px solid #bdb5a7}
+#buyer-filters[aria-expanded=true],.buyer-fit [aria-pressed=true],#buyer-pages .buyer-jump button {color:var(--ivory);background:var(--black);border-color:var(--black)}
+#buyer-options {margin-top:1rem}
+#buyer-options label {min-width:0}
+#buyer-options label:first-child {grid-column:1/-1}
+#buyer-options :is(input,select) {margin-top:.35rem;background-color:var(--ivory)}
+.buyer-fit {display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;margin-top:1rem}
+.buyer-fit span {padding-right:.5rem;color:var(--muted)}
+.buyer-fit button,#buyer-pages button {border:1px solid var(--line);min-width:44px;padding:0 .7rem}
+.buyer-summary {display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin:.45rem 0 .8rem;min-height:44px}
+.buyer-summary .text-link {flex:none}
+.buyer #catalogue[aria-busy=true] {min-height:45vh;background:linear-gradient(115deg,#f4efe6,#f8f5ee)}
+.buyer #catalogue .card {min-width:0;overflow-wrap:anywhere}
+.buyer .card-photo {background:#f4efe6;aspect-ratio:3/4}
+#buyer-pages,.buyer-jump,.buyer-jump label {display:flex;align-items:center;gap:.55rem;justify-content:center}
+#buyer-pages {margin:2.6rem auto;flex-wrap:wrap}
+#buyer-pages:empty {display:none}
+#buyer-pages>.buyer-jump {flex:1 0 100%;order:1}
+#buyer-pages>button {width:calc(50% - .4rem);max-width:10rem}
+.buyer-jump input {width:5rem;text-align:center;padding:.4rem;min-height:44px}
+.buyer-look,.buyer-empty {grid-column:1/-1;text-align:center;padding:clamp(2rem,4vw,4rem) 1rem;background:var(--paper);margin-top:clamp(1.5rem,4vw,4rem)}
+.buyer-look p,.buyer-empty p {margin:.7rem auto}
+.buyer-empty .btn {max-width:18rem;margin-top:1rem}
+@media(hover:hover) {
+  .buyer-fit button:hover,#buyer-filters:hover,#buyer-pages button:enabled:hover {border-color:var(--bronze);background:var(--gold);color:var(--black)}
+}
+@media(min-width:700px){
+  .buyer-tools {grid-template-columns:minmax(0,1fr) 10rem 13rem}
+  .buyer-search {grid-column:auto}
+  #buyer-options {grid-template-columns:repeat(3,minmax(0,1fr))}
+  #buyer-options label:first-child {grid-column:auto}
+  #buyer-pages>.buyer-jump {flex:0 1 auto;order:0;padding-inline:1.4rem}
+}
+@media(min-width:960px){
+  #buyer-options {grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){
+  .buyer * {transition:none;scroll-behavior:auto}
+}
+.buyer-edits {display:flex;flex-wrap:wrap;gap:.2rem 1.5rem;justify-content:center}
+.razor-caution {color:#604415;border-left:3px solid var(--bronze);padding:.85rem 1rem;background:var(--paper)}

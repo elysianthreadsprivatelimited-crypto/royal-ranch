@@ -7,7 +7,28 @@ const { purchasePhoto, products, detailsHTML, highlightHTML, buyingTerms, produc
 const {crumbs,buildFootwear}=require("./footwear.cjs");
 const root = path.resolve(__dirname, "..");
 const read = name => fs.readFileSync(path.join(root, name), "utf8");
-const write = (name, contents) => fs.writeFileSync(path.join(root, name), contents.replace(/[ \t]+$/gm, ""));
+// Reserve the exact image ratio before the browser downloads a photograph.
+// Read just the WebP header. We never re-encode an original to obtain its size.
+function dimensions(src) {
+  if(src==="images/royal-ranch-logo.svg")return [736,390];
+  if(!src.endsWith(".webp"))return null;
+  const header=Buffer.alloc(30),handle=fs.openSync(path.join(root,src),"r");
+  try{fs.readSync(handle,header,0,30,0);}finally{fs.closeSync(handle);}
+  const type=header.toString("ascii",12,16);
+  if(type==="VP8X")return [1+header.readUIntLE(24,3),1+header.readUIntLE(27,3)];
+  if(type==="VP8 ")return [header.readUInt16LE(26)&16383,header.readUInt16LE(28)&16383];
+  if(type==="VP8L")return [1+(header.readUInt32LE(21)&16383),1+((header.readUInt32LE(21)>>14)&16383)];
+  throw Error("Check WebP dimensions for "+src);
+}
+function reserveImages(contents){
+  return contents.replace(/<img [^>]*>/g,tag=>{
+    const src=tag.match(/\ssrc="([^"]+)"/)?.[1];
+    if(!src||/\swidth=/.test(tag))return tag;
+    const d=dimensions(src);
+    return d?tag.replace(/>$/,` width="${d[0]}" height="${d[1]}">`):tag;
+  });
+}
+const write=(name,contents)=>fs.writeFileSync(path.join(root,name),reserveImages(contents).replace(/[ \t]+$/gm,""));
 const escape = value => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;")
   .replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 const money = n => "₹" + n.toLocaleString("en-IN");
@@ -72,7 +93,7 @@ for (const p of products) {
           <small class="sample-note">${status}</small>
           <small>${p.market?"Royal Ranch product photography":"AI illustration. Ask a stylist for photos of the actual piece."}</small>
           <p>Colour · ${escape(p.colours.join(", "))}</p>
-          <p>Sizes · ${escape(p.sizes.join(", "))}</p>
+          <p${purchasePhoto(p)?' id="select-product"':""}>Sizes · ${escape(p.sizes.join(", "))}</p>${purchasePhoto(p)?'<noscript><p>To choose a size online, enable JavaScript or <a href="contact.html?topic=product">contact our team</a> for help.</p></noscript>':""}
           <p>Reference RR-${p.id}</p>
           ${p.photos ? p.photos.slice(1).map((src,i)=>`<img loading="lazy" src="${escape(src)}" alt="${escape(info.alt)} · view ${i+2}">`).join("") : ""}
           ${purchasePhoto(p)?`<a class="btn" href="${info.path}#select-product">${unavailable.has(p.id)?"Request a size alert":"Buy now"}</a>`:'<a class="btn" href="contact.html?topic=product">Request photographs</a>'}
@@ -101,7 +122,7 @@ for (const p of products) {
 function fillGrid(file, id, list, season) {
   const renderCard = (p,i) => {
     const info = productInfo(p);
-    const load = id === "featured" || i > 3 ? ' loading="lazy"' : "";
+    const load = ["featured","boutique"].includes(id) || i > 3 ? ' loading="lazy"' : "";
     const price = info.verified
       ? productPriceHTML(p)
       : `<span data-nosnippet>${money(p.price)} · Sample</span>`;
@@ -184,3 +205,9 @@ ${entries}
 `);
 write("robots.txt", "User-agent: *\nAllow: /\n\nSitemap: " + storeURL + "sitemap.xml\n");
 console.log(products.length + " product pages, " + products.filter(purchasePhoto).length + " photographed listings, " + urls.length + " sitemap URLs.");
+
+// Cover handwritten pages as well as pages generated above.
+for(const name of fs.readdirSync(root).filter(n=>n.endsWith(".html"))){
+  const raw=read(name);
+  if(reserveImages(raw)!==raw)write(name,raw);
+}

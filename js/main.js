@@ -273,7 +273,7 @@ function shopAnswer(query, item = null) {
   if(term.length>=2) {
     const hits=products.filter(p=>matchesSearch(p,term));
     if (hits.length) return "You might like"+hits.slice(0,3).map(p=>`<br>${link(productLink(p),p.name)} · ${money(p.price)}`).join("")+
-      (hits.length>3?"<br>"+link("shop.html?q="+encodeURIComponent(term),"See all "+hits.length+" matches"):"");
+      (hits.length>3?"<br>"+link("shop.html?scope=all&q="+encodeURIComponent(term),"See all "+hits.length+" matches"):"");
   }
   return "Try a product name, colour or stock code, or ask about sizing, delivery or returns. For personal assistance, choose WhatsApp below.";
 }
@@ -447,7 +447,7 @@ function completeStreet(data){
 const reportedIssues=new Set();
 function reportShoppingIssue(kind,id=0){
   if(directFile||location.protocol!=="https:"||typeof fetch!=="function")return;
-  const product=productById(id||document.body.dataset.productId)?.id||0;
+  const product=productById(id||document.body.dataset.productId||params.get("id"))?.id||0;
   const area=["shop","product","checkout","cart","tracking","account","index","pay","compare"].includes(page)?page:"other";
   const key=kind+"-"+product;
   if(reportedIssues.has(key)||reportedIssues.size>=6)return;
@@ -798,7 +798,7 @@ function showSearch() {
   // Set the URL explicitly so the query is preserved even when opened from disk.
   input.form.onsubmit = event => {
     event.preventDefault();
-    location.href = "shop.html?q=" + encodeURIComponent(input.value.trim());
+    location.href = "shop.html?scope=all&q=" + encodeURIComponent(input.value.trim());
   };
   voiceButton($(".voice"),input,()=>input.oninput(),$(".voice-row select"));
   $("#image-match").onchange=e=>imageMatches(e.target.files[0],$("#suggestions"));
@@ -1107,14 +1107,15 @@ function itemImage(p, priority = false) {
   const loading = priority ? 'fetchpriority="high"' : 'loading="lazy"';
   // Keep the tile economical and leave the full source available to the viewer.
   const responsive=p.photos?.length&&!priority?` srcset="${escapeHTML(p.image)} 420w, ${escapeHTML(p.detailImage)} 1080w" sizes="(max-width:600px) 45vw, (max-width:990px) 31vw, 23vw"`:"";
-  return `<img src="${escapeHTML(priority ? p.detailImage : p.image)}"${responsive} data-colour="${escapeHTML(p.colours[0])}" ${loading} decoding="async" alt="${escapeHTML(productInfo(p).alt)}">`;
+  const size=p.photos?.length?(priority?' width="1080" height="1440"':' width="420" height="560"'):"";
+  return `<img src="${escapeHTML(priority ? p.detailImage : p.image)}"${size}${responsive} data-colour="${escapeHTML(p.colours[0])}" ${loading} decoding="async" alt="${escapeHTML(productInfo(p).alt)}">`;
 }
 function updatePreview(p,form,container,label){
   const shade=form.elements.colour?.value||p.colours[0];
   const current=$(container+" [data-colour]");
   if (current?.dataset && current.dataset.colour!==shade)current.outerHTML=itemImage(p,true,shade);
   const caption=$(label);
-  if(caption)caption.textContent=p.market ? "Royal Ranch photograph · "+shade : "AI illustration in "+shade+". Request actual photos before ordering.";
+  if(caption)caption.textContent=purchasePhoto(p) ? "Royal Ranch photograph · "+shade : "AI illustration in "+shade+". Request actual photos before ordering.";
   const link=$(container);
   if(link?.tagName==="A")link.href=selectionLink(p,shade,form.elements.size?.value);
   const quickDetails=$("#quick-details");
@@ -1122,8 +1123,8 @@ function updatePreview(p,form,container,label){
 }
 function selectionLink(p,colour,size){
   const v=selectionOf(p,colour,size), link=productLink(p);
-  if(v)return link+(directFile?"&":"?")+"sku="+v.sku;
-  return colour && p.colours.includes(colour) && colour!==p.colours[0] ? link+(directFile?"&":"?")+"colour="+encodeURIComponent(colour) : link;
+  if(v)return link+(link.includes("?")?"&":"?")+"sku="+v.sku;
+  return colour && p.colours.includes(colour) && colour!==p.colours[0] ? link+(link.includes("?")?"&":"?")+"colour="+encodeURIComponent(colour) : link;
 }
 function chooseOptions(form,p,shade,size){
   for(const key of ["colour","size"]){
@@ -1196,7 +1197,7 @@ document.addEventListener("click", event => {
       </fieldset>`}
       <label class="count-field">Quantity <input type="number" min="1" step="1" max="${Math.max(...p.stock[0])}" name="qty" value="1"></label>
       <p id="quick-description">${escapeHTML(p.description)}</p>
-      <small>${p.market?"Product photograph":"AI illustration"} · <a id="quick-details" href="${productLink(p)}">View product details</a></small>
+      <small>${purchasePhoto(p)?"Product photograph":"AI illustration"} · <a id="quick-details" href="${productLink(p)}">View product details</a></small>
       ${buyingTerms()}
       <small id="quick-stock" role="status"></small><div class="stock-options"></div>
       ${cart.length ? "<p>Buy now checks out this piece only. Your other bag items stay saved.</p>" : ""}
@@ -1409,6 +1410,7 @@ function shop() {
     // Named categories have their own URLs, titles and sharing images.
     if (!directFile) {
       if (!seasonal) state.delete("category");
+      if(destination==="shop.html"&&!collection)state.set("scope","all");
       history.replaceState(null, "", destination + (state.size ? "?" + state : ""));
     }
     const html = seasonal && !sort ? seasonalGridHTML(visible,filteredCard,season) : visible.map(filteredCard).join("");
@@ -1460,7 +1462,8 @@ function variants(field, list, requireChoice = false) {
 // Share the selected size and colour. Only catalogue links leave the shop.
 async function sharePiece(p,shade,size) {
   const choice=selectionOf(p,shade,size);
-  const url=productInfo(p).url+(choice?"?sku="+choice.sku:"?colour="+encodeURIComponent(shade));
+  const base=productInfo(p).url;
+  const url=base+(base.includes("?")?"&":"?")+(choice?"sku="+choice.sku:"colour="+encodeURIComponent(shade));
   const text=p.name+" in "+shade+(size?" · "+size:"")+" · "+money(p.price);
   try {
     if(navigator.share)return await navigator.share({title:"Royal Ranch",text,url});
@@ -1471,14 +1474,15 @@ async function sharePiece(p,shade,size) {
   }
 }
 function productPage() {
-  const p = productById(document.body.dataset.productId ?? params.get("id") ?? 1);
+  const code=params.get("id")?.replace(/^RR-/i,"") ?? params.get("sku")?.split("-")[1];
+  const p = productById(document.body.dataset.productId ?? code ?? 1);
   const area = $("#product-view");
   if (!p) {
     reportShoppingIssue("product");
     document.title = "Design unavailable | Royal Ranch India";
     $('meta[name="robots"]').content = "noindex,follow";
     $("#product-schema")?.remove();
-    area.innerHTML = empty("Piece unavailable","This product may have moved or been removed.");
+    area.innerHTML = empty("Piece unavailable","This link no longer matches a style. Browse the in-stock collection or ask us for help.");
     return;
   }
   // Keep older product.html?id= links and static product pages in sync.
@@ -1515,7 +1519,7 @@ function productPage() {
       ${p.photos?`<div class="gallery-rail">${p.photos.map((f,i)=>`<a href="${f}" aria-label="Show photo ${i+1}" aria-current="${i===0}"><img src="${f}" loading="lazy" width="1080" height="1440" alt="${escapeHTML(p.name+" in "+p.colours[0])} · view ${i+1}"></a>`).join("")}</div>`:""}
       </div>
       <div class="product-info">
-        <a class="eyebrow" href="${p.path ? "mens-sneakers.html" : p.styleCode ? (summerIds.includes(p.id) ? "summer.html" : "winter.html") : "shop.html?collection=" + encodeURIComponent(p.collection)}">${p.collection} · ${p.tier}</a>
+        <a class="eyebrow" href="${p.market ? "mens-sneakers.html" : p.path ? "shop.html" : p.styleCode ? (summerIds.includes(p.id) ? "summer.html" : "winter.html") : "shop.html?collection=" + encodeURIComponent(p.collection)}">${p.collection} · ${p.tier}</a>
         <h1>${escapeHTML(p.name)}</h1>
         <button id="rating-jump" class="plain text-link" type="button" data-rating="${p.id}" hidden></button>
         <p class="price">${productPriceHTML(p)}</p><h2 class="description-heading">Product description</h2><p id="design-description">${escapeHTML(p.description)}</p>
@@ -1524,7 +1528,7 @@ function productPage() {
         <small class="sample-note">${info.verified ? {InStock:"", OutOfStock:"Out of stock", PreOrder:"Available for pre-order"}[p.availability] : "Sample design and price · For preview only"}</small>
         <form id="select-product">
           <input type="hidden" name="colour" value="${escapeHTML(p.colours[0])}"><p>Colour · <strong>${escapeHTML(p.colours[0])}</strong></p>
-          <small id="colour-caption" aria-live="polite">${p.market?"Royal Ranch product photography":"AI illustration. Ask a stylist for actual photos."}</small>
+          <small id="colour-caption" aria-live="polite">${purchasePhoto(p)?"Royal Ranch product photography":"AI illustration. Ask a stylist for actual photos."}</small>
           <div class="row"><span>${p.category === "Footwear" ? "Size (India / UK)" : p.category === "Kids" ? "Size in years" : "Size"}</span><button type="button" class="text-link" id="size-chart">Size guide</button></div>
           <div class="choices" role="group" aria-label="Select size">${variants("size",p.sizes,p.sizes.length > 1)}</div>
           <label class="count-field">Quantity <input type="number" min="1" step="1" max="${Math.max(...p.stock[0])}" name="qty" value="1"></label>
@@ -1590,6 +1594,11 @@ function productPage() {
   };
   form.onchange();
   if(purchasePhoto(p))requestStock(p,form);
+  if(location.hash==="#select-product"&&purchasePhoto(p)){
+    form.tabIndex=-1;
+    form.focus?.({preventScroll:true});
+    form.scrollIntoView?.({block:"start"});
+  }
   form.onsubmit = e => {
     e.preventDefault();
     if (info.verified && p.availability === "OutOfStock") return toast("This piece is out of stock.");
@@ -1614,10 +1623,19 @@ function stockLabel(p,size){
 async function syncAvailability(){
   if(directFile)return;
   try{
-    const res=await fetch("/api/commerce/availability",{cache:"no-store",signal:AbortSignal.timeout(4500)});
-    if(!res.ok)return;
-    const {inventory}=await res.json();
-    for(const p of products)for(const v of inventoryFor(p)){
+    // Never request the full supplier inventory just to refresh a bag or a card.
+    const ids=unique([...cart.map(line=>line.id),...$$("[data-item-stock]").map(el=>Number(el.dataset.itemStock)),
+      ...(page==="compare"?comparisonSelection():[])]);
+    const scoped=ids.map(productById).filter(p=>p&&canBuyNow(p));
+    if(!scoped.length)return;
+    const inventory={};
+    for(let i=0;i<scoped.length;i+=80){
+      const scope=scoped.slice(i,i+80).map(p=>p.id).join(",");
+      const res=await fetch("/api/commerce/availability?ids="+scope,{cache:"no-store",signal:AbortSignal.timeout(4500)});
+      if(!res.ok)return;
+      Object.assign(inventory,(await res.json()).inventory);
+    }
+    for(const p of scoped)for(const v of inventoryFor(p)){
       const n=inventory[v.sku];
       if(Number.isSafeInteger(n) && n>=0)availableUnits.set(v.sku,n);
     }
@@ -1911,13 +1929,33 @@ function razorSteps(order) {
     <h2>Pay ${paiseText(order.now)}</h2>
     <p>Save your private order reference<br><strong>${ref}</strong></p>
     <p>Check the name Royalranchluxury and enter <strong>${paiseText(order.now)}</strong> on Razorpay. If the amount exceeds your limit, contact the boutique before paying.</p>
-    <a class="btn" href="${order.beneficiary.paymentPage}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Open Razorpay</a>
+    <p class="razor-caution" role="status">Pay only once. If you see a debit or a pending payment, check with our team before trying again.</p>
+    <a data-hosted-payment class="btn" href="${order.beneficiary.paymentPage}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Open Razorpay</a>
     <p>After paying, email your Razorpay payment ID and order reference to the boutique. Our team will verify receipt before confirming your order. If debited, do not pay again.</p>
     <a class="text-link" href="mailto:${escapeHTML(STORE.email)}?subject=Royal%20Ranch%20${ref}&amp;body=Razorpay%20payment%20ID%20">Email payment ID</a>
     <a class="text-link" href="tracking.html#${ref}">Track order &amp; print summary</a>
     <small>Need assistance? Call ${phoneLink()}. Never share your PIN, OTP or card details.</small>
   </section>`;
 }
+// The hosted page is external. Suppress repeated taps, but do not mark the
+// order paid or send the customer's private reference to another site.
+function guardHostedLink(event,now=Date.now()){
+  const link=event.target?.closest?.("[data-hosted-payment]");
+  if(!link)return;
+  const previous=Number(link.dataset.opened);
+  if(previous&&now-previous<10000){
+    event.preventDefault();
+    return;
+  }
+  if(previous&&!window.confirm("Has your previous attempt failed without a debit? Continue only if no payment is pending.")){
+    event.preventDefault();
+    return;
+  }
+  link.dataset.opened=String(now);
+  const warning=link.closest(".razor-steps")?.querySelector(".razor-caution");
+  if(warning)warning.textContent="Check your Razorpay tab. If payment is pending or money has left your account, please do not pay again.";
+}
+document.addEventListener("click",event=>guardHostedLink(event));
 function transferPage() {
   const lookup = $("#transfer-lookup"), form = $("#transfer-open");
   const status = $("#transfer-status"), info = $("#transfer-info");
@@ -2641,8 +2679,31 @@ function inspectPhotos(p,main,fromTap=false){
     }
 }
 
+// Later releases use separate, reviewed catalogue records. Resolve only the IDs
+// in the URL and the customer's saved selections, even on a very large shop.
+function rememberBuyerStyles(items=[]){
+  for(const p of items){
+    if(!Number.isInteger(p?.id)||p.id<90000000||p.id>99999999||!purchasePhoto(p))continue;
+    if(!byId.has(p.id)){products.push(p);byId.set(p.id,p);}
+  }
+}
+function loadBuyerSelections(){
+  if(directFile)return;
+  const ids=unique([params.get("id"),params.get("buy")?.split("-")[1],...readList("cart").map(l=>l?.id),
+    ...readList("compare"),...readList("wishlist"),...readList("recent")].map(Number))
+    .filter(id=>Number.isInteger(id)&&id>=90000000&&id<=99999999&&!byId.has(id));
+  if(!ids.length)return;
+  return (async()=>{
+    for(let n=0;n<ids.length;n+=80){
+      const res=await fetch("/api/catalogue?ids="+ids.slice(n,n+80).join(","),{cache:"no-store",signal:AbortSignal.timeout(9000)});
+      if(!res.ok)throw Error();
+      rememberBuyerStyles((await res.json()).items);
+    }
+  })();
+}
 navigation();
 footer();
+function startBuyerPage(){
 if(page!=="utility"){
 document.addEventListener("click",e=>{
   compareClick(e);
@@ -2662,9 +2723,10 @@ if(!["cart","checkout","pay","tracking","admin"].includes(page) && read("remindA
 }
 $$("[data-icon]").forEach(el => el.innerHTML = icon(el.dataset.icon));
 if (page === "index") home();
-if (page === "shop") shop();
+const buyerPage=page==="shop"&&typeof useBuyerPortal==="function"&&useBuyerPortal();
+if (page === "shop") buyerPage?openBuyerShop():shop();
 if (page === "product") productPage();
-if(["index","cart","shop","wishlist","men-shoes","women-shoes","offers","compare"].includes(page)){
+if(!buyerPage&&["index","cart","shop","wishlist","men-shoes","women-shoes","offers","compare"].includes(page)){
   syncAvailability();
   setInterval(()=>{if(!document.hidden)syncAvailability();},60000);
 }
@@ -2699,3 +2761,12 @@ window.addEventListener("storage", e => { if (e.key?.startsWith("royal.")) refre
 
 if(page==="women-shoes" || page==="men-shoes")footwearEdit();
 }
+
+}
+const waitingForStyles=loadBuyerSelections();
+if(!waitingForStyles)startBuyerPage();
+else waitingForStyles.then(startBuyerPage,()=>{
+  // Do not partially check out or overwrite the bag while a saved style is unresolved.
+  $("#content").innerHTML='<div class="wrap page"><h1>Stock check unavailable</h1><p role="alert">Your saved items are unchanged. Please try again.</p><button type="button" class="btn">Check again</button></div>';
+  $("#content button").onclick=()=>location.reload();
+});

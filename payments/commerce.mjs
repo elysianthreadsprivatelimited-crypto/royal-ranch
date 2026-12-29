@@ -2,10 +2,14 @@
 async function commerce(request,env,url) {
   const db=env.DB, route=request.method+" "+url.pathname.slice("/api/commerce/".length);
   if(route==="GET availability"){
-    const held=await staffRows(db,"SELECT sku,units FROM royal_allocated WHERE units<>?",0);
+    const ids=url.searchParams.has("ids")?url.searchParams.get("ids").split(",").map(Number):null;
+    if(ids&&(ids.length>80||!ids.every(id=>deskInt(id,99999999,1))))return reject();
+    const scope=ids?[...new Set(ids)].map(id=>byId.get(id)).filter(Boolean).concat(await lookupBuyerStyles(db,ids)):products;
+    const variants=scope.filter(p=>p.verified).flatMap(inventoryFor).map(v=>v.sku);
+    const held=await staffRows(db,"SELECT sku,units FROM royal_allocated WHERE units<>0 AND sku IN (SELECT value FROM json_each(?))",JSON.stringify(variants));
     const bySku=new Map(held.map(v=>[v.sku,v.units]));
     const inventory={};
-    for(const p of products)if(p.verified)for(const v of inventoryFor(p))
+    for(const p of scope)if(p.verified)for(const v of inventoryFor(p))
       inventory[v.sku]=p.availability==="InStock"?Math.max(0,v.units-(bySku.get(v.sku)||0)):0;
     return json({inventory});
   }

@@ -86,8 +86,10 @@ async function transferRequest(env, reference, total, details) {
 async function createOrder(env, data, mode, transfer = false, customerKey, accountEmail) {
   const {cart, promo, method, reference, customer, phone, address, gift, note} = data;
   if (method!=="online" || transfer!==(mode==="hosted")) return reject();
+  if(!Array.isArray(cart)||cart.length>200)return reject();
+  const catalogue=await buyerOrderCatalogue(env.DB,cart);
   const validText = (s,min,max) => typeof s === "string" && s.trim().length >= min && s.length <= max;
-  if (!referenceOK(reference) || mode !== data.mode || !canOrder(cart,products) ||
+  if (!referenceOK(reference) || mode !== data.mode || !canOrder(cart,catalogue) ||
       typeof promo !== "string" || (promo && !Object.hasOwn(COUPONS,promo)) ||
       !validText(customer,1,90) || !validPin(data.pin) || !validText(address,8,480) || !validText(phone,10,20) ||
       !/^(?:91|0)?[6-9]\d{9}$/.test(phone.replace(/[\s()+-]/g,"")) ||
@@ -111,11 +113,11 @@ async function createOrder(env, data, mode, transfer = false, customerKey, accou
   }
   const event=await activeEvent(env.DB);
   const allocations=[];
-  const {subtotal, productSavings, discount, total} = bagTotals(cart, promo, products,event,allocations);
+  const {subtotal, productSavings, discount, total} = bagTotals(cart, promo, catalogue,event,allocations);
   const plan = paymentPlan(total, method);
   if (!plan || total !== data.expectedTotal) return reject();
   const items = cart.map(({id, colour, size, qty},index) => {
-    const item=products.find(p=>p.id===id);
+    const item=catalogue.find(p=>p.id===id);
     const {name,price,originalPrice,discountPercent}=item;
     const option=selectionOf(item,colour,size);
     return {id,name,price,originalPrice,discountPercent,colour,size,qty,...(discount?{couponPaise:allocations[index]}:{}),sku:option.sku,opening:option.units};
@@ -199,7 +201,8 @@ async function paymentLink(env, data) {
   const row = await pendingTransfer(env.DB,key);
   if (!row || !Number.isSafeInteger(row.total_paise) || row.total_paise <= 0) return reject(404);
   const record=JSON.parse(row.details);
-  if(record.checkout!=="hosted"||!record.items?.length||!record.items.every(item=>purchasePhoto(byId.get(item.id))))return reject(409);
+  const catalogue=await buyerOrderCatalogue(env.DB,record.items);
+  if(record.checkout!=="hosted"||!record.items?.length||!record.items.every(item=>purchasePhoto(catalogue.find(p=>p.id===item.id))))return reject(409);
   return json({kind:"order",reference:row.reference,now:row.total_paise,beneficiary});
 }
 
@@ -207,7 +210,7 @@ async function payments(request,env,url) {
   const route = url.pathname.slice(apiPath.length);
   const mode = activeMode(env);
   if (route === "inventory" && request.method === "GET") {
-    const id=Number(url.searchParams.get("id")), p=byId.get(id);
+    const id=Number(url.searchParams.get("id")), p=byId.get(id)||(await lookupBuyerStyles(env.DB,[id]))[0];
     if(!p || !p.verified || !env.DB) return reject(404);
     const items=inventoryFor(p);
     const held=await staffRows(env.DB,"SELECT sku,units FROM royal_allocated WHERE sku LIKE ?",items[0].sku.split("-").slice(0,2).join("-")+"-%");
@@ -278,6 +281,20 @@ async function stockPage(request,env,url){
   const key=url.pathname.replace(/\/index\.html$/,"/").replace(/\.html$/,"");
   const plain=key.replace(/\/$/,"")||"/";
   const route=publicStyles.has(key+"/")?key+"/":pages&&Object.hasOwn(pages,plain)?plain:key;
+  // Bookmarked links should share the same photo, metadata and availability
+  // as their permanent page, including with JavaScript disabled.
+  if(route==="/product"&&["GET","HEAD"].includes(request.method)){
+    const id=url.searchParams.get("id");
+    const sku=url.searchParams.get("sku");
+    const code=id===null?sku?.match(/^RR-(\d+)-\d\d-\d\d$/)?.[1]:id.match(/^(?:RR-)?(\d+)$/i)?.[1];
+    const old=byId.get(Number(code));
+    if(old?.verified&&(id!==null||inventoryFor(old).some(x=>x.sku===sku))){
+      const target=new URL("/"+productInfo(old).path,url);
+      target.search=url.search;
+      target.searchParams.delete("id");
+      return Response.redirect(target.href,308);
+    }
+  }
   const shell=pages&&Object.hasOwn(pages,route)?pages[route]:null;
   const p=publicStyles.get(route);
   if(shell){
@@ -342,7 +359,8 @@ export default {
     headers.set("X-Content-Type-Options","nosniff");
     headers.set("Referrer-Policy","strict-origin-when-cross-origin");
     headers.set("Permissions-Policy","geolocation=(), camera=()");
-    headers.set("Content-Security-Policy","base-uri 'self'; object-src 'none'; script-src-attr 'none'");
+    headers.set("Content-Security-Policy","base-uri 'self'; object-src 'none'; script-src-attr 'none'; frame-ancestors 'self'");
+    headers.set("X-Frame-Options","SAMEORIGIN");
     headers.set("Strict-Transport-Security","max-age=86400");
     const pathname=new URL(request.url).pathname;
     if(/^\/(support|grievance|account|admin|cart|checkout|pay|tracking|review-admin)(?:\.html)?\/?$/.test(pathname)){
@@ -378,6 +396,10 @@ async function serveRoyal(request,env) {
         if(probe?.ok!==1)return json({available:false},503);
         return json({available:true});
       }catch{return json({available:false},503);}
+    }
+    if(url.pathname==="/api/catalogue"){
+      if(request.method!=="GET")return reject(405);
+      try{return await buyerList(env.DB,url.searchParams);}catch{return reject(503);}
     }
     if(url.pathname==="/api/report")return reportIssue(request,env,url);
     if(url.pathname==="/catalogue.xml" && ["GET","HEAD"].includes(request.method)){
